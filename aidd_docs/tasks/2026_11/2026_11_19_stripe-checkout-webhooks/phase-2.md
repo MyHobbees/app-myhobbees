@@ -66,12 +66,19 @@ journey
 
 > #24/#25 (catalogue CRUD + auto-sync) don't exist yet; this ticket needs *some* row to check out against. Seeded by hand against the already-authenticated sandbox (`MyHobbees sandbox`, `acct_1UdCyfRy3WT20wDP`), once.
 
-Real sandbox ids created:
+Real sandbox ids created (originally, under the Stripe CLI's own OAuth session account, `acct_1UdCyfRy3WT20wDP` "MyHobbees sandbox"):
 
 | Kind | Product | Price |
 | --- | --- | --- |
 | Box plan (one-time) | `prod_VepvfENfLu7LHk` | `price_1UdWGERy3WT20wDP934qljOu` |
 | Subscription plan (recurring, monthly) | `prod_Vepwi3M9gHMcHn` | `price_1UdWGGRy3WT20wDPSrYqorNd` |
+
+**Corrected in phase 4's live pass**: the real `STRIPE_SECRET_KEY` the team supplied belongs to a *different* sandbox, `acct_1UdVNdRtRVDAjZrl` ("MyHobbees") — the account the CLI happened to be logged into was never the one meant for this key. The ids above 404'd against it (`No such price`). Re-created under the correct account and updated in Postgres; current, actually-in-use ids:
+
+| Kind | Product | Price |
+| --- | --- | --- |
+| Box plan (one-time) | `prod_VeqJ089QDNj27d` | `price_1UdWcnRtRVDAjZrlWxA8pfEn` |
+| Subscription plan (recurring, monthly) | `prod_VeqJ9pOaptGswV` | `price_1UdWcoRtRVDAjZrlJrQqIXS8` |
 
 Migrations 004-009 were committed to the repo (GitHub #23) but had never been applied to the local dev Postgres — applied by hand (`psql -h localhost -p 5433 -U myhobbees -d myhobbees_loc -f code/database/migrations/00N_*.sql` for N=4..9) before seeding, since `box_plans`/`subscription_plans` didn't exist yet.
 
