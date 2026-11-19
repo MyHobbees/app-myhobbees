@@ -1,11 +1,7 @@
 package stripe
 
 import (
-	"crypto/hmac"
-	"crypto/sha256"
-	"encoding/hex"
 	"encoding/json"
-	"fmt"
 	"testing"
 	"time"
 )
@@ -13,10 +9,7 @@ import (
 const testSecret = "whsec_test_secret"
 
 func signPayload(payload []byte, secret string, ts time.Time) string {
-	mac := hmac.New(sha256.New, []byte(secret))
-	fmt.Fprintf(mac, "%d.", ts.Unix())
-	mac.Write(payload)
-	return fmt.Sprintf("t=%d,v1=%s", ts.Unix(), hex.EncodeToString(mac.Sum(nil)))
+	return SignTestPayload(payload, secret, ts)
 }
 
 func TestVerifyWebhookSignature_Valid(t *testing.T) {

@@ -62,6 +62,17 @@ func VerifyWebhookSignature(payload []byte, sigHeader, secret string) error {
 	return ErrInvalidSignature
 }
 
+// SignTestPayload builds a valid Stripe-Signature header for payload using
+// Stripe's v1 scheme. Exported for tests (in this package and others, e.g.
+// internal/routes) that need to exercise signature-verified code paths
+// without a real Stripe webhook delivery.
+func SignTestPayload(payload []byte, secret string, ts time.Time) string {
+	mac := hmac.New(sha256.New, []byte(secret))
+	fmt.Fprintf(mac, "%d.", ts.Unix())
+	mac.Write(payload)
+	return fmt.Sprintf("t=%d,v1=%s", ts.Unix(), hex.EncodeToString(mac.Sum(nil)))
+}
+
 type EventEnvelope struct {
 	ID   string `json:"id"`
 	Type string `json:"type"`
