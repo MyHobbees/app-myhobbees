@@ -55,6 +55,9 @@ func New() *chi.Mux {
 		r.Mount("/auth", routes.Auth())
 		r.Post("/leads", routes.CreateLead)
 		r.Post("/credential-shares", routes.ConsumeCredentialShare)
+		// CreateCheckoutSession: a visitor who isn't logged in must be able
+		// to buy a box or subscribe through Stripe-hosted Checkout.
+		r.Post("/checkout/session", routes.CreateCheckoutSession)
 
 		// --- Tout le reste de /v1 est protégé par défaut. ---
 		// A single point of truth: anything mounted inside this group
