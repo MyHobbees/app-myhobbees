@@ -1,6 +1,6 @@
 ---
 objective: "POST /v1/checkout/session creates a correct one-off or subscription Stripe Checkout Session, and POST /v1/webhooks/stripe processes its resulting events idempotently into customers/subscriptions/orders, end-to-end testable against a Stripe sandbox."
-status: in-progress
+status: blocked
 ---
 
 # Plan: Stripe Checkout Session + webhook endpoint
