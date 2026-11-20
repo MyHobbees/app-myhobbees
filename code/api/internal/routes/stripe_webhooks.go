@@ -147,7 +147,8 @@ func handleCheckoutSessionCompleted(ctx context.Context, tx pgx.Tx, raw json.Raw
 
 	switch session.Mode {
 	case "payment":
-		if _, err := upsertCustomer(ctx, tx, session.Customer, email); err != nil {
+		customerID, err := upsertCustomer(ctx, tx, session.Customer, email)
+		if err != nil {
 			return err
 		}
 
@@ -157,9 +158,9 @@ func handleCheckoutSessionCompleted(ctx context.Context, tx pgx.Tx, raw json.Raw
 		}
 
 		_, err = tx.Exec(ctx, `
-			INSERT INTO orders (box_plan_id, order_type, stripe_payment_intent_id)
-			VALUES ($1, 'one_off', $2)
-		`, boxPlanID, session.PaymentIntent)
+			INSERT INTO orders (box_plan_id, customer_id, order_type, stripe_payment_intent_id)
+			VALUES ($1, $2, 'one_off', $3)
+		`, boxPlanID, customerID, session.PaymentIntent)
 		return err
 
 	case "subscription":
@@ -238,12 +239,13 @@ func handleInvoicePaid(ctx context.Context, tx pgx.Tx, raw json.RawMessage) erro
 	}
 
 	var localSubscriptionID int64
+	var customerID int64
 	var theme *string
 	var currentLevel int
 	err = tx.QueryRow(ctx,
-		`SELECT id, theme, current_level FROM subscriptions WHERE stripe_subscription_id = $1 FOR UPDATE`,
+		`SELECT id, customer_id, theme, current_level FROM subscriptions WHERE stripe_subscription_id = $1 FOR UPDATE`,
 		subID,
-	).Scan(&localSubscriptionID, &theme, &currentLevel)
+	).Scan(&localSubscriptionID, &customerID, &theme, &currentLevel)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			log.Printf("invoice.paid: no local subscription for stripe_subscription_id=%s", subID)
@@ -272,9 +274,9 @@ func handleInvoicePaid(ctx context.Context, tx pgx.Tx, raw json.RawMessage) erro
 	}
 
 	if _, err := tx.Exec(ctx, `
-		INSERT INTO orders (box_plan_id, subscription_id, order_type, stripe_invoice_id)
-		VALUES ($1, $2, 'subscription', $3)
-	`, boxPlanID, localSubscriptionID, invoice.ID); err != nil {
+		INSERT INTO orders (box_plan_id, subscription_id, customer_id, order_type, stripe_invoice_id)
+		VALUES ($1, $2, $3, 'subscription', $4)
+	`, boxPlanID, localSubscriptionID, customerID, invoice.ID); err != nil {
 		return err
 	}
 
