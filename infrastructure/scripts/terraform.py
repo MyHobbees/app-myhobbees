@@ -7,7 +7,7 @@ SERVICES = ['fronts', 'database', 'api']
 ENVIRONMENTS = ['stg', 'prd']
 SERVICE_SECRETS = {
     'database': ['db_password'],
-    'api':      ['db_app_password', 'jwt_secret', 'shopify_store_domain', 'shopify_client_id', 'shopify_client_secret', 'admin_email', 'admin_password_hash', 'credential_share_secret', 'posthog_personal_api_key', 'posthog_project_id', 'github_actions_token']
+    'api':      ['db_app_password', 'jwt_secret', 'shopify_store_domain', 'shopify_client_id', 'shopify_client_secret', 'admin_email', 'admin_password_hash', 'credential_share_secret', 'posthog_personal_api_key', 'posthog_project_id', 'github_actions_token', 'stripe_secret_key', 'stripe_webhook_secret', 'stripe_publishable_key', 'easypost_api_key']
 }
 
 # Secrets not required for this (service, env): admin login, Shopify sync, the
