@@ -151,6 +151,15 @@ export function subscriptionPlanForKind(
   return plans.find((plan) => plan.kind === kind);
 }
 
+export function sortBoxPlans(plans: readonly BoxPlan[]): BoxPlan[] {
+  return [...plans].sort(
+    (a, b) =>
+      PLAN_THEMES.indexOf(a.theme) - PLAN_THEMES.indexOf(b.theme) ||
+      a.level - b.level ||
+      a.id - b.id,
+  );
+}
+
 export function boxPlanForTheme(
   plans: readonly BoxPlan[],
   theme: string,

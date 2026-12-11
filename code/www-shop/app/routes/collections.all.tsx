@@ -13,6 +13,9 @@ import {
   boxPlanForTheme,
   fetchPublicBoxPlans,
   formatPrice,
+  sortBoxPlans,
+  THEME_LABELS,
+  type BoxPlan,
 } from '~/lib/plans';
 import {capture} from '~/lib/posthog';
 import {buildOpenGraphTags, canonicalUrl} from '~/lib/seo';
@@ -52,14 +55,19 @@ export async function loader({request}: Route.LoaderArgs) {
       if (plan) purchasable[box.slug] = {id: plan.id, priceCents: plan.priceCents};
     }
   }
+  const shownIds = new Set(Object.values(purchasable).map((plan) => plan.id));
+  const extraPlans: BoxPlan[] = result.ok
+    ? sortBoxPlans(result.plans.filter((plan) => !shownIds.has(plan.id)))
+    : [];
   return {
     purchasable,
+    extraPlans,
     canonicalUrl: canonicalUrl(request, '/collections/all'),
   };
 }
 
 export default function Collection() {
-  const {purchasable} = useLoaderData<typeof loader>();
+  const {purchasable, extraPlans} = useLoaderData<typeof loader>();
 
   return (
     <article className="editorial-page boxes-page" aria-labelledby="boxes-title">
@@ -162,6 +170,49 @@ export default function Collection() {
           ))}
         </div>
       </section>
+      {extraPlans.length > 0 ? (
+        <section
+          aria-labelledby="boxes-all-plans-title"
+          className="page-width collection boxes-page-grid"
+        >
+          <div className="section-heading">
+            <h2 id="boxes-all-plans-title">Toutes les box disponibles</h2>
+            <p>Choisis ta thématique et ton niveau.</p>
+          </div>
+          <div className="products-grid">
+            {extraPlans.map((plan) => (
+              <article
+                aria-labelledby={`plan-${plan.id}-title`}
+                className="product-item"
+                key={plan.id}
+              >
+                <div className="product-item-content">
+                  <span className="product-badge">
+                    {THEME_LABELS[plan.theme]} · Niveau {plan.level}
+                  </span>
+                  <h3 id={`plan-${plan.id}-title`}>{plan.name}</h3>
+                  {plan.description ? <p>{plan.description}</p> : null}
+                  <p className="product-item-price">
+                    {formatPrice(plan.priceCents)}
+                  </p>
+                  <AddToCartButton
+                    boxPlanId={plan.id}
+                    className="button button-primary product-item-cta"
+                    onAdd={() =>
+                      capture('cta_click', {
+                        placement: 'boxes_plan',
+                        theme: plan.theme,
+                        level: plan.level,
+                        checkout: true,
+                      })
+                    }
+                  />
+                </div>
+              </article>
+            ))}
+          </div>
+        </section>
+      ) : null}
       <FaqSection />
     </article>
   );
