@@ -42,7 +42,7 @@ func New() *chi.Mux {
 
 	r.Route("/v1", func(r chi.Router) {
 		// --- Routes publiques : pas de auth.Middleware ici, volontairement. ---
-		// Only these three routes bypass auth: Auth() exposes POST /login,
+		// Only these routes bypass auth: Auth() exposes POST /login,
 		// CreateLead is the public lead-capture endpoint code/www-shop's "Me
 		// prévenir" form posts to, and ConsumeCredentialShare is the
 		// one-time reveal link emailed/handed to a freshly created admin —
@@ -55,6 +55,8 @@ func New() *chi.Mux {
 		r.Mount("/auth", routes.Auth())
 		r.Post("/leads", routes.CreateLead)
 		r.Post("/credential-shares", routes.ConsumeCredentialShare)
+		r.Get("/box-plans/public", routes.ListPublicBoxPlans)
+		r.Get("/subscription-plans/public", routes.ListPublicSubscriptionPlans)
 
 		// --- Tout le reste de /v1 est protégé par défaut. ---
 		// A single point of truth: anything mounted inside this group
