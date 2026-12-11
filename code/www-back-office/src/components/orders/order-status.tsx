@@ -40,13 +40,6 @@ const financialMap: Record<string, { label: string; style: keyof typeof styles }
   EXPIRED: { label: 'Expirée', style: 'destructive' },
 }
 
-const productMap: Record<string, { label: string; style: keyof typeof styles }> = {
-  ACTIVE: { label: 'Actif', style: 'green' },
-  DRAFT: { label: 'Brouillon', style: 'amber' },
-  ARCHIVED: { label: 'Archivé', style: 'muted' },
-  UNLISTED: { label: 'Non listé', style: 'muted' },
-}
-
 function mappedBadge(
   map: Record<string, { label: string; style: keyof typeof styles }>,
   status: string,
@@ -55,30 +48,21 @@ function mappedBadge(
   return <StatusBadge label={entry.label} className={styles[entry.style]} />
 }
 
-export function ShopifyFulfillmentBadge({ status }: { status: string }) {
+export function FulfillmentBadge({ status }: { status: string }) {
   return mappedBadge(fulfillmentMap, status)
 }
 
-export function ShopifyFinancialBadge({ status }: { status: string }) {
+export function FinancialBadge({ status }: { status: string }) {
   return mappedBadge(financialMap, status)
-}
-
-export function ProductStatusBadge({ status }: { status: string }) {
-  return mappedBadge(productMap, status)
 }
 
 export function OrderStateBadge({
   fulfillmentStatus,
-  cancelled,
   preparing,
 }: {
   fulfillmentStatus: string
-  cancelled?: boolean
   preparing?: boolean
 }) {
-  if (cancelled) {
-    return <StatusBadge label="Annulée" className={styles.destructive} />
-  }
   if (preparing && fulfillmentStatus !== 'FULFILLED') {
     return <StatusBadge label="En préparation" className={styles.amber} />
   }

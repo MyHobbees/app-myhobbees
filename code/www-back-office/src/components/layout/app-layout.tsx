@@ -10,7 +10,6 @@ import {
   Package,
   Repeat,
   ShieldCheck,
-  Store,
   Sun,
   TrendingUp,
   Users,
@@ -75,7 +74,6 @@ const navGroups: { label: string; items: NavItem[] }[] = [
   {
     label: 'Système',
     items: [
-      { title: 'Shopify', url: '/shopify', icon: Store },
       { title: 'Outils dev', url: '/dev-tools', icon: Wrench, stgOnly: true },
       {
         title: 'Administrateurs',
