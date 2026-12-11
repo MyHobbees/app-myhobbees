@@ -146,7 +146,8 @@ func listOrders(w http.ResponseWriter, req *http.Request) {
 
 	rows, err := pool.Query(req.Context(), `
 		SELECT o.id, o.created_at, o.order_type, o.label_url, o.shipped_at, o.amount_cents, o.currency,
-			c.name, c.shipping_name, c.email
+			c.name, c.shipping_name, c.email,
+			COALESCE((SELECT sum(quantity) FROM order_items WHERE order_id = o.id), 1)
 		FROM orders o JOIN customers c ON c.id = o.customer_id
 		ORDER BY o.created_at DESC, o.id DESC
 		LIMIT 200
@@ -167,12 +168,15 @@ func listOrders(w http.ResponseWriter, req *http.Request) {
 		var shippedAt *time.Time
 		var cents *int32
 		var email string
-		if err := rows.Scan(&id, &createdAt, &orderType, &labelURL, &shippedAt, &cents, &currency, &name, &shippingName, &email); err != nil {
+		var itemsCount int64
+		if err := rows.Scan(&id, &createdAt, &orderType, &labelURL, &shippedAt, &cents, &currency, &name, &shippingName, &email, &itemsCount); err != nil {
 			log.Printf("orders: scan: %v", err)
 			httpjson.Error(w, http.StatusBadGateway, "Could not load orders")
 			return
 		}
-		orders = append(orders, buildOrderSummary(id, createdAt, orderType, labelURL, shippedAt, cents, currency, name, shippingName, email))
+		summary := buildOrderSummary(id, createdAt, orderType, labelURL, shippedAt, cents, currency, name, shippingName, email)
+		summary.ItemsCount = int(itemsCount)
+		orders = append(orders, summary)
 	}
 	if err := rows.Err(); err != nil {
 		log.Printf("orders: rows: %v", err)
@@ -269,11 +273,48 @@ func getOrder(w http.ResponseWriter, req *http.Request) {
 	if stripeSubID != nil {
 		detail.ContractID = *stripeSubID
 	}
-	detail.LineItems = append(detail.LineItems, struct {
-		Title     string `json:"title"`
-		Quantity  int    `json:"quantity"`
-		UnitPrice money  `json:"unitPrice"`
-	}{Title: planName, Quantity: 1, UnitPrice: total})
+	itemRows, err := pool.Query(req.Context(), `
+		SELECT bp.name, oi.quantity, oi.unit_price_cents
+		FROM order_items oi JOIN box_plans bp ON bp.id = oi.box_plan_id
+		WHERE oi.order_id = $1
+		ORDER BY oi.id
+	`, id)
+	if err != nil {
+		log.Printf("orders: items: %v", err)
+		httpjson.Error(w, http.StatusBadGateway, "Could not load order")
+		return
+	}
+	defer itemRows.Close()
+	itemsCount := 0
+	for itemRows.Next() {
+		var title string
+		var quantity, unitCents int32
+		if err := itemRows.Scan(&title, &quantity, &unitCents); err != nil {
+			log.Printf("orders: items scan: %v", err)
+			httpjson.Error(w, http.StatusBadGateway, "Could not load order")
+			return
+		}
+		detail.LineItems = append(detail.LineItems, struct {
+			Title     string `json:"title"`
+			Quantity  int    `json:"quantity"`
+			UnitPrice money  `json:"unitPrice"`
+		}{Title: title, Quantity: int(quantity), UnitPrice: toMoney(&unitCents, currency)})
+		itemsCount += int(quantity)
+	}
+	if err := itemRows.Err(); err != nil {
+		log.Printf("orders: items rows: %v", err)
+		httpjson.Error(w, http.StatusBadGateway, "Could not load order")
+		return
+	}
+	if len(detail.LineItems) == 0 {
+		detail.LineItems = append(detail.LineItems, struct {
+			Title     string `json:"title"`
+			Quantity  int    `json:"quantity"`
+			UnitPrice money  `json:"unitPrice"`
+		}{Title: planName, Quantity: 1, UnitPrice: total})
+	} else {
+		detail.ItemsCount = itemsCount
+	}
 	detail.Fulfillments = []struct {
 		CreatedAt       string `json:"createdAt"`
 		TrackingNumber  string `json:"trackingNumber,omitempty"`

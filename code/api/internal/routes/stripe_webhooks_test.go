@@ -54,10 +54,7 @@ func webhookFixture(t *testing.T, pool *pgxpool.Pool, theme *string, level int) 
 	t.Helper()
 	ctx := context.Background()
 
-	var subscriptionPlanID int64
-	if err := pool.QueryRow(ctx, `SELECT id FROM subscription_plans WHERE active = true LIMIT 1`).Scan(&subscriptionPlanID); err != nil {
-		t.Skipf("no active subscription_plans row, run phase-2.md's seed step first: %v", err)
-	}
+	subscriptionPlanID, _ := seedSubscriptionPlan(t, pool, "box_app", true)
 
 	var customerID int64
 	email := uniqueID("webhook-test") + "@test.invalid"

@@ -49,10 +49,10 @@ func TestSubscriptionPlanBodyValidate(t *testing.T) {
 		body subscriptionPlanBody
 		ok   bool
 	}{
-		{"valid", subscriptionPlanBody{Name: "Abo", Frequency: "monthly", PriceCents: &price}, true},
+		{"valid", subscriptionPlanBody{Name: "Abo", Kind: "box_app", Frequency: "monthly", PriceCents: &price}, true},
 		{"blank name", subscriptionPlanBody{Name: "", Frequency: "monthly", PriceCents: &price}, false},
-		{"bad frequency", subscriptionPlanBody{Name: "Abo", Frequency: "weekly", PriceCents: &price}, false},
-		{"missing price", subscriptionPlanBody{Name: "Abo", Frequency: "monthly"}, false},
+		{"bad frequency", subscriptionPlanBody{Name: "Abo", Kind: "box_app", Frequency: "weekly", PriceCents: &price}, false},
+		{"missing price", subscriptionPlanBody{Name: "Abo", Kind: "box_app", Frequency: "monthly"}, false},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -195,12 +195,25 @@ func TestSubscriptionPlansCRUD(t *testing.T) {
 	srv := plansServer(t)
 	token := tokenFor(t, 1, "admin@myhobbees.fr", false)
 
-	res := doJSON(t, http.MethodPost, srv.URL+"/subscription-plans", token, map[string]any{"name": "Abo", "frequency": "weekly", "price_cents": 3490})
+	res := doJSON(t, http.MethodPost, srv.URL+"/subscription-plans", token, map[string]any{"name": "Abo", "kind": "box_app", "frequency": "weekly", "price_cents": 3490})
 	if res.StatusCode != http.StatusBadRequest {
 		t.Fatalf("bad frequency: expected 400, got %d", res.StatusCode)
 	}
 
-	res = doJSON(t, http.MethodPost, srv.URL+"/subscription-plans", token, map[string]any{"name": "Abo", "frequency": "monthly", "price_cents": 3490})
+	res = doJSON(t, http.MethodPost, srv.URL+"/subscription-plans", token, map[string]any{"name": "Abo", "kind": "bogus", "frequency": "monthly", "price_cents": 3490})
+	if res.StatusCode != http.StatusBadRequest {
+		t.Fatalf("bad kind: expected 400, got %d", res.StatusCode)
+	}
+
+	res = doJSON(t, http.MethodPost, srv.URL+"/subscription-plans", token, map[string]any{"name": "App", "kind": "app_only", "frequency": "monthly", "price_cents": 1000})
+	if res.StatusCode != http.StatusCreated {
+		t.Fatalf("create app_only: expected 201, got %d", res.StatusCode)
+	}
+	if got := decodeJSON[subscriptionPlanJSON](t, res); got.Kind != "app_only" {
+		t.Fatalf("expected kind app_only, got %+v", got)
+	}
+
+	res = doJSON(t, http.MethodPost, srv.URL+"/subscription-plans", token, map[string]any{"name": "Abo", "kind": "box_app", "frequency": "monthly", "price_cents": 3490})
 	if res.StatusCode != http.StatusCreated {
 		t.Fatalf("create: expected 201, got %d", res.StatusCode)
 	}
@@ -210,7 +223,7 @@ func TestSubscriptionPlansCRUD(t *testing.T) {
 	}
 
 	url := srv.URL + "/subscription-plans/" + strconv.FormatInt(created.ID, 10)
-	res = doJSON(t, http.MethodPut, url, token, map[string]any{"name": "Abo", "frequency": "monthly", "price_cents": 3990, "active": true})
+	res = doJSON(t, http.MethodPut, url, token, map[string]any{"name": "Abo", "kind": "box_app", "frequency": "monthly", "price_cents": 3990, "active": true})
 	if res.StatusCode != http.StatusOK {
 		t.Fatalf("update: expected 200, got %d", res.StatusCode)
 	}
@@ -227,7 +240,7 @@ func TestSubscriptionPlansCRUD(t *testing.T) {
 	if err := json.NewDecoder(res.Body).Decode(&list); err != nil {
 		t.Fatalf("decode: %v", err)
 	}
-	if len(list) != 1 {
-		t.Fatalf("expected 1 plan, got %d", len(list))
+	if len(list) != 2 {
+		t.Fatalf("expected 2 plans, got %d", len(list))
 	}
 }

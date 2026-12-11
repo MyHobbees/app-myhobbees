@@ -20,8 +20,15 @@ var subscriptionFrequencies = map[string]bool{
 	"monthly": true,
 }
 
+var subscriptionKinds = map[string]bool{
+	"box":      true,
+	"box_app":  true,
+	"app_only": true,
+}
+
 type subscriptionPlanBody struct {
 	Name       string `json:"name"`
+	Kind       string `json:"kind"`
 	Frequency  string `json:"frequency"`
 	PriceCents *int   `json:"price_cents"`
 	Active     *bool  `json:"active"`
@@ -30,6 +37,9 @@ type subscriptionPlanBody struct {
 func (b subscriptionPlanBody) validate() string {
 	if strings.TrimSpace(b.Name) == "" {
 		return "Name is required"
+	}
+	if !subscriptionKinds[b.Kind] {
+		return "Invalid kind"
 	}
 	if !subscriptionFrequencies[b.Frequency] {
 		return "Invalid frequency"
@@ -43,6 +53,7 @@ func (b subscriptionPlanBody) validate() string {
 type subscriptionPlanJSON struct {
 	ID         int64  `json:"id"`
 	Name       string `json:"name"`
+	Kind       string `json:"kind"`
 	Frequency  string `json:"frequency"`
 	PriceCents int    `json:"price_cents"`
 	Active     bool   `json:"active"`
@@ -50,12 +61,12 @@ type subscriptionPlanJSON struct {
 	UpdatedAt  string `json:"updated_at"`
 }
 
-const subscriptionPlanColumns = `id, name, frequency, price_cents, active, created_at, updated_at`
+const subscriptionPlanColumns = `id, name, kind, frequency, price_cents, active, created_at, updated_at`
 
 func scanSubscriptionPlan(row pgx.Row) (subscriptionPlanJSON, error) {
 	var p subscriptionPlanJSON
 	var createdAt, updatedAt time.Time
-	err := row.Scan(&p.ID, &p.Name, &p.Frequency, &p.PriceCents, &p.Active, &createdAt, &updatedAt)
+	err := row.Scan(&p.ID, &p.Name, &p.Kind, &p.Frequency, &p.PriceCents, &p.Active, &createdAt, &updatedAt)
 	p.CreatedAt = createdAt.UTC().Format(time.RFC3339)
 	p.UpdatedAt = updatedAt.UTC().Format(time.RFC3339)
 	return p, err
@@ -139,10 +150,10 @@ func createSubscriptionPlan(w http.ResponseWriter, req *http.Request) {
 
 	name := strings.TrimSpace(body.Name)
 	plan, err := scanSubscriptionPlan(tx.QueryRow(req.Context(), `
-		INSERT INTO subscription_plans (name, frequency, price_cents, stripe_product_id, stripe_price_id, active)
-		VALUES ($1, $2, $3, '', '', $4)
+		INSERT INTO subscription_plans (name, kind, frequency, price_cents, stripe_product_id, stripe_price_id, active)
+		VALUES ($1, $2, $3, $4, '', '', $5)
 		RETURNING `+subscriptionPlanColumns,
-		name, body.Frequency, *body.PriceCents, active))
+		name, body.Kind, body.Frequency, *body.PriceCents, active))
 	if err != nil {
 		log.Printf("subscription-plans: insert: %v", err)
 		httpjson.Error(w, http.StatusBadGateway, "Could not create subscription plan")
@@ -220,10 +231,10 @@ func updateSubscriptionPlan(w http.ResponseWriter, req *http.Request) {
 	name := strings.TrimSpace(body.Name)
 	plan, err := scanSubscriptionPlan(tx.QueryRow(req.Context(), `
 		UPDATE subscription_plans
-		SET name = $2, frequency = $3, price_cents = $4, active = $5, updated_at = NOW()
+		SET name = $2, kind = $3, frequency = $4, price_cents = $5, active = $6, updated_at = NOW()
 		WHERE id = $1
 		RETURNING `+subscriptionPlanColumns,
-		id, name, body.Frequency, *body.PriceCents, *body.Active))
+		id, name, body.Kind, body.Frequency, *body.PriceCents, *body.Active))
 	if err != nil {
 		log.Printf("subscription-plans: update: %v", err)
 		httpjson.Error(w, http.StatusBadGateway, "Could not update subscription plan")

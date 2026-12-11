@@ -45,7 +45,7 @@ func TestCreateCheckoutSession_InvalidBody(t *testing.T) {
 	cases := []map[string]any{
 		{},
 		{"type": "one_off"},
-		{"type": "subscription", "theme": "not-a-real-theme"},
+		{"type": "subscription"},
 		{"type": "bogus"},
 	}
 	for _, body := range cases {
@@ -59,7 +59,7 @@ func TestCreateCheckoutSession_InvalidBody(t *testing.T) {
 func TestCreateCheckoutSession_NotConfigured(t *testing.T) {
 	t.Setenv("STRIPE_SECRET_KEY", "")
 
-	rec := doCheckoutRequest(t, map[string]any{"type": "subscription"})
+	rec := doCheckoutRequest(t, map[string]any{"type": "subscription", "subscription_plan_id": 1})
 	if rec.Code != http.StatusConflict {
 		t.Fatalf("expected 409 when Stripe isn't configured, got %d (%s)", rec.Code, rec.Body.String())
 	}
@@ -98,43 +98,5 @@ func TestCreateCheckoutSession_InactiveBoxPlan(t *testing.T) {
 	rec := doCheckoutRequest(t, map[string]any{"type": "one_off", "box_plan_id": id})
 	if rec.Code != http.StatusNotFound {
 		t.Fatalf("expected 404 for inactive box_plan, got %d (%s)", rec.Code, rec.Body.String())
-	}
-}
-
-func TestCreateCheckoutSession_NoActiveSubscriptionPlan(t *testing.T) {
-	pool := checkoutDBPool(t)
-	t.Setenv("STRIPE_SECRET_KEY", "sk_test_route_validation")
-	ctx := context.Background()
-
-	// Deactivate every subscription plan for the duration of this test so
-	// the "none configured" 404 path is reachable, then restore.
-	rows, err := pool.Query(ctx, `SELECT id FROM subscription_plans WHERE active = true`)
-	if err != nil {
-		t.Fatalf("select active subscription plans: %v", err)
-	}
-	var activeIDs []int64
-	for rows.Next() {
-		var id int64
-		if err := rows.Scan(&id); err != nil {
-			t.Fatalf("scan: %v", err)
-		}
-		activeIDs = append(activeIDs, id)
-	}
-	rows.Close()
-
-	if _, err := pool.Exec(ctx, `UPDATE subscription_plans SET active = false WHERE active = true`); err != nil {
-		t.Fatalf("deactivate subscription plans: %v", err)
-	}
-	t.Cleanup(func() {
-		for _, id := range activeIDs {
-			if _, err := pool.Exec(context.Background(), `UPDATE subscription_plans SET active = true WHERE id = $1`, id); err != nil {
-				t.Logf("restore subscription plan %d: %v", id, err)
-			}
-		}
-	})
-
-	rec := doCheckoutRequest(t, map[string]any{"type": "subscription"})
-	if rec.Code != http.StatusNotFound {
-		t.Fatalf("expected 404 when no subscription plan is active, got %d (%s)", rec.Code, rec.Body.String())
 	}
 }
