@@ -172,7 +172,7 @@ variable "posthog_host" {
 }
 
 variable "api_url" {
-  default = "https://d0lz0ybs4c.execute-api.eu-west-3.amazonaws.com"
+  default = "https://mt14l1sls6.execute-api.eu-west-3.amazonaws.com"
 }
 
 variable "github_actions_token" {
