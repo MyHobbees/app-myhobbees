@@ -2836,6 +2836,90 @@ label.me-prevenir-field-body {
   }
 }
 
+/* Plan selection page */
+
+.plans-notice {
+  margin-top: 1.5rem;
+}
+
+.plans-section {
+  padding-block: 2.5rem 1rem;
+}
+
+.plans-section .section-heading {
+  margin-bottom: 1.5rem;
+}
+
+.plans-message {
+  background: var(--color-cream);
+  border-radius: var(--radius-card);
+  color: var(--color-text);
+  padding: 1.5rem;
+}
+
+.plans-subscription {
+  max-width: 640px;
+}
+
+.plans-choice {
+  border: 0;
+  display: grid;
+  gap: 0.75rem;
+  margin: 1.25rem 0 0;
+  min-width: 0;
+  padding: 0;
+}
+
+.plans-choice legend {
+  font-weight: 750;
+  margin-bottom: 0.5rem;
+  padding: 0;
+}
+
+.plans-choice-option {
+  align-items: start;
+  border: 2px solid var(--color-border);
+  border-radius: 1rem;
+  column-gap: 0.75rem;
+  cursor: pointer;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  padding: 0.9rem 1rem;
+}
+
+.plans-choice-option input {
+  grid-row: 1 / span 2;
+  margin-top: 0.2rem;
+}
+
+.plans-choice-option:has(input:checked) {
+  background: var(--color-cream);
+  border-color: var(--color-green);
+}
+
+.plans-themes {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.plans-themes legend {
+  grid-column: 1 / -1;
+}
+
+.plans-theme-option {
+  align-items: center;
+  border: 2px solid var(--color-border);
+  border-radius: 999px;
+  cursor: pointer;
+  display: flex;
+  gap: 0.5rem;
+  padding: 0.6rem 1rem;
+}
+
+.plans-theme-option:has(input:checked) {
+  background: var(--color-cream);
+  border-color: var(--color-green);
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
