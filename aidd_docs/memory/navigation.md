@@ -11,7 +11,8 @@
 flowchart LR
     subgraph BackOffice[www-back-office, behind login]
         Dashboard --> Orders --> OrderDetail
-        Dashboard --> Products --> ProductDetail
+        Dashboard --> BoxPlans
+        Dashboard --> SubscriptionPlans
         Dashboard --> Customers --> CustomerDetail
         Dashboard --> ShopifyStatus
         Dashboard --> DevTools

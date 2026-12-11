@@ -8,6 +8,7 @@ import {
   Monitor,
   Moon,
   Package,
+  Repeat,
   ShieldCheck,
   Store,
   Sun,
@@ -59,7 +60,8 @@ const navGroups: { label: string; items: NavItem[] }[] = [
     items: [
       { title: 'Tableau de bord', url: '/', icon: LayoutDashboard },
       { title: 'Commandes', url: '/orders', icon: Package },
-      { title: 'Produits', url: '/products', icon: Boxes },
+      { title: 'Box', url: '/box-plans', icon: Boxes },
+      { title: 'Abonnement', url: '/subscription-plans', icon: Repeat },
       { title: 'Clients', url: '/customers', icon: Users },
     ],
   },

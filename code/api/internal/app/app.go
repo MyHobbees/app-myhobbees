@@ -66,6 +66,8 @@ func New() *chi.Mux {
 			r.Mount("/example", routes.Example())
 			r.Mount("/shopify", routes.Shopify())
 			r.Mount("/analytics", routes.Analytics())
+			r.Mount("/box-plans", routes.BoxPlans())
+			r.Mount("/subscription-plans", routes.SubscriptionPlans())
 			r.Mount("/infra/staging", routes.Staging())
 			r.Get("/leads", routes.ListLeads)
 			r.Post("/leads/seed", routes.SeedLeads)
