@@ -164,3 +164,9 @@ func (c *Client) ArchivePrice(ctx context.Context, priceID string) error {
 	form.Set("active", "false")
 	return c.do(ctx, http.MethodPost, "/prices/"+url.PathEscape(priceID), form, nil)
 }
+
+func (c *Client) ArchiveProduct(ctx context.Context, productID string) error {
+	form := url.Values{}
+	form.Set("active", "false")
+	return c.do(ctx, http.MethodPost, "/products/"+url.PathEscape(productID), form, nil)
+}

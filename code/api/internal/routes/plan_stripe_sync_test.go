@@ -27,10 +27,11 @@ type fakeStripeCall struct {
 }
 
 type fakeStripeServer struct {
-	mu    sync.Mutex
-	calls []fakeStripeCall
-	fail  bool
-	seq   int
+	mu         sync.Mutex
+	calls      []fakeStripeCall
+	fail       bool
+	failPrices bool
+	seq        int
 }
 
 func newFakeStripe(t *testing.T) *fakeStripeServer {
@@ -49,7 +50,7 @@ func (f *fakeStripeServer) handle(w http.ResponseWriter, r *http.Request) {
 	defer f.mu.Unlock()
 	f.calls = append(f.calls, fakeStripeCall{Method: r.Method, Path: r.URL.Path, Form: r.PostForm})
 	w.Header().Set("Content-Type", "application/json")
-	if f.fail {
+	if f.fail || (f.failPrices && r.URL.Path == "/v1/prices") {
 		w.WriteHeader(http.StatusBadRequest)
 		_, _ = w.Write([]byte(`{"error":{"message":"Invalid API Key provided"}}`))
 		return
@@ -392,5 +393,48 @@ func TestSyncPlansToStripeBackfill(t *testing.T) {
 	report = decodeJSON[planSyncReport](t, res)
 	if report.Synced != 0 || len(report.Failed) != 1 || !strings.Contains(report.Failed[0].Error, "Invalid API Key") {
 		t.Fatalf("expected one reported failure, got %+v", report)
+	}
+}
+
+func TestBoxPlanPriceFailureArchivesOrphanProduct(t *testing.T) {
+	pool := plansTestPool(t)
+	fake := newFakeStripe(t)
+	fake.mu.Lock()
+	fake.failPrices = true
+	fake.mu.Unlock()
+	srv := plansServer(t)
+	token := tokenFor(t, 1, "admin@myhobbees.fr", false)
+
+	res := doJSON(t, http.MethodPost, srv.URL+"/box-plans", token, map[string]any{"theme": "broderie", "level": 1, "name": "B", "price_cents": 1000})
+	if res.StatusCode != http.StatusBadGateway {
+		t.Fatalf("expected 502, got %d", res.StatusCode)
+	}
+	if n := countRows(t, pool, "box_plans"); n != 0 {
+		t.Fatalf("no row expected, got %d", n)
+	}
+	var archived int
+	for _, c := range fake.callsTo(http.MethodPost, "/v1/products/prod_1") {
+		if c.Form.Get("active") == "false" {
+			archived++
+		}
+	}
+	if archived != 1 {
+		t.Fatalf("orphan product must be archived once, got %d", archived)
+	}
+}
+
+func TestSubscriptionPlanStripeFailureSavesNothing(t *testing.T) {
+	pool := plansTestPool(t)
+	fake := newFakeStripe(t)
+	fake.setFail(true)
+	srv := plansServer(t)
+	token := tokenFor(t, 1, "admin@myhobbees.fr", false)
+
+	res := doJSON(t, http.MethodPost, srv.URL+"/subscription-plans", token, map[string]any{"name": "Abo", "frequency": "monthly", "price_cents": 3490})
+	if res.StatusCode != http.StatusBadGateway {
+		t.Fatalf("expected 502, got %d", res.StatusCode)
+	}
+	if n := countRows(t, pool, "subscription_plans"); n != 0 {
+		t.Fatalf("no row expected, got %d", n)
 	}
 }

@@ -36,10 +36,6 @@ type planStripeState struct {
 
 // --- Sync ---
 
-// syncPlanToStripe creates the Product when missing and a new Price when the
-// plan has none or its amount changed. Prices are immutable, so the previous
-// one is returned in archivePriceID for the caller to archive once the row is
-// committed.
 func syncPlanToStripe(ctx context.Context, client *stripe.Client, kind planKind, prev, next planStripeState) (productID, priceID, archivePriceID string, err error) {
 	productID = prev.productID
 	priceID = prev.priceID
@@ -59,6 +55,11 @@ func syncPlanToStripe(ctx context.Context, client *stripe.Client, kind planKind,
 	if priceID == "" || newProduct || prev.priceCents != next.priceCents {
 		created, err := client.CreatePrice(ctx, productID, next.priceCents, kind.recurring)
 		if err != nil {
+			if newProduct {
+				if archiveErr := client.ArchiveProduct(ctx, productID); archiveErr != nil {
+					log.Printf("stripe: archive orphan product %s: %v", productID, archiveErr)
+				}
+			}
 			return "", "", "", err
 		}
 		if priceID != "" {
@@ -124,9 +125,6 @@ type planSyncReport struct {
 	Failed []planSyncFailure `json:"failed"`
 }
 
-// SyncPlansToStripe is the one-off super-admin backfill: it pushes every plan
-// whose Stripe product or price id is still empty. Rows already synced are
-// left untouched, and a failing row does not block the others.
 func SyncPlansToStripe(w http.ResponseWriter, req *http.Request) {
 	client, ok := stripeClientForPlans(w)
 	if !ok {
