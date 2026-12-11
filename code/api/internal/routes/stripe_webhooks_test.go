@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 
@@ -317,5 +318,24 @@ func TestStripeWebhook_SubscriptionDeleted(t *testing.T) {
 	_, status := readSubscriptionLevelAndStatus(t, pool, subID)
 	if status != "canceled" {
 		t.Fatalf("expected status canceled, got %s", status)
+	}
+}
+
+func TestStripeWebhook_SignatureHeaderSplitOnCommas(t *testing.T) {
+	t.Setenv("STRIPE_WEBHOOK_SECRET", webhookTestSecret)
+
+	raw, err := json.Marshal(eventEnvelope(uniqueID("evt_split"), "ping.test", map[string]any{}))
+	if err != nil {
+		t.Fatalf("marshal body: %v", err)
+	}
+	header := stripe.SignTestPayload(raw, webhookTestSecret, time.Now())
+
+	req := httptest.NewRequest(http.MethodPost, "/v1/webhooks/stripe", bytes.NewReader(raw))
+	req.Header["Stripe-Signature"] = strings.Split(header, ",")
+	rec := httptest.NewRecorder()
+	StripeWebhook(rec, req)
+
+	if rec.Code == http.StatusBadRequest {
+		t.Fatalf("a signature header split on commas by the Lambda adapter must still verify, got %d %s", rec.Code, rec.Body.String())
 	}
 }
