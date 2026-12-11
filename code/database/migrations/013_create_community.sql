@@ -63,7 +63,7 @@ CREATE TABLE forum_reports (
     reason       TEXT NOT NULL CHECK (reason IN ('spam', 'inappropriate', 'harassment', 'other')),
     details      TEXT,
     status       TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open', 'actioned', 'dismissed')),
-    handled_by   INTEGER REFERENCES admins (id),
+    handled_by   INTEGER REFERENCES admins (id) ON DELETE SET NULL,
     handled_at   TIMESTAMPTZ,
     created_at   TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     UNIQUE (reporter_id, target_type, target_id)
@@ -75,8 +75,8 @@ CREATE INDEX forum_reports_handled_by_idx ON forum_reports (handled_by);
 
 CREATE TABLE moderation_actions (
     id           SERIAL PRIMARY KEY,
-    admin_id     INTEGER NOT NULL REFERENCES admins (id),
-    action       TEXT NOT NULL CHECK (action IN ('hide', 'delete', 'restore', 'suspend', 'unsuspend')),
+    admin_id     INTEGER REFERENCES admins (id) ON DELETE SET NULL,
+    action       TEXT NOT NULL CHECK (action IN ('hide', 'delete', 'restore', 'dismiss_reports', 'suspend', 'unsuspend')),
     target_type  TEXT NOT NULL CHECK (target_type IN ('topic', 'comment', 'user')),
     target_id    INTEGER NOT NULL,
     reason       TEXT,
