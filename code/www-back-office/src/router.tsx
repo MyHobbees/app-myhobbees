@@ -3,6 +3,7 @@ import { createBrowserRouter } from 'react-router'
 import { ProtectedRoute } from '@/components/layout/protected-route'
 import { AdminsPage } from '@/pages/admins'
 import { AnalyticsPage } from '@/pages/analytics'
+import { BoxPlansPage } from '@/pages/box-plans'
 import { CredentialSharePage } from '@/pages/credential-share'
 import { CustomerDetailPage } from '@/pages/customer-detail'
 import { DashboardPage } from '@/pages/dashboard'
@@ -12,10 +13,9 @@ import { LeadsPage } from '@/pages/leads'
 import { LoginPage } from '@/pages/login'
 import { OrderDetailPage } from '@/pages/order-detail'
 import { OrdersPage } from '@/pages/orders'
-import { ProductDetailPage } from '@/pages/product-detail'
-import { ProductsPage } from '@/pages/products'
 import { ShopifyStatusPage } from '@/pages/shopify-status'
 import { StagingDbPage } from '@/pages/staging-db'
+import { SubscriptionPlansPage } from '@/pages/subscription-plans'
 
 export const router = createBrowserRouter([
   { path: '/login', element: <LoginPage /> },
@@ -29,8 +29,8 @@ export const router = createBrowserRouter([
       { index: true, element: <DashboardPage /> },
       { path: 'orders', element: <OrdersPage /> },
       { path: 'orders/:id', element: <OrderDetailPage /> },
-      { path: 'products', element: <ProductsPage /> },
-      { path: 'products/:id', element: <ProductDetailPage /> },
+      { path: 'box-plans', element: <BoxPlansPage /> },
+      { path: 'subscription-plans', element: <SubscriptionPlansPage /> },
       { path: 'customers', element: <CustomersPage /> },
       { path: 'customers/:id', element: <CustomerDetailPage /> },
       { path: 'shopify', element: <ShopifyStatusPage /> },

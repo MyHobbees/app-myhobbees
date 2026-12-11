@@ -1,14 +1,42 @@
 import {Link} from 'react-router';
 import {Money} from '@shopify/hydrogen';
+import {CircleCheck, Check, Info, RefreshCw, Package} from 'lucide-react';
+import type {LucideIcon} from 'lucide-react';
 import type {MoneyV2} from '@shopify/hydrogen/storefront-api-types';
-import {Check} from 'lucide-react';
+import appLogo from '~/assets/app-logo.webp';
 import {AddToCartButton} from '~/components/AddToCartButton';
 import {useAside} from '~/components/Aside';
+import {BoxIllustration} from '~/components/BoxIllustration';
 import {FaqSection} from '~/components/FaqSection';
-import {Reassurance} from '~/components/Reassurance';
+import {GeneratedImageNote} from '~/components/GeneratedImageNote';
+import {HowItWorks} from '~/components/HowItWorks';
+import {BOX_LIST} from '~/lib/boxes';
+import {FREE_SIGNUP_NOTE, NOTIFY_CTA_LABEL} from '~/lib/ctaLabel';
 import {capture} from '~/lib/posthog';
 import type {SubscriptionOffer} from '~/lib/subscriptionOffers';
 import {getSubscriptionCtaLabel} from '~/lib/subscriptions';
+
+const PROMISES: readonly {
+  description: string;
+  icon: LucideIcon;
+  title: string;
+}[] = [
+  {
+    description: 'Le matériel et le guide sont réunis dans ta box.',
+    icon: Package,
+    title: 'Tout est inclus',
+  },
+  {
+    description: 'Chaque activité est pensée pour se lancer sereinement.',
+    icon: CircleCheck,
+    title: 'Accessible aux débutants',
+  },
+  {
+    description: 'Un nouvel univers créatif pour nourrir ta curiosité.',
+    icon: RefreshCw,
+    title: 'Une surprise chaque mois',
+  },
+];
 
 export interface SubscriptionOfferPurchase {
   available: boolean;
@@ -36,117 +64,237 @@ export function SubscriptionOfferPage({
       className="editorial-page subscription-offer-page"
       aria-labelledby="offer-title"
     >
-      <div className="product subscription-offer-hero">
-        <div className="product-image subscription-offer-media">
-          <img
-            alt={offer.media.alt}
-            decoding="async"
-            loading="eager"
-            src={offer.media.src}
-          />
+      <section className="offer-hero">
+        <div className="offer-hero-media-column">
+          {offer.media ? (
+            <div className="offer-hero-media">
+              <img
+                alt={offer.media.alt}
+                decoding="async"
+                loading="eager"
+                src={offer.media.src}
+              />
+            </div>
+          ) : (
+            <div className="offer-hero-media offer-hero-media--logo">
+              <img
+                alt="Logo de l’application My Hobbees"
+                className="offer-hero-logo"
+                decoding="async"
+                loading="eager"
+                src={appLogo}
+              />
+            </div>
+          )}
+          {offer.media ? (
+            <GeneratedImageNote caption={offer.media.caption} />
+          ) : null}
         </div>
-        <div className="product-main">
-          <div className="subscription-plan-heading">
-            <span className="product-badge">{offer.badge}</span>
+        <div className="offer-hero-copy">
+          <div className="offer-hero-tags">
+            <span className="offer-tag">{offer.badge}</span>
             {offer.label ? (
-              <span className="subscription-plan-label">{offer.label}</span>
+              <span className="offer-tag-featured">{offer.label}</span>
             ) : null}
           </div>
           <h1 id="offer-title">{offer.title}</h1>
-          <p className="subscription-offer-tagline">{offer.tagline}</p>
+          <p className="offer-hero-description">{offer.tagline}</p>
 
-          {purchase ? (
-            <p className="subscription-offer-price">
-              <Money as="span" data={purchase.price} /> par mois
+          <div className="offer-price-card">
+            <p className="offer-price-line">
+              {purchase ? (
+                <>
+                  <Money
+                    as="span"
+                    className="offer-price-amount"
+                    data={purchase.price}
+                  />
+                  <span className="offer-price-interval">/ mois</span>
+                </>
+              ) : offer.price ? (
+                <>
+                  <span className="offer-price-amount">
+                    {offer.price.amount} {offer.price.currencyCode}
+                  </span>
+                  <span className="offer-price-interval">
+                    {offer.price.intervalLabel}
+                  </span>
+                </>
+              ) : (
+                <>
+                  <span className="offer-price-amount">
+                    {offer.estimatedPrice.amount}
+                  </span>
+                  <span className="offer-price-interval">/ mois</span>
+                  <span className="offer-price-pill">tarif prévisionnel</span>
+                </>
+              )}
             </p>
-          ) : offer.price ? (
-            <p className="subscription-offer-price">
-              {offer.price.amount} {offer.price.currencyCode}{' '}
-              {offer.price.intervalLabel}
-            </p>
-          ) : (
-            <p className="subscription-offer-price subscription-offer-price--pending">
-              Tarif bientôt disponible
-            </p>
-          )}
-
-          <p className="subscription-offer-cadence">{offer.cadence}</p>
-
-          <OfferCta offer={offer} purchase={purchase} />
-
-          <p className="subscription-offer-note">
-            {purchase
-              ? 'Paiement sécurisé via le checkout Shopify. Une box créative livrée chaque mois.'
-              : offer.reassurance}
-          </p>
-        </div>
-      </div>
-
-      <section
-        className="page-width subscription-offer-included"
-        aria-labelledby="offer-included-title"
-      >
-        <h2 id="offer-included-title">Ce qui est inclus</h2>
-        <ul className="subscription-feature-list">
-          {offer.included.map((item) => (
-            <li key={item}>
+            <hr className="offer-price-divider" />
+            <p className="offer-price-cadence">
               <Check aria-hidden="true" />
-              {item}
-            </li>
-          ))}
-        </ul>
+              {offer.cadence}
+            </p>
+          </div>
+
+          <div className="offer-hero-actions">
+            <OfferCta offer={offer} purchase={purchase} />
+            <p className="offer-note">
+              {purchase
+                ? 'Paiement sécurisé via le checkout Shopify. Une box créative livrée chaque mois.'
+                : FREE_SIGNUP_NOTE}
+            </p>
+          </div>
+        </div>
       </section>
 
-      {offer.editorial ? (
-        <section className="page-width editorial-section subscription-offer-editorial">
-          <div className="editorial-copy">
-            <h2>{offer.editorial.title}</h2>
-            <p>{offer.editorial.description}</p>
+      <HowItWorks headingId="offer-how-title" />
+
+      <section className="offer-section" aria-labelledby="offer-included-title">
+        <div className="offer-included-panel">
+          <h2 className="offer-section-title" id="offer-included-title">
+            Ce qui est inclus
+          </h2>
+          <div
+            className={`offer-included-layout${offer.includedMedia ? ' offer-included-layout--photo' : ''}`}
+          >
+            {offer.includedMedia ? (
+              <figure className="offer-included-figure">
+                <div className="offer-included-photo">
+                  <img
+                    alt={offer.includedMedia.alt}
+                    decoding="async"
+                    loading="lazy"
+                    src={offer.includedMedia.src}
+                  />
+                </div>
+                <GeneratedImageNote />
+              </figure>
+            ) : null}
+            <ol className="offer-included-list">
+              {offer.included.map(({icon: Icon, label}, index) => (
+                <li className="offer-included-item" key={label}>
+                  <span aria-hidden="true" className="offer-included-number">
+                    {String(index + 1).padStart(2, '0')}
+                  </span>
+                  <span className="offer-icon-circle">
+                    <Icon aria-hidden="true" />
+                  </span>
+                  <span className="offer-included-label">{label}</span>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </div>
+      </section>
+
+      {offer.showsExamples ? (
+        <section
+          className="offer-section"
+          aria-labelledby="offer-examples-title"
+        >
+          <div className="offer-examples-heading">
+            <h2 className="offer-section-title" id="offer-examples-title">
+              Exemples de box
+            </h2>
+            <p>Chaque mois, une activité différente.</p>
+          </div>
+          <div className="offer-examples-grid">
+            {BOX_LIST.map((box) => (
+              <article className="offer-example-card" key={box.slug}>
+                <div className="offer-example-media">
+                  <BoxIllustration craft={box.slug} />
+                </div>
+                <div className="offer-example-content">
+                  <h3>{box.title}</h3>
+                  <ul>
+                    {box.included.map((item) => (
+                      <li key={item}>
+                        <Check aria-hidden="true" />
+                        {item}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </article>
+            ))}
           </div>
         </section>
       ) : null}
 
       {offer.appExperience ? (
-        <section
-          className="page-width subscription-offer-app"
-          aria-labelledby="offer-app-title"
-        >
-          <div className="section-heading centered">
-            <h2 id="offer-app-title">{offer.appExperience.title}</h2>
-          </div>
-          <ul className="steps-grid subscription-offer-app-grid">
-            {offer.appExperience.features.map((feature) => (
-              <li className="step-card about-value-card" key={feature.title}>
-                <h3>{feature.title}</h3>
-                <p>{feature.description}</p>
-              </li>
-            ))}
+        <section className="offer-section" aria-labelledby="offer-app-title">
+          <img
+            alt="Logo de l’application My Hobbees"
+            className="offer-app-logo"
+            decoding="async"
+            loading="lazy"
+            src={appLogo}
+          />
+          <h2
+            className="offer-section-title offer-section-title--centered"
+            id="offer-app-title"
+          >
+            {offer.appExperience.title}
+          </h2>
+          <ul className="offer-app-grid">
+            {offer.appExperience.features.map(
+              ({description, icon: Icon, title}) => (
+                <li className="offer-app-card" key={title}>
+                  <Icon aria-hidden="true" />
+                  <h3>{title}</h3>
+                  <p>{description}</p>
+                </li>
+              ),
+            )}
           </ul>
-          <p className="subscription-offer-disclaimer">
+          <p className="offer-app-notice">
+            <Info aria-hidden="true" />
             {offer.appExperience.disclaimer}
           </p>
         </section>
       ) : null}
 
-      <Reassurance />
+      <section className="offer-section offer-section--promise">
+        <div className="offer-promise">
+          <div className="offer-promise-copy">
+            <h2>{offer.editorial?.title ?? 'Pourquoi My Hobbees ?'}</h2>
+            {offer.editorial ? <p>{offer.editorial.description}</p> : null}
+          </div>
+          <ul className="offer-promise-items">
+            {PROMISES.map(({description, icon: Icon, title}) => (
+              <li className="offer-promise-item" key={title}>
+                <span className="offer-icon-circle offer-icon-circle--small">
+                  <Icon aria-hidden="true" />
+                </span>
+                <div>
+                  <h3>{title}</h3>
+                  <p>{description}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
 
       <section
-        className="page-width subscription-offer-final-cta"
+        className="offer-section offer-section--next"
         aria-labelledby="offer-final-cta-title"
       >
-        <div className="section-heading centered">
+        <div className="offer-next">
           <h2 id="offer-final-cta-title">Prochaine étape</h2>
           <p>
             {purchase
               ? 'Choisis ta formule et reçois ta première box créative surprise chez toi.'
-              : 'Les vrais abonnements Shopify arrivent bientôt. En attendant, sois informé·e dès l’ouverture de cette formule.'}
+              : 'Sois informé·e dès l’ouverture de cette formule.'}
           </p>
-        </div>
-        <div className="subscription-offer-final-actions">
-          <OfferCta offer={offer} purchase={purchase} />
-          <Link className="button button-outline" to="/abonnements">
-            Comparer les formules
-          </Link>
+          <div className="offer-next-actions">
+            <OfferCta offer={offer} purchase={purchase} />
+            <Link className="offer-compare-link" to="/abonnements">
+              Comparer les formules
+            </Link>
+          </div>
+          {purchase ? null : <p className="offer-note">{FREE_SIGNUP_NOTE}</p>}
         </div>
       </section>
 
@@ -167,7 +315,7 @@ function OfferCta({
   if (!purchase) {
     return (
       <Link
-        className="button button-primary"
+        className="button button-primary offer-cta"
         to={`/me-prevenir?offer=${offer.slug}`}
         onClick={() =>
           capture('offer_click', {
@@ -176,14 +324,14 @@ function OfferCta({
           })
         }
       >
-        {offer.finalCtaLabel}
+        {NOTIFY_CTA_LABEL}
       </Link>
     );
   }
 
   return (
     <AddToCartButton
-      className="button button-primary"
+      className="button button-primary offer-cta"
       disabled={!purchase.available}
       lines={[
         {

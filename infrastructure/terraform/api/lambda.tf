@@ -64,6 +64,11 @@ resource "aws_lambda_function" "Api" {
       ADMIN_EMAIL         = var.admin_email
       ADMIN_PASSWORD_HASH = var.admin_password_hash
 
+      STRIPE_SECRET_KEY      = var.stripe_secret_key
+      STRIPE_WEBHOOK_SECRET  = var.stripe_webhook_secret
+      STRIPE_PUBLISHABLE_KEY = var.stripe_publishable_key
+      EASYPOST_API_KEY       = var.easypost_api_key
+
       CREDENTIAL_SHARE_SECRET = var.credential_share_secret
 
       POSTHOG_PERSONAL_API_KEY = var.posthog_personal_api_key

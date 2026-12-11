@@ -1,6 +1,7 @@
 import {Link, useLoaderData} from 'react-router';
 import {ArrowLeft} from 'lucide-react';
 import type {Route} from './+types/policies.$handle';
+import {rootShareTags} from '~/lib/seo';
 import {type Shop} from '@shopify/hydrogen/storefront-api-types';
 import {EditorialHero} from '~/components/EditorialHero';
 
@@ -9,8 +10,11 @@ type SelectedPolicies = keyof Pick<
   'privacyPolicy' | 'shippingPolicy' | 'termsOfService' | 'refundPolicy'
 >;
 
-export const meta: Route.MetaFunction = ({data}) => {
-  return [{title: `${data?.policy.title ?? 'Politique'} | My Hobbees`}];
+export const meta: Route.MetaFunction = ({data, matches}) => {
+  return [
+    {title: `${data?.policy.title ?? 'Politique'} | My Hobbees`},
+    ...rootShareTags(matches),
+  ];
 };
 
 export async function loader({params, context}: Route.LoaderArgs) {

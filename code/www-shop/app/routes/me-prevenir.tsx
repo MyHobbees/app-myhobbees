@@ -62,11 +62,14 @@ export const meta: Route.MetaFunction = ({data}) => [
 export async function loader({request}: Route.LoaderArgs) {
   const url = new URL(request.url);
   const offerSlug = url.searchParams.get('offer');
+  const activityParam = url.searchParams.get('activity');
+  const activity = ACTIVITIES.find((item) => item === activityParam) ?? null;
   const offer = offerSlug
     ? (SUBSCRIPTION_OFFERS[offerSlug as SubscriptionOfferSlug] ?? null)
     : null;
 
   return {
+    activity,
     offer,
     offers: Object.values(SUBSCRIPTION_OFFERS),
     canonicalUrl: canonicalUrl(request, '/me-prevenir'),
@@ -147,7 +150,7 @@ export async function action({request, context}: Route.ActionArgs) {
 }
 
 export default function MePrevenir() {
-  const {offer, offers} = useLoaderData<typeof loader>();
+  const {activity: presetActivity, offer, offers} = useLoaderData<typeof loader>();
   const actionData = useActionData<ActionResponse>();
   const {state} = useNavigation();
   const location = useLocation();
@@ -191,6 +194,7 @@ export default function MePrevenir() {
             </div>
           ) : (
             <Form
+              key={location.search}
               action={`${location.pathname}${location.search}`}
               className="me-prevenir-form"
               method="post"
@@ -219,6 +223,7 @@ export default function MePrevenir() {
                       <label className="me-prevenir-chip" key={activity}>
                         <input
                           className="sr-only"
+                          defaultChecked={presetActivity === activity}
                           name="activities"
                           type="checkbox"
                           value={activity}
@@ -254,6 +259,10 @@ export default function MePrevenir() {
                         />
                         <span aria-hidden="true" className="me-prevenir-offer-radio" />
                         <span className="me-prevenir-offer-title">{item.title}</span>
+                        <span className="me-prevenir-offer-price">
+                          {item.estimatedPrice.amount}{' '}
+                          {item.estimatedPrice.intervalLabel}
+                        </span>
                         <span className="me-prevenir-offer-text">{item.tagline}</span>
                       </label>
                     ))}
@@ -301,6 +310,13 @@ export default function MePrevenir() {
               >
                 {submitting ? 'Envoi…' : 'Être informé·e'}
               </button>
+              <p className="me-prevenir-privacy">
+                Ton email sert uniquement à te prévenir de l’ouverture. Tu peux
+                te désinscrire à tout moment.{' '}
+                <Link to="/policies/privacy-policy">
+                  Politique de confidentialité
+                </Link>
+              </p>
             </Form>
           )}
         </div>

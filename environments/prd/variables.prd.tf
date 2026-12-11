@@ -133,6 +133,29 @@ variable "admin_password_hash" {
   default   = ""
 }
 
+variable "stripe_secret_key" {
+  type      = string
+  sensitive = true
+  default   = ""
+}
+
+variable "stripe_webhook_secret" {
+  type      = string
+  sensitive = true
+  default   = ""
+}
+
+variable "stripe_publishable_key" {
+  type    = string
+  default = ""
+}
+
+variable "easypost_api_key" {
+  type      = string
+  sensitive = true
+  default   = ""
+}
+
 variable "credential_share_secret" {
   type      = string
   sensitive = true

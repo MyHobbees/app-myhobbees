@@ -62,7 +62,7 @@ const PLANS = [
       'Des activités adaptées aux débutants',
       'Une petite surprise My Hobbees',
     ],
-    cta: 'Découvrir nos boxes',
+    cta: 'Découvrir nos box',
     to: '/abonnements/box-creative',
     featured: false,
   },
@@ -240,7 +240,7 @@ export default function SubscriptionsPage() {
           ))}
         </div>
         <Link className="button button-primary" to="/collections/all">
-          Voir toutes nos boxes
+          Voir toutes nos box
         </Link>
       </section>
 

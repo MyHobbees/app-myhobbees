@@ -54,6 +54,8 @@ func TestProtectedRoutesRequireAuth(t *testing.T) {
 		"/v1/analytics/posthog/overview?days=30",
 		"/v1/leads",
 		"/v1/admins",
+		"/v1/box-plans",
+		"/v1/subscription-plans",
 	}
 
 	for _, path := range protectedPaths {

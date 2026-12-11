@@ -26,6 +26,12 @@ flowchart TD
 - The certificate is requested in a dedicated `us-east-1`-aliased provider — CloudFront only accepts ACM certs from that region, regardless of `var.aws_app_region` (`eu-west-3`) used everywhere else.
 - Two CNAMEs live at OVH per environment: the DNS *validation* record (keeps the cert renewable — AWS re-validates against it periodically; removing it after the cert first issues will let the certificate silently fail to auto-renew near its ~13-month expiry) and the *alias* record (the actual domain → CloudFront routing). Both must stay.
 
+## Stripe / EasyPost / SES secrets (#22)
+
+- `stripe_secret_key`, `stripe_webhook_secret`, `stripe_publishable_key`, `easypost_api_key` are **required** (not in `OPTIONAL_SECRETS`) for both `stg` and `prd` in `infrastructure/scripts/terraform.py` — unlike Shopify/admin/PostHog, `terraform.py api <env>` fails fast if any is missing, by design: both environments must have real test-mode (stg) or live-mode (prd) Stripe keys and a real EasyPost key before this ticket is considered done, not placeholders.
+- `infrastructure/terraform/api/ses.tf` verifies `myhobbees.fr` and `myhobbees.pro` as SES sending domains and grants the Lambda role (`aws_iam_role.LambdaApi`) a narrowly-scoped `ses:SendEmail`/`ses:SendRawEmail` policy on exactly those 2 identity ARNs — no separate SES API key, same narrow-IAM convention as the staging-control exception below.
+- What Terraform cannot do: post the DKIM/SPF DNS records at OVH (no OVH provider in this repo, same as the back-office custom domain's ACM validation — see `ses_domain_verification_tokens`/`ses_dkim_tokens` outputs for the values to copy), and move the account out of the SES sandbox for prd (a manual AWS Support request). Both are separate, required manual steps per environment before real emails can send.
+
 ## Staging DB control exception (cross-env IAM)
 
 - The prd Lambda's own IAM role (`aws_iam_role.LambdaApi`) holds a deliberate, narrow exception to the otherwise strict stg/prd isolation (separate credentials, separate Terraform state): `infrastructure/terraform/api/iam_staging_control.tf` grants it exactly 3 actions — `rds:StartDBInstance`, `rds:StopDBInstance`, `rds:DescribeDBInstances` — on exactly 1 resource ARN (`myhobbees-stg-database`), gated `count = var.env == "prd" ? 1 : 0`. Never `rds:*`, never a wildcard resource, and `rds:DeleteDBInstance` is never granted or called anywhere in this feature.
