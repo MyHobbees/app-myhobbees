@@ -30,7 +30,9 @@ export function AddToCartButton({
           ? ''
           : result?.status === 'added'
             ? 'Ajouté au panier.'
-            : result?.status === 'full'
+            : result?.status === 'max'
+              ? 'Quantité maximale atteinte pour cette box.'
+              : result?.status === 'full'
               ? 'Ton panier est plein (10 lignes maximum).'
               : result && !result.ok
                 ? 'Impossible d’ajouter cette box pour le moment.'

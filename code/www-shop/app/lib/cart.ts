@@ -7,7 +7,7 @@ export interface CartLine {
   quantity: number;
 }
 
-export type AddToCartStatus = 'added' | 'full';
+export type AddToCartStatus = 'added' | 'full' | 'max';
 
 export function parseCartLines(raw: unknown): CartLine[] {
   if (!Array.isArray(raw)) return [];
@@ -39,6 +39,9 @@ export function addToCart(
 ): {lines: CartLine[]; status: AddToCartStatus} {
   const existing = lines.find((line) => line.box_plan_id === boxPlanId);
   if (existing) {
+    if (existing.quantity >= CART_MAX_QUANTITY) {
+      return {lines: [...lines], status: 'max'};
+    }
     return {
       lines: lines.map((line) =>
         line === existing

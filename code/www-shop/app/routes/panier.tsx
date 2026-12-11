@@ -1,4 +1,12 @@
-import {data, Form, Link, redirect, useFetcher, useLoaderData} from 'react-router';
+import {
+  data,
+  Form,
+  Link,
+  redirect,
+  useActionData,
+  useFetcher,
+  useLoaderData,
+} from 'react-router';
 import {Minus, Plus, Trash2} from 'lucide-react';
 import type {Route} from './+types/panier';
 import {EditorialHero} from '~/components/EditorialHero';
@@ -31,6 +39,8 @@ async function requireCheckoutEnabled() {
   }
 }
 
+const PAY_ERROR = 'Le paiement n’a pas pu démarrer. Réessaie dans quelques instants.';
+
 function plansById(plans: readonly BoxPlan[]): Map<number, BoxPlan> {
   return new Map(plans.map((plan) => [plan.id, plan]));
 }
@@ -53,30 +63,40 @@ export async function loader({request}: Route.LoaderArgs) {
     const plan = known.get(line.box_plan_id);
     return plan ? [{plan, quantity: line.quantity}] : [];
   });
-  if (items.length === 0) return {state: 'empty' as const};
+  const kept = lines.filter((line) => known.has(line.box_plan_id));
+  const headers =
+    kept.length === lines.length
+      ? undefined
+      : {'Set-Cookie': await serializeCart(kept)};
+  if (items.length === 0) return data({state: 'empty' as const}, {headers});
 
   const prices = new Map(result.plans.map((plan) => [plan.id, plan.priceCents]));
-  return {
-    state: 'ready' as const,
-    items,
-    totalCents: cartTotalCents(lines, prices),
-  };
+  return data(
+    {
+      state: 'ready' as const,
+      items,
+      totalCents: cartTotalCents(kept, prices),
+    },
+    {headers},
+  );
 }
 
 export async function action({request}: Route.ActionArgs) {
-  await requireCheckoutEnabled();
+  if (!(await fetchCheckoutEnabled(apiBaseUrl()))) {
+    return data({ok: false, error: PAY_ERROR}, {status: 503});
+  }
   const form = await request.formData();
   const intent = form.get('intent');
   const lines = await readCart(request);
 
   if (intent === 'pay') {
     const result = await fetchPublicBoxPlans(apiBaseUrl(), true);
-    if (!result.ok) return data({ok: false}, {status: 502});
+    if (!result.ok) return data({ok: false, error: PAY_ERROR}, {status: 502});
     const known = plansById(result.plans);
     const items = lines.filter((line) => known.has(line.box_plan_id));
     if (items.length === 0) return redirect('/panier');
     const url = await createCheckoutSession(apiBaseUrl(), {type: 'cart', items});
-    if (!url) return data({ok: false}, {status: 502});
+    if (!url) return data({ok: false, error: PAY_ERROR}, {status: 502});
     return redirect(url);
   }
 
@@ -84,8 +104,12 @@ export async function action({request}: Route.ActionArgs) {
   if (!boxPlanId) return data({ok: false}, {status: 400});
 
   let next: CartLine[];
-  let status: 'added' | 'full' | 'updated' = 'updated';
+  let status: 'added' | 'full' | 'max' | 'updated' = 'updated';
   if (intent === 'add') {
+    const plans = await fetchPublicBoxPlans(apiBaseUrl(), true);
+    if (!plans.ok || !plans.plans.some((plan) => plan.id === boxPlanId)) {
+      return data({ok: false}, {status: 404});
+    }
     const result = addToCart(lines, boxPlanId);
     next = result.lines;
     status = result.status;
@@ -101,13 +125,16 @@ export async function action({request}: Route.ActionArgs) {
   }
 
   return data(
-    {ok: status !== 'full', status},
+    {ok: status !== 'full' && status !== 'max', status},
     {headers: {'Set-Cookie': await serializeCart(next)}},
   );
 }
 
 export default function Panier() {
   const cart = useLoaderData<typeof loader>();
+  const actionData = useActionData<typeof action>();
+  const error =
+    actionData && 'error' in actionData ? (actionData.error as string) : null;
 
   return (
     <article className="editorial-page basket-page" aria-labelledby="cart-title">
@@ -119,7 +146,11 @@ export default function Panier() {
       />
       <section className="page-width basket-section">
         {cart.state === 'ready' ? (
-          <CartContents items={cart.items} totalCents={cart.totalCents} />
+          <CartContents
+            error={error}
+            items={cart.items}
+            totalCents={cart.totalCents}
+          />
         ) : cart.state === 'unavailable' ? (
           <p className="basket-message" role="status">
             Le panier n’est pas disponible pour le moment. Réessaie dans
@@ -139,9 +170,11 @@ export default function Panier() {
 }
 
 function CartContents({
+  error,
   items,
   totalCents,
 }: {
+  error: string | null;
   items: {plan: BoxPlan; quantity: number}[];
   totalCents: number;
 }) {
@@ -164,6 +197,11 @@ function CartContents({
             Payer
           </button>
         </Form>
+        {error ? (
+          <p className="basket-error" role="alert">
+            {error}
+          </p>
+        ) : null}
         <p className="offer-note">Paiement sécurisé par Stripe.</p>
         <Link className="basket-continue" to="/collections/all">
           Continuer mes achats

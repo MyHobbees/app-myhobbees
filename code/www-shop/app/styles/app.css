@@ -3581,6 +3581,12 @@ label.me-prevenir-field-body {
   width: 100%;
 }
 
+.basket-error {
+  color: var(--color-pink);
+  font-weight: 700;
+  margin: 0;
+}
+
 .basket-continue {
   text-align: center;
 }
