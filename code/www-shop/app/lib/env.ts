@@ -8,7 +8,3 @@ export function posthogConfig() {
     host: process.env.PUBLIC_POSTHOG_HOST ?? '',
   };
 }
-
-export function checkoutEnabled(): boolean {
-  return process.env.CHECKOUT_ENABLED === 'true';
-}

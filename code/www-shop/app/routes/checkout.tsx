@@ -1,7 +1,11 @@
 import {data, Link, redirect} from 'react-router';
 import type {Route} from './+types/checkout';
-import {createCheckoutSession, type CheckoutRequest} from '~/lib/checkout';
-import {apiBaseUrl, checkoutEnabled} from '~/lib/env';
+import {
+  createCheckoutSession,
+  fetchCheckoutEnabled,
+  type CheckoutRequest,
+} from '~/lib/checkout';
+import {apiBaseUrl} from '~/lib/env';
 import {PLAN_THEMES, type PlanTheme} from '~/lib/plans';
 
 export const meta: Route.MetaFunction = () => [
@@ -28,7 +32,7 @@ function parseCheckoutRequest(form: FormData): CheckoutRequest | null {
 }
 
 export async function action({request}: Route.ActionArgs) {
-  if (!checkoutEnabled()) {
+  if (!(await fetchCheckoutEnabled(apiBaseUrl()))) {
     return data({ok: false}, {status: 503});
   }
 

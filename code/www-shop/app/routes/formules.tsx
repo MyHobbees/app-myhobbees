@@ -3,6 +3,7 @@ import {useLoaderData} from 'react-router';
 import type {Route} from './+types/formules';
 import {CheckoutButton} from '~/components/CheckoutButton';
 import {EditorialHero} from '~/components/EditorialHero';
+import {fetchCheckoutEnabled} from '~/lib/checkout';
 import {apiBaseUrl} from '~/lib/env';
 import {capture} from '~/lib/posthog';
 import {
@@ -20,20 +21,22 @@ const TITLE = 'Choisir ma formule | My Hobbees';
 const DESCRIPTION =
   'Une box créative à l’unité ou un abonnement mensuel : choisis la formule My Hobbees qui te correspond.';
 
-export const meta: Route.MetaFunction = () => [
+export const meta: Route.MetaFunction = ({data}) => [
   {title: TITLE},
   {name: 'description', content: DESCRIPTION},
-  {name: 'robots', content: 'noindex'},
+  ...(data?.checkoutEnabled ? [] : [{name: 'robots', content: 'noindex'}]),
 ];
 
 export async function loader() {
   const baseUrl = apiBaseUrl();
-  const [boxPlans, subscriptionPlans] = await Promise.all([
+  const [checkoutEnabled, boxPlans, subscriptionPlans] = await Promise.all([
+    fetchCheckoutEnabled(baseUrl),
     fetchPublicBoxPlans(baseUrl),
     fetchPublicSubscriptionPlans(baseUrl),
   ]);
 
   return {
+    checkoutEnabled,
     boxPlans: boxPlans.ok ? boxPlans.plans : null,
     subscriptionPlan: subscriptionPlans.ok
       ? (subscriptionPlans.plans[0] ?? undefined)

@@ -4,6 +4,7 @@ import { ProtectedRoute } from '@/components/layout/protected-route'
 import { AdminsPage } from '@/pages/admins'
 import { AnalyticsPage } from '@/pages/analytics'
 import { BoxPlansPage } from '@/pages/box-plans'
+import { CheckoutSwitchPage } from '@/pages/checkout-switch'
 import { CredentialSharePage } from '@/pages/credential-share'
 import { CustomerDetailPage } from '@/pages/customer-detail'
 import { DashboardPage } from '@/pages/dashboard'
@@ -35,6 +36,7 @@ export const router = createBrowserRouter([
       { path: 'leads', element: <LeadsPage /> },
       { path: 'analytics', element: <AnalyticsPage /> },
       { path: 'dev-tools', element: <DevToolsPage /> },
+      { path: 'checkout-switch', element: <CheckoutSwitchPage /> },
       { path: 'admins', element: <AdminsPage /> },
       { path: 'staging-db', element: <StagingDbPage /> },
     ],
