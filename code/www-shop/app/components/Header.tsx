@@ -8,7 +8,9 @@ import {
 } from '@shopify/hydrogen';
 import type {HeaderQuery, CartApiQueryFragment} from 'storefrontapi.generated';
 import {useAside} from '~/components/Aside';
+import {NOTIFY_CTA_LABEL} from '~/lib/ctaLabel';
 import {capture} from '~/lib/posthog';
+import appLogo from '~/assets/app-logo-noel.webp';
 
 interface HeaderProps {
   header: HeaderQuery;
@@ -25,7 +27,7 @@ type Viewport = 'desktop' | 'mobile';
  */
 const SITE_MENU_ITEMS = [
   {title: 'Accueil', to: '/', end: true},
-  {title: 'Nos boxes', to: '/collections/all', end: false},
+  {title: 'Nos box', to: '/collections/all', end: false},
   {title: 'Nos abonnements', to: '/abonnements', end: false},
   {title: 'Qui sommes-nous', to: '/qui-sommes-nous', end: false},
 ] as const;
@@ -41,9 +43,13 @@ export function Header({header, cart, publicStoreDomain}: HeaderProps) {
           to="/"
           end
         >
-          <span aria-hidden="true" className="brand-mark">
-            MH
-          </span>
+          <img
+            alt=""
+            className="brand-logo"
+            height="42"
+            src={appLogo}
+            width="42"
+          />
           <strong>My Hobbees</strong>
         </NavLink>
         <HeaderMenu viewport="desktop" />
@@ -109,7 +115,7 @@ export function HeaderCtaLink({placement}: {placement: string}) {
       to="/me-prevenir"
       onClick={() => capture('cta_click', {placement})}
     >
-      Me prévenir
+      {NOTIFY_CTA_LABEL}
     </Link>
   );
 }

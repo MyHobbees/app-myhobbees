@@ -1,16 +1,18 @@
 import {useLoaderData, Link} from 'react-router';
 import {ArrowRight} from 'lucide-react';
 import type {Route} from './+types/policies._index';
+import {rootShareTags} from '~/lib/seo';
 import type {PoliciesQuery, PolicyItemFragment} from 'storefrontapi.generated';
 import {EditorialHero} from '~/components/EditorialHero';
 
-export const meta: Route.MetaFunction = () => [
+export const meta: Route.MetaFunction = ({matches}) => [
   {title: 'Informations légales | My Hobbees'},
   {
     name: 'description',
     content:
       'Retrouve les conditions générales, la politique de remboursement, de livraison et de confidentialité de la boutique My Hobbees.',
   },
+  ...rootShareTags(matches),
 ];
 
 export async function loader({context}: Route.LoaderArgs) {

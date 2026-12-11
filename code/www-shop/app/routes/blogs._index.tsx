@@ -1,13 +1,17 @@
 import {Link, useLoaderData} from 'react-router';
 import type {Route} from './+types/blogs._index';
+import {rootShareTags} from '~/lib/seo';
 import {getPaginationVariables} from '@shopify/hydrogen';
 import {PaginatedResourceSection} from '~/components/PaginatedResourceSection';
 import type {BlogsQuery} from 'storefrontapi.generated';
 
 type BlogNode = BlogsQuery['blogs']['nodes'][0];
 
-export const meta: Route.MetaFunction = () => {
-  return [{title: 'Le journal créatif | My Hobbees'}];
+export const meta: Route.MetaFunction = ({matches}) => {
+  return [
+    {title: 'Le journal créatif | My Hobbees'},
+    ...rootShareTags(matches),
+  ];
 };
 
 export async function loader(args: Route.LoaderArgs) {

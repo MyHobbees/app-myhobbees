@@ -2,6 +2,7 @@ import {useState} from 'react';
 import {Link, useLoaderData} from 'react-router';
 import type {Route} from './+types/formules';
 import {EditorialHero} from '~/components/EditorialHero';
+import {NOTIFY_CTA_LABEL} from '~/lib/ctaLabel';
 import {capture} from '~/lib/posthog';
 import {
   boxPlanCheckoutTarget,
@@ -21,7 +22,7 @@ const TITLE = 'Choisir ma formule | My Hobbees';
 const DESCRIPTION =
   'Une box créative à l’unité ou un abonnement mensuel : choisis la formule My Hobbees qui te correspond.';
 
-const CTA_LABEL = CHECKOUT_ENABLED ? 'Acheter' : 'Me prévenir';
+const CTA_LABEL = CHECKOUT_ENABLED ? 'Acheter' : NOTIFY_CTA_LABEL;
 
 export const meta: Route.MetaFunction = () => [
   {title: TITLE},

@@ -1,15 +1,20 @@
 import {Link, useLoaderData} from 'react-router';
 import type {Route} from './+types/_index';
-import {DreamStepIcon} from '~/components/DreamStepIcon';
 import {MockShopNotice} from '~/components/MockShopNotice';
 import {Reassurance} from '~/components/Reassurance';
 import {FaqSection} from '~/components/FaqSection';
+import {BoxIllustration} from '~/components/BoxIllustration';
+import {GeneratedImageNote} from '~/components/GeneratedImageNote';
+import {HowItWorks} from '~/components/HowItWorks';
+import {BOX_LIST} from '~/lib/boxes';
+import {NOTIFY_CTA_LABEL} from '~/lib/ctaLabel';
 import {capture} from '~/lib/posthog';
 import {isMockShop} from '~/lib/storefront';
 import {buildOpenGraphTags, canonicalUrl} from '~/lib/seo';
-import boxMyHobbees from '~/assets/box-my-hobbees.png';
+import {SUBSCRIPTION_OFFERS} from '~/lib/subscriptionOffers';
+import boxSurprise from '~/assets/box-surprise.webp';
 
-const TITLE = 'My Hobbees - Découvre un nouveau hobby à ton rythme';
+const TITLE = 'Box créative surprise, loisirs créatifs | My Hobbees';
 const DESCRIPTION =
   'My Hobbees propose des box créatives surprise pour découvrir de nouvelles activités, apprendre à ton rythme et prendre du temps pour toi.';
 
@@ -50,8 +55,8 @@ export default function Homepage() {
       ) : null}
       <Hero />
       <DreamSection />
+      <ActivitiesSection />
       <MissionSection />
-      <AppPromoSection />
       <Reassurance />
       <FaqSection />
     </div>
@@ -75,96 +80,35 @@ function Hero() {
               to="/me-prevenir"
               onClick={() => capture('cta_click', {placement: 'home_hero'})}
             >
-              Me prévenir
+              {NOTIFY_CTA_LABEL}
             </Link>
           </div>
         </div>
         <div className="hero-visual">
           <img
-            alt="Box créative surprise My Hobbees"
+            alt="Box My Hobbees verte ouverte, remplie de papier de soie jaune"
             decoding="async"
-            height="1254"
+            height="1000"
             loading="eager"
-            src={boxMyHobbees}
-            width="1254"
+            src={boxSurprise}
+            width="1000"
           />
+          <GeneratedImageNote />
         </div>
       </div>
     </section>
   );
 }
 
-const DREAM_STEPS = [
-  {
-    number: 1,
-    title: 'Choisis tes envies',
-    description: 'Indique les univers créatifs que tu aimerais découvrir.',
-  },
-  {
-    number: 2,
-    title: 'Reçois ta surprise',
-    description: 'Nous préparons une box pensée pour te faire créer.',
-  },
-  {
-    number: 3,
-    title: 'Crée à ton rythme',
-    description: 'Suis le guide, découvre et profite de ton moment créatif.',
-  },
-] as const;
-
 function DreamSection() {
   return (
-    <section className="dream-section" aria-labelledby="dream-title">
-      <div className="dream-section-inner">
-        <div className="section-heading centered">
-          <p className="dream-eyebrow">Simple, doux et surprenant</p>
-          <h2 className="dream-title" id="dream-title">
-            Le tout en un rêve !
-          </h2>
-          <p className="dream-intro">
-            Chaque box est pensée comme un petit moment à toi : tu choisis
-            tes envies, on prépare la surprise, tu crées à ton rythme.
-          </p>
-        </div>
-        <ol className="dream-steps">
-          <svg
-            aria-hidden="true"
-            className="dream-steps-path"
-            fill="none"
-            preserveAspectRatio="none"
-            viewBox="0 0 1104 200"
-          >
-            <path
-              d="M184 140 C 340 -20, 420 -20, 552 110 S 780 240, 920 80"
-              stroke="var(--color-dream-path)"
-              strokeDasharray="2 10"
-              strokeLinecap="round"
-              strokeWidth="2.5"
-            />
-          </svg>
-          {DREAM_STEPS.map((step) => (
-            <li
-              className={`dream-step dream-step--${step.number}`}
-              key={step.number}
-            >
-              <span className="dream-step-circle">
-                <span className="dream-step-badge">
-                  <span className="dream-step-badge-inner">{step.number}</span>
-                </span>
-                <DreamStepIcon step={step.number} />
-              </span>
-              <h3 className="dream-step-title">{step.title}</h3>
-              <p className="dream-step-text">{step.description}</p>
-            </li>
-          ))}
-        </ol>
-        <div className="dream-cta">
-          <Link className="button button-primary" to="/abonnements">
-            Découvrir nos abonnements
-          </Link>
-        </div>
+    <HowItWorks headingId="dream-title">
+      <div className="dream-cta">
+        <Link className="button button-primary" to="/abonnements">
+          Découvrir nos abonnements
+        </Link>
       </div>
-    </section>
+    </HowItWorks>
   );
 }
 
@@ -186,30 +130,53 @@ function MissionSection() {
   );
 }
 
-function AppPromoSection() {
+function ActivitiesSection() {
   return (
-    <section className="app-promo" aria-labelledby="app-promo-title">
-      <div className="page-width app-promo-grid">
-        <div className="app-promo-content">
-          <h2 id="app-promo-title">
-            Plus qu’une box, profite de tout un parcours !
-          </h2>
-          <p>
-            L’application My Hobbees prolonge l’expérience avec des
-            tutoriels vidéo, un suivi de ta progression et une communauté
-            créative.
-          </p>
-          <a
-            className="button button-primary"
-            href="#telecharger-app"
-            onClick={() => capture('app_click', {placement: 'home'})}
-          >
-            Télécharger l’app
-          </a>
+    <section className="home-activities" aria-labelledby="activities-title">
+      <div className="page-width">
+        <div className="section-heading centered">
+          <h2 id="activities-title">Choisis ton activité</h2>
         </div>
-        <div className="app-promo-visual" aria-hidden="true">
-          <span>Aperçu de l’application à venir</span>
-        </div>
+        <ul className="home-activities-grid">
+          {BOX_LIST.map(({slug, activity}) => (
+            <li key={activity}>
+              <Link
+                className="home-activity-card"
+                to={`/me-prevenir?activity=${activity}`}
+                onClick={() =>
+                  capture('cta_click', {placement: 'home_activity', activity})
+                }
+              >
+                <span className="home-activity-media">
+                  <BoxIllustration craft={slug} />
+                </span>
+                <span className="home-activity-title">{activity}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+        <ul className="home-offers">
+          {Object.values(SUBSCRIPTION_OFFERS).map((offer) => (
+            <li key={offer.slug}>
+              <Link
+                className="home-offer-link"
+                to={`/me-prevenir?offer=${offer.slug}`}
+                onClick={() =>
+                  capture('cta_click', {
+                    placement: 'home_offer',
+                    offer: offer.slug,
+                  })
+                }
+              >
+                <span className="home-offer-title">{offer.title}</span>
+                <span className="home-offer-price">
+                  {offer.estimatedPrice.amount}{' '}
+                  {offer.estimatedPrice.intervalLabel}
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
       </div>
     </section>
   );
