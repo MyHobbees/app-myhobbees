@@ -100,6 +100,9 @@ func (c *Client) CreateCheckoutSession(ctx context.Context, form url.Values) (*C
 
 type SubscriptionItem struct {
 	CurrentPeriodEnd int64 `json:"current_period_end"`
+	Price            struct {
+		ID string `json:"id"`
+	} `json:"price"`
 }
 
 // Subscription mirrors both the GetSubscription API response and the

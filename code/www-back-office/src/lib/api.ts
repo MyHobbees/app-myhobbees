@@ -107,9 +107,12 @@ export function updateBoxPlan(id: number, input: BoxPlanInput) {
   })
 }
 
+export type SubscriptionKind = 'box' | 'box_app' | 'app_only'
+
 export type SubscriptionPlan = {
   id: number
   name: string
+  kind: SubscriptionKind
   frequency: 'monthly'
   price_cents: number
   active: boolean
@@ -119,6 +122,7 @@ export type SubscriptionPlan = {
 
 export type SubscriptionPlanInput = {
   name: string
+  kind: SubscriptionKind
   frequency: 'monthly'
   price_cents: number
   active: boolean

@@ -10,39 +10,68 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/jackc/pgx/v5"
+
 	"github.com/myhobbees/api/internal/db"
 	"github.com/myhobbees/api/internal/httpjson"
 	"github.com/myhobbees/api/internal/stripe"
 )
 
-var checkoutThemes = map[string]bool{
-	"crochet":  true,
-	"tricot":   true,
-	"broderie": true,
-	"macrame":  true,
-}
+const (
+	maxCartLines    = 10
+	maxLineQuantity = 10
+)
 
 // EasyPost needs a shipping address, so Checkout must collect one.
 var checkoutShippingCountries = []string{"FR", "BE", "LU", "CH"}
 
+type cartItemBody struct {
+	BoxPlanID int64 `json:"box_plan_id"`
+	Quantity  int   `json:"quantity"`
+}
+
 type checkoutBody struct {
-	Type      string  `json:"type"`
-	BoxPlanID *int64  `json:"box_plan_id,omitempty"`
-	Theme     *string `json:"theme,omitempty"`
+	Type               string         `json:"type"`
+	BoxPlanID          *int64         `json:"box_plan_id,omitempty"`
+	Items              []cartItemBody `json:"items,omitempty"`
+	SubscriptionPlanID *int64         `json:"subscription_plan_id,omitempty"`
+}
+
+func (b checkoutBody) cartItems() []cartItemBody {
+	if b.Type == "one_off" && b.BoxPlanID != nil {
+		return []cartItemBody{{BoxPlanID: *b.BoxPlanID, Quantity: 1}}
+	}
+	return b.Items
 }
 
 func (b checkoutBody) valid() bool {
 	switch b.Type {
 	case "one_off":
 		return b.BoxPlanID != nil
-	case "subscription":
-		if b.Theme == nil {
-			return true
+	case "cart":
+		if len(b.Items) == 0 || len(b.Items) > maxCartLines {
+			return false
 		}
-		return checkoutThemes[*b.Theme]
+		seen := map[int64]bool{}
+		for _, item := range b.Items {
+			if item.Quantity < 1 || item.Quantity > maxLineQuantity || seen[item.BoxPlanID] {
+				return false
+			}
+			seen[item.BoxPlanID] = true
+		}
+		return true
+	case "subscription":
+		return b.SubscriptionPlanID != nil
 	default:
 		return false
 	}
+}
+
+type cartLine struct {
+	BoxPlanID   int64
+	Quantity    int
+	UnitCents   int
+	StripePrice string
 }
 
 // CreateCheckoutSession is mounted directly inside app.go's public section:
@@ -68,45 +97,69 @@ func CreateCheckoutSession(w http.ResponseWriter, req *http.Request) {
 
 	baseURL := strings.TrimRight(os.Getenv("WWW_SHOP_BASE_URL"), "/")
 	form := url.Values{}
-	form.Set("line_items[0][quantity]", "1")
 	form.Set("success_url", baseURL+"/commande-succes?session_id={CHECKOUT_SESSION_ID}")
 	form.Set("cancel_url", baseURL+"/commande-annulee")
 	form.Set("automatic_tax[enabled]", "true")
-	for i, country := range checkoutShippingCountries {
-		form.Set("shipping_address_collection[allowed_countries]["+strconv.Itoa(i)+"]", country)
-	}
+	collectShipping := true
 
 	switch body.Type {
-	case "one_off":
-		var priceID string
-		err := pool.QueryRow(req.Context(),
-			`SELECT stripe_price_id FROM box_plans WHERE id = $1 AND active = true`,
-			*body.BoxPlanID,
-		).Scan(&priceID)
-		if err != nil {
-			httpjson.Error(w, http.StatusNotFound, "Formule introuvable")
-			return
+	case "one_off", "cart":
+		lines := make([]cartLine, 0, len(body.cartItems()))
+		for _, item := range body.cartItems() {
+			line := cartLine{BoxPlanID: item.BoxPlanID, Quantity: item.Quantity}
+			err := pool.QueryRow(req.Context(),
+				`SELECT stripe_price_id, price_cents FROM box_plans WHERE id = $1 AND active = true`,
+				item.BoxPlanID,
+			).Scan(&line.StripePrice, &line.UnitCents)
+			if err != nil {
+				if errors.Is(err, pgx.ErrNoRows) {
+					httpjson.Error(w, http.StatusNotFound, "Formule introuvable")
+					return
+				}
+				log.Printf("checkout: box plan lookup: %v", err)
+				httpjson.Error(w, http.StatusBadGateway, "Could not create checkout session")
+				return
+			}
+			lines = append(lines, line)
 		}
 
 		form.Set("mode", "payment")
-		form.Set("line_items[0][price]", priceID)
 		form.Set("customer_creation", "always")
-		form.Set("metadata[box_plan_id]", strconv.FormatInt(*body.BoxPlanID, 10))
+		encoded := make([]string, 0, len(lines))
+		for i, line := range lines {
+			idx := strconv.Itoa(i)
+			form.Set("line_items["+idx+"][price]", line.StripePrice)
+			form.Set("line_items["+idx+"][quantity]", strconv.Itoa(line.Quantity))
+			encoded = append(encoded, strconv.FormatInt(line.BoxPlanID, 10)+":"+strconv.Itoa(line.Quantity)+":"+strconv.Itoa(line.UnitCents))
+		}
+		form.Set("metadata[cart]", strings.Join(encoded, ","))
 
 	case "subscription":
-		var priceID string
+		var priceID, kind string
 		err := pool.QueryRow(req.Context(),
-			`SELECT stripe_price_id FROM subscription_plans WHERE active = true LIMIT 1`,
-		).Scan(&priceID)
+			`SELECT stripe_price_id, kind FROM subscription_plans WHERE id = $1 AND active = true`,
+			*body.SubscriptionPlanID,
+		).Scan(&priceID, &kind)
 		if err != nil {
-			httpjson.Error(w, http.StatusNotFound, "Abonnement indisponible")
+			if errors.Is(err, pgx.ErrNoRows) {
+				httpjson.Error(w, http.StatusNotFound, "Abonnement indisponible")
+				return
+			}
+			log.Printf("checkout: subscription plan lookup: %v", err)
+			httpjson.Error(w, http.StatusBadGateway, "Could not create checkout session")
 			return
 		}
 
+		collectShipping = kind != "app_only"
 		form.Set("mode", "subscription")
 		form.Set("line_items[0][price]", priceID)
-		if body.Theme != nil {
-			form.Set("metadata[theme]", *body.Theme)
+		form.Set("line_items[0][quantity]", "1")
+		form.Set("metadata[subscription_plan_id]", strconv.FormatInt(*body.SubscriptionPlanID, 10))
+	}
+
+	if collectShipping {
+		for i, country := range checkoutShippingCountries {
+			form.Set("shipping_address_collection[allowed_countries]["+strconv.Itoa(i)+"]", country)
 		}
 	}
 

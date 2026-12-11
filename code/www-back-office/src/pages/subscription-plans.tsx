@@ -26,6 +26,7 @@ import {
   createSubscriptionPlan,
   getSubscriptionPlans,
   updateSubscriptionPlan,
+  type SubscriptionKind,
   type SubscriptionPlan,
   type SubscriptionPlanInput,
 } from '@/lib/api'
@@ -36,12 +37,19 @@ const selectClassName =
 
 const frequencyLabels = { monthly: 'Mensuelle' } as const
 
+const kindLabels: Record<SubscriptionKind, string> = {
+  box: 'Box découverte',
+  box_app: 'Box découverte + app',
+  app_only: 'App seule',
+}
+
 export function SubscriptionPlansPage() {
   const [plans, setPlans] = useState<SubscriptionPlan[] | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [sheetOpen, setSheetOpen] = useState(false)
   const [editing, setEditing] = useState<SubscriptionPlan | null>(null)
   const [name, setName] = useState('')
+  const [kind, setKind] = useState<SubscriptionKind>('box_app')
   const [price, setPrice] = useState('')
   const [active, setActive] = useState(true)
   const [saving, setSaving] = useState(false)
@@ -58,6 +66,7 @@ export function SubscriptionPlansPage() {
   function openSheet(plan: SubscriptionPlan | null) {
     setEditing(plan)
     setName(plan?.name ?? '')
+    setKind(plan?.kind ?? 'box_app')
     setPrice(plan ? String(plan.price_cents / 100) : '')
     setActive(plan?.active ?? true)
     setFormError(null)
@@ -88,6 +97,7 @@ export function SubscriptionPlansPage() {
 
     const input: SubscriptionPlanInput = {
       name: name.trim(),
+      kind,
       frequency: 'monthly',
       price_cents: priceCents,
       active,
@@ -112,6 +122,7 @@ export function SubscriptionPlansPage() {
     try {
       const saved = await updateSubscriptionPlan(plan.id, {
         name: plan.name,
+        kind: plan.kind,
         frequency: plan.frequency,
         price_cents: plan.price_cents,
         active: !plan.active,
@@ -128,7 +139,7 @@ export function SubscriptionPlansPage() {
         <div>
           <h1 className="text-2xl font-semibold">Abonnement</h1>
           <p className="text-muted-foreground">
-            Offre d'abonnement. Modifier le prix n'affecte pas les abonnements
+            Offres d'abonnement. Modifier le prix n'affecte pas les abonnements
             actifs existants.
           </p>
         </div>
@@ -167,6 +178,21 @@ export function SubscriptionPlansPage() {
                 value={name}
                 onChange={(e) => setName(e.target.value)}
               />
+            </div>
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="sub-kind">Type</Label>
+              <select
+                id="sub-kind"
+                className={selectClassName}
+                value={kind}
+                onChange={(e) => setKind(e.target.value as SubscriptionKind)}
+              >
+                {(Object.keys(kindLabels) as SubscriptionKind[]).map((k) => (
+                  <option key={k} value={k}>
+                    {kindLabels[k]}
+                  </option>
+                ))}
+              </select>
             </div>
             <div className="flex flex-col gap-2">
               <Label htmlFor="sub-frequency">Fréquence</Label>
@@ -223,6 +249,7 @@ export function SubscriptionPlansPage() {
           <TableHeader>
             <TableRow>
               <TableHead>Nom</TableHead>
+              <TableHead>Type</TableHead>
               <TableHead>Fréquence</TableHead>
               <TableHead>Prix</TableHead>
               <TableHead>Statut</TableHead>
@@ -233,7 +260,7 @@ export function SubscriptionPlansPage() {
             {plans === null && !error
               ? Array.from({ length: 2 }, (_, i) => (
                   <TableRow key={i}>
-                    <TableCell colSpan={5}>
+                    <TableCell colSpan={6}>
                       <Skeleton className="h-10 w-full" />
                     </TableCell>
                   </TableRow>
@@ -241,6 +268,7 @@ export function SubscriptionPlansPage() {
               : plans?.map((plan) => (
                   <TableRow key={plan.id}>
                     <TableCell className="font-medium">{plan.name}</TableCell>
+                    <TableCell>{kindLabels[plan.kind]}</TableCell>
                     <TableCell>{frequencyLabels[plan.frequency]}</TableCell>
                     <TableCell>{formatCents(plan.price_cents)}</TableCell>
                     <TableCell>
@@ -270,7 +298,7 @@ export function SubscriptionPlansPage() {
             {plans !== null && plans.length === 0 && (
               <TableRow>
                 <TableCell
-                  colSpan={5}
+                  colSpan={6}
                   className="h-24 text-center text-muted-foreground"
                 >
                   Aucune formule d'abonnement
