@@ -13,7 +13,6 @@ import { LeadsPage } from '@/pages/leads'
 import { LoginPage } from '@/pages/login'
 import { OrderDetailPage } from '@/pages/order-detail'
 import { OrdersPage } from '@/pages/orders'
-import { ShopifyStatusPage } from '@/pages/shopify-status'
 import { StagingDbPage } from '@/pages/staging-db'
 import { SubscriptionPlansPage } from '@/pages/subscription-plans'
 
@@ -33,7 +32,6 @@ export const router = createBrowserRouter([
       { path: 'subscription-plans', element: <SubscriptionPlansPage /> },
       { path: 'customers', element: <CustomersPage /> },
       { path: 'customers/:id', element: <CustomerDetailPage /> },
-      { path: 'shopify', element: <ShopifyStatusPage /> },
       { path: 'leads', element: <LeadsPage /> },
       { path: 'analytics', element: <AnalyticsPage /> },
       { path: 'dev-tools', element: <DevToolsPage /> },

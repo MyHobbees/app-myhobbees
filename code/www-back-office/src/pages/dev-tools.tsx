@@ -76,8 +76,7 @@ export function DevToolsPage() {
       <div>
         <h1 className="text-2xl font-semibold">Outils dev</h1>
         <p className="text-muted-foreground">
-          Peuple la base de données de staging avec des leads de test (sans
-          dépendance à Shopify)
+          Peuple la base de données de staging avec des leads de test
         </p>
       </div>
 
@@ -88,7 +87,7 @@ export function DevToolsPage() {
             Insère directement des lignes dans la table <code>leads</code>,
             reconnaissables par leur email au format{' '}
             <code>seed-&lt;n&gt;@example.test</code>, pour peupler la page
-            Inscriptions sans jamais toucher à Shopify.
+            Inscriptions.
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">

@@ -18,7 +18,7 @@ flowchart TD
 
 ## Conventions
 
-- `www-shop` has no Terraform of its own; it deploys through Shopify Oxygen instead.
+- `www-shop` has no Terraform of its own; it deploys to Vercel instead.
 
 ## Back-office custom domain
 
@@ -28,7 +28,7 @@ flowchart TD
 
 ## Stripe / EasyPost / SES secrets (#22)
 
-- `stripe_secret_key`, `stripe_webhook_secret`, `stripe_publishable_key`, `easypost_api_key` are **required** (not in `OPTIONAL_SECRETS`) for both `stg` and `prd` in `infrastructure/scripts/terraform.py` — unlike Shopify/admin/PostHog, `terraform.py api <env>` fails fast if any is missing, by design: both environments must have real test-mode (stg) or live-mode (prd) Stripe keys and a real EasyPost key before this ticket is considered done, not placeholders.
+- `stripe_secret_key`, `stripe_webhook_secret`, `stripe_publishable_key`, `easypost_api_key` are **required** (not in `OPTIONAL_SECRETS`) for both `stg` and `prd` in `infrastructure/scripts/terraform.py` — unlike admin/PostHog, `terraform.py api <env>` fails fast if any is missing, by design: both environments must have real test-mode (stg) or live-mode (prd) Stripe keys and a real EasyPost key before this ticket is considered done, not placeholders.
 - `infrastructure/terraform/api/ses.tf` verifies `myhobbees.fr` and `myhobbees.pro` as SES sending domains and grants the Lambda role (`aws_iam_role.LambdaApi`) a narrowly-scoped `ses:SendEmail`/`ses:SendRawEmail` policy on exactly those 2 identity ARNs — no separate SES API key, same narrow-IAM convention as the staging-control exception below.
 - What Terraform cannot do: post the DKIM/SPF DNS records at OVH (no OVH provider in this repo, same as the back-office custom domain's ACM validation — see `ses_domain_verification_tokens`/`ses_dkim_tokens` outputs for the values to copy), and move the account out of the SES sandbox for prd (a manual AWS Support request). Both are separate, required manual steps per environment before real emails can send.
 

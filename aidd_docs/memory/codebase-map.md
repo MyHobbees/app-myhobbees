@@ -13,10 +13,10 @@ flowchart TD
 
 ## Areas
 
-- `code/api`: Go API, chi router, Shopify Admin integration, auth, Postgres access
+- `code/api`: Go API, chi router, Stripe and EasyPost integrations, auth, Postgres access
 - `code/www-app`: Expo Router mobile app, mock-data driven, zustand stores
-- `code/www-back-office`: Vite + React admin for orders/box plans/subscription plan/customers/Shopify status
-- `code/www-shop`: Shopify Hydrogen storefront, deploys independently of the other apps
+- `code/www-back-office`: Vite + React admin for orders/box plans/subscription plan/customers/dashboard
+- `code/www-shop`: React Router 7 storefront (no cart, no customer accounts, Stripe Checkout through the API), deploys independently of the other apps
 - `code/database`: raw SQL migrations applied by `infrastructure/scripts/migrate.py`
 - `infrastructure`: Terraform (fronts, database, api) and the Python deploy/terraform/migrate scripts the CI calls
 - `environments`: per-environment (`loc`, `stg`, `prd`) Terraform and deploy variable files

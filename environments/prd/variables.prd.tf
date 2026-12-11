@@ -106,22 +106,6 @@ variable "jwt_secret" {
   default   = ""
 }
 
-variable "shopify_store_domain" {
-  type    = string
-  default = ""
-}
-
-variable "shopify_client_id" {
-  type    = string
-  default = ""
-}
-
-variable "shopify_client_secret" {
-  type      = string
-  sensitive = true
-  default   = ""
-}
-
 variable "admin_email" {
   type    = string
   default = ""
@@ -154,6 +138,16 @@ variable "easypost_api_key" {
   type      = string
   sensitive = true
   default   = ""
+}
+
+variable "easypost_from_address" {
+  type    = string
+  default = ""
+}
+
+variable "easypost_parcel" {
+  type    = string
+  default = ""
 }
 
 variable "credential_share_secret" {

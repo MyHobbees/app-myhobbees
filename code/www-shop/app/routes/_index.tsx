@@ -1,6 +1,5 @@
-import {Link, useLoaderData} from 'react-router';
+import {Link} from 'react-router';
 import type {Route} from './+types/_index';
-import {MockShopNotice} from '~/components/MockShopNotice';
 import {Reassurance} from '~/components/Reassurance';
 import {FaqSection} from '~/components/FaqSection';
 import {BoxIllustration} from '~/components/BoxIllustration';
@@ -9,7 +8,6 @@ import {HowItWorks} from '~/components/HowItWorks';
 import {BOX_LIST} from '~/lib/boxes';
 import {NOTIFY_CTA_LABEL} from '~/lib/ctaLabel';
 import {capture} from '~/lib/posthog';
-import {isMockShop} from '~/lib/storefront';
 import {buildOpenGraphTags, canonicalUrl} from '~/lib/seo';
 import {SUBSCRIPTION_OFFERS} from '~/lib/subscriptionOffers';
 import boxSurprise from '~/assets/box-surprise.webp';
@@ -36,23 +34,15 @@ export const meta: Route.MetaFunction = ({data}) => {
   ];
 };
 
-export async function loader({context, request}: Route.LoaderArgs) {
+export async function loader({request}: Route.LoaderArgs) {
   return {
-    isMockShop: isMockShop(context.env.PUBLIC_STORE_DOMAIN),
     canonicalUrl: canonicalUrl(request, '/'),
   };
 }
 
 export default function Homepage() {
-  const data = useLoaderData<typeof loader>();
-
   return (
     <div className="home">
-      {data.isMockShop ? (
-        <div className="page-width mock-notice-wrapper">
-          <MockShopNotice />
-        </div>
-      ) : null}
       <Hero />
       <DreamSection />
       <ActivitiesSection />

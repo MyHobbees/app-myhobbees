@@ -3,7 +3,7 @@
 ## Approach
 
 - No form or validation library anywhere in the web frontends: plain controlled inputs via React `useState`, native HTML `required`/`type` validation
-- `www-shop`'s customer-account flows (login, logout, addresses) are not client forms at all — they go through Shopify's Customer Account API via React Router loaders/actions (e.g. `account_.login.tsx` just redirects into `context.customerAccount.login()`)
+- `www-shop` has no customer-account forms: checkout is a `POST /checkout` action that asks the API for a Stripe Checkout Session and redirects to it, and payment details are entered on Stripe's hosted page
 
 ## Conventions
 

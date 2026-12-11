@@ -11,7 +11,6 @@ import {
   TrendingUp,
   Users,
 } from 'lucide-react';
-import type {SubscriptionKind} from '~/lib/subscriptions';
 import boxCrochetMateriel from '~/assets/box-crochet-materiel.webp';
 import boxCrochetPeluche from '~/assets/box-crochet-peluche.webp';
 
@@ -50,29 +49,11 @@ export interface SubscriptionOfferEditorial {
   title: string;
 }
 
-/**
- * Not populated yet: no real Shopify variant/selling plan exists for these
- * formulas. Once one does, fill this in and `SubscriptionOfferPage` can
- * render a real price instead of the estimated one.
- */
 export interface SubscriptionOfferPrice {
   amount: string;
   compareAtAmount?: string;
   currencyCode: string;
   intervalLabel: string;
-}
-
-/**
- * Lets a future Shopify product/selling plan be wired to this offer without
- * touching the page markup — see the "Préparation future Shopify" note in
- * SubscriptionOfferPage. `subscriptionKind` is nullable because the product
- * classification in ~/lib/subscriptions.ts only recognizes 'box' | 'box-app'
- * today — an app-only offer has no matching kind yet.
- */
-export interface SubscriptionOfferFutureShopify {
-  productHandle: string | null;
-  sellingPlanId: string | null;
-  subscriptionKind: SubscriptionKind | null;
 }
 
 export interface SubscriptionOffer {
@@ -81,7 +62,6 @@ export interface SubscriptionOffer {
   cadence: string;
   editorial?: SubscriptionOfferEditorial;
   estimatedPrice: SubscriptionOfferEstimatedPrice;
-  future: SubscriptionOfferFutureShopify;
   included: readonly SubscriptionOfferIncludedItem[];
   includedMedia?: SubscriptionOfferMedia;
   label?: string;
@@ -106,11 +86,6 @@ export const SUBSCRIPTION_OFFERS: Record<SubscriptionOfferSlug, SubscriptionOffe
     estimatedPrice: {
       amount: '30 €',
       intervalLabel: '/ mois, tarif prévisionnel',
-    },
-    future: {
-      productHandle: 'box-passion-abonnement-mensuel',
-      sellingPlanId: null,
-      subscriptionKind: 'box',
     },
     included: [
       {icon: Package, label: 'Le matériel nécessaire'},
@@ -173,11 +148,6 @@ export const SUBSCRIPTION_OFFERS: Record<SubscriptionOfferSlug, SubscriptionOffe
       amount: '35 €',
       intervalLabel: '/ mois, tarif prévisionnel',
     },
-    future: {
-      productHandle: null,
-      sellingPlanId: null,
-      subscriptionKind: 'box-app',
-    },
     included: [
       {icon: Package, label: 'Tout ce qui est inclus dans la box créative'},
       {icon: CirclePlay, label: 'Tutoriels vidéo pas à pas'},
@@ -214,11 +184,6 @@ export const SUBSCRIPTION_OFFERS: Record<SubscriptionOfferSlug, SubscriptionOffe
     estimatedPrice: {
       amount: '10 €',
       intervalLabel: '/ mois, tarif prévisionnel',
-    },
-    future: {
-      productHandle: null,
-      sellingPlanId: null,
-      subscriptionKind: null,
     },
     included: [
       {icon: Smartphone, label: 'Accès complet à l’application My Hobbees'},

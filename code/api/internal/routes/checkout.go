@@ -22,6 +22,9 @@ var checkoutThemes = map[string]bool{
 	"macrame":  true,
 }
 
+// EasyPost needs a shipping address, so Checkout must collect one.
+var checkoutShippingCountries = []string{"FR", "BE", "LU", "CH"}
+
 type checkoutBody struct {
 	Type      string  `json:"type"`
 	BoxPlanID *int64  `json:"box_plan_id,omitempty"`
@@ -69,6 +72,9 @@ func CreateCheckoutSession(w http.ResponseWriter, req *http.Request) {
 	form.Set("success_url", baseURL+"/commande-succes?session_id={CHECKOUT_SESSION_ID}")
 	form.Set("cancel_url", baseURL+"/commande-annulee")
 	form.Set("automatic_tax[enabled]", "true")
+	for i, country := range checkoutShippingCountries {
+		form.Set("shipping_address_collection[allowed_countries]["+strconv.Itoa(i)+"]", country)
+	}
 
 	switch body.Type {
 	case "one_off":

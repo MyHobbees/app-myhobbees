@@ -2,13 +2,13 @@
 
 ## External services
 
-- Shopify Admin API (GraphQL, `code/api/internal/shopify/client.go`): orders, products, customers, fulfillment — called from `/v1/shopify/*`
-- Shopify Storefront API: called directly from `www-shop` (Hydrogen), not through the Go API
+- Stripe (`code/api/internal/stripe`): hosted Checkout Sessions for one-off box plans and subscriptions, plus signed webhooks; the secret key and webhook secret stay server-side, `www-shop` never calls Stripe directly
+- EasyPost (`code/api/internal/easypost`): shipping labels, created from the back-office order page through `POST /v1/orders/{id}/label`
 
 ## Calling conventions
 
-- Auth: client-credentials OAuth against `/admin/oauth/access_token`; the access token is cached in memory and refreshed ~60s before `expires_in` elapses (`shopify.Client.accessToken`)
-- Config: `SHOPIFY_STORE_DOMAIN`, `SHOPIFY_CLIENT_ID`, `SHOPIFY_CLIENT_SECRET` env vars; their absence returns `shopify.ErrNotConfigured` rather than an error, and routes answer `connected: false` instead of failing
-- Timeouts: 20s HTTP client timeout, no retry on failure; a GraphQL error or non-200 response is surfaced as-is to the caller
-- There is no Shopify catalog seeding anymore: the store runs in mock mode with no real Shopify connection, so the back-office's "Outils dev" page seeds/cleans the `leads` table directly in Postgres instead — see [api.md](api.md) and [deployment.md](deployment.md)
-- The Storefront token is scope-locked to the current custom app; a Headless sales channel must be installed manually on the store before the storefront can read it, and seeded products are not published to that channel by default
+- Checkout: `www-shop` posts to `POST /v1/checkout/session` (public) with a `box_plan_id` (one-off) or an optional `theme` (subscription); the API creates the Stripe Checkout Session and returns its URL, gated on the storefront by the `CHECKOUT_ENABLED` env var
+- Webhooks: `POST /v1/webhooks/stripe` verifies the signature with `STRIPE_WEBHOOK_SECRET` and dedups events through the `stripe_webhook_events` table inside one transaction; handled events are `checkout.session.completed`, `invoice.paid`, `invoice.payment_failed`, `customer.subscription.updated` and `customer.subscription.deleted`, which write `customers`, `subscriptions` and `orders` rows (Postgres is the source of truth for the back-office)
+- Config: `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PUBLISHABLE_KEY`, `EASYPOST_API_KEY`, `EASYPOST_FROM_ADDRESS`, `EASYPOST_PARCEL` env vars, injected by Terraform into the Lambda; see [infra.md](infra.md); a missing webhook secret makes the webhook answer an error instead of processing unsigned events
+- Failures: a failed webhook handler rolls back the transaction and answers `502` so Stripe retries; no retry inside the API's own outbound calls
+- The back-office's "Outils dev" page seeds/cleans the `leads` table directly in Postgres; see [api.md](api.md) and [deployment.md](deployment.md)

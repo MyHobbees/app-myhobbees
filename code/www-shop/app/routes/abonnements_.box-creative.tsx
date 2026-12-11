@@ -2,6 +2,8 @@ import {useLoaderData} from 'react-router';
 import type {Route} from './+types/abonnements_.box-creative';
 import {SubscriptionOfferPage} from '~/components/SubscriptionOfferPage';
 import {SUBSCRIPTION_OFFERS} from '~/lib/subscriptionOffers';
+import {apiBaseUrl} from '~/lib/env';
+import {fetchPublicSubscriptionPlans} from '~/lib/plans';
 import {buildOpenGraphTags, canonicalUrl} from '~/lib/seo';
 
 const offer = SUBSCRIPTION_OFFERS['box-creative'];
@@ -24,9 +26,12 @@ export const meta: Route.MetaFunction = ({data}) => [
 
 export async function loader({request}: Route.LoaderArgs) {
   const url = canonicalUrl(request, '/abonnements/box-creative');
-  // No real checkout available yet: always show the "me prévenir" CTA, regardless
-  // of what's published on the connected Shopify store.
-  return {purchase: null, canonicalUrl: url};
+  const result = await fetchPublicSubscriptionPlans(apiBaseUrl());
+  const plan = result.ok ? result.plans[0] : undefined;
+  return {
+    purchase: plan ? {priceCents: plan.priceCents} : null,
+    canonicalUrl: url,
+  };
 }
 
 export default function BoxCreativeOfferPage() {

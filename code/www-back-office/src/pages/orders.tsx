@@ -9,7 +9,7 @@ import {
   Search,
 } from 'lucide-react'
 
-import { OrderStateBadge } from '@/components/orders/shopify-status'
+import { OrderStateBadge } from '@/components/orders/order-status'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
@@ -32,20 +32,19 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import {
-  fulfillOrder,
+  createOrderLabel,
   getOrders,
-  prepareOrder,
+  markOrderShipped,
   type OrderSummary,
 } from '@/lib/api'
 import { formatDateTime, formatMoney, initials } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
-type Bucket = 'to-process' | 'in-progress' | 'shipped' | 'cancelled'
+type Bucket = 'to-process' | 'in-progress' | 'shipped'
 type ChipKey = 'all' | Bucket
 type PeriodKey = 'all' | '7d' | '30d'
 
 function bucketOf(order: OrderSummary): Bucket {
-  if (order.cancelledAt) return 'cancelled'
   switch (order.fulfillmentStatus) {
     case 'FULFILLED':
       return 'shipped'
@@ -62,7 +61,6 @@ const chips: { key: ChipKey; label: string }[] = [
   { key: 'to-process', label: 'À traiter' },
   { key: 'in-progress', label: 'En préparation' },
   { key: 'shipped', label: 'Expédiées' },
-  { key: 'cancelled', label: 'Annulées' },
 ]
 
 const periods: { key: PeriodKey; label: string }[] = [
@@ -75,7 +73,6 @@ const boardColumns: { bucket: Bucket; label: string; accent: string }[] = [
   { bucket: 'to-process', label: 'À traiter', accent: 'border-t-muted-foreground/40' },
   { bucket: 'in-progress', label: 'En préparation', accent: 'border-t-amber-500' },
   { bucket: 'shipped', label: 'Expédiées', accent: 'border-t-blue-500' },
-  { bucket: 'cancelled', label: 'Annulées', accent: 'border-t-destructive' },
 ]
 
 function isWithinDays(iso: string, days: number) {
@@ -103,7 +100,7 @@ export function OrdersPage() {
   async function onPrepare(id: string) {
     setActingOn(id)
     try {
-      await prepareOrder(id)
+      await createOrderLabel(id)
       setOrders((prev) =>
         (prev ?? []).map((o) =>
           o.id === id ? { ...o, tags: [...o.tags, 'en-preparation'] } : o,
@@ -119,7 +116,7 @@ export function OrdersPage() {
   async function onFulfill(id: string) {
     setActingOn(id)
     try {
-      await fulfillOrder(id)
+      await markOrderShipped(id)
       setOrders((prev) =>
         (prev ?? []).map((o) =>
           o.id === id ? { ...o, fulfillmentStatus: 'FULFILLED' } : o,
@@ -135,9 +132,7 @@ export function OrdersPage() {
   const kpis = useMemo(() => {
     if (!orders) return null
     const currency = orders[0]?.total.currency ?? 'EUR'
-    const recent = orders.filter(
-      (o) => isWithinDays(o.processedAt, 30) && !o.cancelledAt,
-    )
+    const recent = orders.filter((o) => isWithinDays(o.processedAt, 30))
     return [
       {
         label: 'À traiter',
@@ -373,7 +368,6 @@ export function OrdersPage() {
                       <TableCell>
                         <OrderStateBadge
                           fulfillmentStatus={order.fulfillmentStatus}
-                          cancelled={Boolean(order.cancelledAt)}
                           preparing={order.tags.includes('en-preparation')}
                         />
                       </TableCell>
@@ -396,7 +390,7 @@ export function OrdersPage() {
           </Table>
         </div>
       ) : (
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+        <div className="grid gap-4 md:grid-cols-3">
           {boardColumns.map((column) => {
             const columnOrders = filtered.filter(
               (o) => bucketOf(o) === column.bucket,
@@ -454,7 +448,7 @@ export function OrdersPage() {
                             onPrepare(order.id)
                           }}
                         >
-                          Marquer préparée
+                          Créer l'étiquette
                         </Button>
                       )}
                       {column.bucket === 'in-progress' && (

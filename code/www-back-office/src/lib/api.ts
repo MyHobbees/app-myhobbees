@@ -34,18 +34,6 @@ export function login(email: string, password: string) {
   })
 }
 
-export type ShopifyStatus = {
-  connected: boolean
-  apiVersion?: string
-  error?: string
-  shop?: {
-    name: string
-    domain: string
-    currency: string
-    plan: string
-  }
-}
-
 export type Money = { amount: string; currency: string }
 
 export type CustomerSummary = {
@@ -158,7 +146,6 @@ export type OrderSummary = {
   id: string
   name: string
   processedAt: string
-  cancelledAt?: string
   tags: string[]
   financialStatus?: string
   fulfillmentStatus: string
@@ -168,7 +155,6 @@ export type OrderSummary = {
 }
 
 export type OrderDetail = OrderSummary & {
-  note?: string
   contractId?: string
   paymentGateways: string[]
   customerId?: string
@@ -184,7 +170,6 @@ export type OrderDetail = OrderSummary & {
   shippingTotal: Money
   lineItems: {
     title: string
-    variantTitle?: string
     quantity: number
     unitPrice: Money
   }[]
@@ -193,6 +178,9 @@ export type OrderDetail = OrderSummary & {
     trackingNumber?: string
     trackingCompany?: string
   }[]
+  orderType: string
+  labelUrl?: string
+  trackingUrl?: string
 }
 
 export type DayPoint = {
@@ -220,35 +208,42 @@ export type Analytics = {
 }
 
 export function getAnalytics(days: number) {
-  return apiFetch<Analytics>(`/v1/shopify/analytics?days=${days}`)
+  return apiFetch<Analytics>(`/v1/analytics/sales?days=${days}`)
 }
 
 export function getOrders() {
-  return apiFetch<OrderSummary[]>('/v1/shopify/orders')
+  return apiFetch<OrderSummary[]>('/v1/orders')
 }
 
 export function getOrder(id: string) {
-  return apiFetch<OrderDetail>(`/v1/shopify/orders/${id}`)
+  return apiFetch<OrderDetail>(`/v1/orders/${id}`)
 }
 
-export function prepareOrder(id: string) {
-  return apiFetch<{ ok: boolean }>(`/v1/shopify/orders/${id}/prepare`, {
+export type OrderLabel = {
+  ok: boolean
+  labelUrl: string
+  trackingCode: string
+  trackingUrl: string
+}
+
+export function createOrderLabel(id: string) {
+  return apiFetch<OrderLabel>(`/v1/orders/${id}/label`, {
     method: 'POST',
   })
 }
 
-export function fulfillOrder(id: string) {
-  return apiFetch<{ ok: boolean }>(`/v1/shopify/orders/${id}/fulfill`, {
+export function markOrderShipped(id: string) {
+  return apiFetch<{ ok: boolean }>(`/v1/orders/${id}/shipped`, {
     method: 'POST',
   })
 }
 
 export function getCustomers() {
-  return apiFetch<CustomerSummary[]>('/v1/shopify/customers')
+  return apiFetch<CustomerSummary[]>('/v1/customers')
 }
 
 export function getCustomer(id: string) {
-  return apiFetch<CustomerDetail>(`/v1/shopify/customers/${id}`)
+  return apiFetch<CustomerDetail>(`/v1/customers/${id}`)
 }
 
 export type Lead = {
@@ -360,18 +355,6 @@ export type PostHogOverview = {
 
 export function getPostHogOverview(days: number) {
   return apiFetch<PostHogOverview>(`/v1/analytics/posthog/overview?days=${days}`)
-}
-
-export async function getShopifyStatus(): Promise<ShopifyStatus> {
-  try {
-    return await apiFetch<ShopifyStatus>('/v1/shopify/status')
-  } catch (err) {
-    if (err instanceof UnauthorizedError) throw err
-    return {
-      connected: false,
-      error: err instanceof Error ? err.message : 'Erreur inconnue',
-    }
-  }
 }
 
 export type StagingStatus = {
