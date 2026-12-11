@@ -10,7 +10,7 @@ import type {HeaderQuery, CartApiQueryFragment} from 'storefrontapi.generated';
 import {useAside} from '~/components/Aside';
 import {NOTIFY_CTA_LABEL} from '~/lib/ctaLabel';
 import {capture} from '~/lib/posthog';
-import appLogo from '~/assets/app-logo.webp';
+import appLogo from '~/assets/app-logo-noel.webp';
 
 interface HeaderProps {
   header: HeaderQuery;

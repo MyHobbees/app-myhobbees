@@ -151,45 +151,41 @@ export function SubscriptionOfferPage({
       <HowItWorks headingId="offer-how-title" />
 
       <section className="offer-section" aria-labelledby="offer-included-title">
-        <h2 className="offer-section-title" id="offer-included-title">
-          Ce qui est inclus
-        </h2>
-        {offer.includedMedia ? (
-          <div className="offer-included-split">
-            <ul className="offer-included-cards">
-              {offer.included.map(({icon: Icon, label}) => (
-                <li className="offer-included-card" key={label}>
+        <div className="offer-included-panel">
+          <h2 className="offer-section-title" id="offer-included-title">
+            Ce qui est inclus
+          </h2>
+          <div
+            className={`offer-included-layout${offer.includedMedia ? ' offer-included-layout--photo' : ''}`}
+          >
+            {offer.includedMedia ? (
+              <figure className="offer-included-figure">
+                <div className="offer-included-photo">
+                  <img
+                    alt={offer.includedMedia.alt}
+                    decoding="async"
+                    loading="lazy"
+                    src={offer.includedMedia.src}
+                  />
+                </div>
+                <GeneratedImageNote />
+              </figure>
+            ) : null}
+            <ol className="offer-included-list">
+              {offer.included.map(({icon: Icon, label}, index) => (
+                <li className="offer-included-item" key={label}>
+                  <span aria-hidden="true" className="offer-included-number">
+                    {String(index + 1).padStart(2, '0')}
+                  </span>
                   <span className="offer-icon-circle">
                     <Icon aria-hidden="true" />
                   </span>
-                  <span className="offer-included-card-label">{label}</span>
+                  <span className="offer-included-label">{label}</span>
                 </li>
               ))}
-            </ul>
-            <figure className="offer-included-figure">
-              <div className="offer-included-photo">
-                <img
-                  alt={offer.includedMedia.alt}
-                  decoding="async"
-                  loading="lazy"
-                  src={offer.includedMedia.src}
-                />
-              </div>
-              <GeneratedImageNote />
-            </figure>
+            </ol>
           </div>
-        ) : (
-          <ul className="offer-included-rows">
-            {offer.included.map(({icon: Icon, label}) => (
-              <li className="offer-included-row" key={label}>
-                <span className="offer-icon-circle">
-                  <Icon aria-hidden="true" />
-                </span>
-                <span className="offer-included-row-label">{label}</span>
-              </li>
-            ))}
-          </ul>
-        )}
+        </div>
       </section>
 
       {offer.showsExamples ? (
