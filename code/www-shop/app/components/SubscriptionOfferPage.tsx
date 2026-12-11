@@ -1,11 +1,8 @@
 import {Link} from 'react-router';
-import {Money} from '@shopify/hydrogen';
 import {CircleCheck, Check, Info, RefreshCw, Package} from 'lucide-react';
 import type {LucideIcon} from 'lucide-react';
-import type {MoneyV2} from '@shopify/hydrogen/storefront-api-types';
 import appLogo from '~/assets/app-logo.webp';
-import {AddToCartButton} from '~/components/AddToCartButton';
-import {useAside} from '~/components/Aside';
+import {CheckoutButton} from '~/components/CheckoutButton';
 import {BoxIllustration} from '~/components/BoxIllustration';
 import {FaqSection} from '~/components/FaqSection';
 import {GeneratedImageNote} from '~/components/GeneratedImageNote';
@@ -13,8 +10,10 @@ import {HowItWorks} from '~/components/HowItWorks';
 import {BOX_LIST} from '~/lib/boxes';
 import {FREE_SIGNUP_NOTE, NOTIFY_CTA_LABEL} from '~/lib/ctaLabel';
 import {capture} from '~/lib/posthog';
+import {formatPrice} from '~/lib/plans';
 import type {SubscriptionOffer} from '~/lib/subscriptionOffers';
-import {getSubscriptionCtaLabel} from '~/lib/subscriptions';
+
+const SUBSCRIBE_CTA_LABEL = 'Choisir cette formule';
 
 const PROMISES: readonly {
   description: string;
@@ -39,18 +38,14 @@ const PROMISES: readonly {
 ];
 
 export interface SubscriptionOfferPurchase {
-  available: boolean;
-  merchandiseId: string;
-  price: Pick<MoneyV2, 'amount' | 'currencyCode'>;
-  sellingPlanId: string | null;
+  priceCents: number;
 }
 
 /**
- * Shared presentation for a subscription formula. Both /abonnements/box-creative
- * and /abonnements/box-app render this with their own `SubscriptionOffer` data —
- * see app/lib/subscriptionOffers.ts. When a real Shopify product/selling plan is
- * wired to the offer (`offer.future`), the route loader passes `purchase` and the
- * price + CTAs switch from the "notify me" links to a real add-to-cart flow.
+ * Shared presentation for a subscription formula. Each offer route renders it
+ * with its own `SubscriptionOffer` data (see app/lib/subscriptionOffers.ts).
+ * When the route finds a purchasable plan it passes `purchase`, and the price
+ * and CTAs switch from the "notify me" links to Stripe Checkout.
  */
 export function SubscriptionOfferPage({
   offer,
@@ -104,11 +99,9 @@ export function SubscriptionOfferPage({
             <p className="offer-price-line">
               {purchase ? (
                 <>
-                  <Money
-                    as="span"
-                    className="offer-price-amount"
-                    data={purchase.price}
-                  />
+                  <span className="offer-price-amount">
+                    {formatPrice(purchase.priceCents)}
+                  </span>
                   <span className="offer-price-interval">/ mois</span>
                 </>
               ) : offer.price ? (
@@ -141,7 +134,7 @@ export function SubscriptionOfferPage({
             <OfferCta offer={offer} purchase={purchase} />
             <p className="offer-note">
               {purchase
-                ? 'Paiement sécurisé via le checkout Shopify. Une box créative livrée chaque mois.'
+                ? 'Paiement sécurisé par Stripe. Une box créative livrée chaque mois.'
                 : FREE_SIGNUP_NOTE}
             </p>
           </div>
@@ -310,8 +303,6 @@ function OfferCta({
   offer: SubscriptionOffer;
   purchase: SubscriptionOfferPurchase | null;
 }) {
-  const {open} = useAside();
-
   if (!purchase) {
     return (
       <Link
@@ -330,23 +321,12 @@ function OfferCta({
   }
 
   return (
-    <AddToCartButton
+    <CheckoutButton
+      checkout={{type: 'subscription', theme: null}}
       className="button button-primary offer-cta"
-      disabled={!purchase.available}
-      lines={[
-        {
-          merchandiseId: purchase.merchandiseId,
-          quantity: 1,
-          sellingPlanId: purchase.sellingPlanId ?? undefined,
-        },
-      ]}
-      onClick={() => {
-        open('cart');
-      }}
+      onClick={() => capture('offer_click', {offer: offer.slug, checkout: true})}
     >
-      {purchase.available
-        ? getSubscriptionCtaLabel(offer.future.subscriptionKind)
-        : 'Épuisé'}
-    </AddToCartButton>
+      {SUBSCRIBE_CTA_LABEL}
+    </CheckoutButton>
   );
 }

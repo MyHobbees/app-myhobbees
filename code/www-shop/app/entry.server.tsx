@@ -1,36 +1,20 @@
 import {ServerRouter} from 'react-router';
 import {isbot} from 'isbot';
 import {renderToReadableStream} from 'react-dom/server';
-import {
-  createContentSecurityPolicy,
-  type HydrogenRouterContextProvider,
-} from '@shopify/hydrogen';
 import type {EntryContext} from 'react-router';
+import {createContentSecurityPolicy} from '~/lib/csp';
+import {NonceProvider} from '~/lib/nonce';
 
 export default async function handleRequest(
   request: Request,
   responseStatusCode: number,
   responseHeaders: Headers,
   reactRouterContext: EntryContext,
-  context: HydrogenRouterContextProvider,
 ) {
-  const {nonce, header, NonceProvider} = createContentSecurityPolicy({
-    shop: {
-      checkoutDomain: context.env.PUBLIC_CHECKOUT_DOMAIN,
-      storeDomain: context.env.PUBLIC_STORE_DOMAIN,
-    },
-    styleSrc: ['https://fonts.googleapis.com'],
-    fontSrc: ["'self'", 'https://fonts.gstatic.com'],
-    scriptSrc: ["'self'", 'https://eu-assets.i.posthog.com'],
-    connectSrc: [
-      "'self'",
-      'https://eu.i.posthog.com',
-      'https://eu-assets.i.posthog.com',
-    ],
-  });
+  const {nonce, header} = createContentSecurityPolicy();
 
   const body = await renderToReadableStream(
-    <NonceProvider>
+    <NonceProvider value={nonce}>
       <ServerRouter
         context={reactRouterContext}
         url={request.url}
@@ -52,7 +36,9 @@ export default async function handleRequest(
   }
 
   responseHeaders.set('Content-Type', 'text/html');
-  responseHeaders.set('Content-Security-Policy', header);
+  if (!import.meta.env.DEV) {
+    responseHeaders.set('Content-Security-Policy', header);
+  }
 
   return new Response(body, {
     headers: responseHeaders,

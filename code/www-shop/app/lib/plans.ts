@@ -1,4 +1,4 @@
-export const CHECKOUT_ENABLED = false;
+import {checkoutEnabled} from '~/lib/env';
 
 export const PLAN_THEMES = ['crochet', 'tricot', 'broderie', 'macrame'] as const;
 
@@ -29,8 +29,6 @@ export interface SubscriptionPlan {
 }
 
 export type PlansResult<T> = {ok: true; plans: T[]} | {ok: false};
-
-export type SubscriptionChoice = {theme: PlanTheme | null};
 
 const API_TIMEOUT_MS = 5000;
 
@@ -107,10 +105,12 @@ async function fetchPublicPlans<T>(
 }
 
 export function fetchPublicBoxPlans(apiBaseUrl: string) {
+  if (!checkoutEnabled()) return Promise.resolve({ok: false as const});
   return fetchPublicPlans(apiBaseUrl, '/v1/box-plans/public', parseBoxPlan);
 }
 
 export function fetchPublicSubscriptionPlans(apiBaseUrl: string) {
+  if (!checkoutEnabled()) return Promise.resolve({ok: false as const});
   return fetchPublicPlans(
     apiBaseUrl,
     '/v1/subscription-plans/public',
@@ -127,12 +127,11 @@ export function formatPrice(priceCents: number): string {
   }).format(euros)} €`;
 }
 
-export function boxPlanCheckoutTarget(): string {
-  return '/me-prevenir';
-}
-
-export function subscriptionCheckoutTarget(choice: SubscriptionChoice): string {
-  const params = new URLSearchParams({offer: 'box-creative'});
-  if (choice.theme) params.set('theme', choice.theme);
-  return `/me-prevenir?${params.toString()}`;
+export function boxPlanForTheme(
+  plans: readonly BoxPlan[],
+  theme: string,
+): BoxPlan | undefined {
+  return plans
+    .filter((plan) => plan.theme === theme)
+    .sort((a, b) => a.level - b.level)[0];
 }

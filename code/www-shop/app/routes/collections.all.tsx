@@ -1,11 +1,18 @@
-import {Link} from 'react-router';
+import {Link, useLoaderData} from 'react-router';
 import type {Route} from './+types/collections.all';
 import {Check} from 'lucide-react';
+import {CheckoutButton} from '~/components/CheckoutButton';
 import {BoxIllustration} from '~/components/BoxIllustration';
 import {EditorialHero} from '~/components/EditorialHero';
 import {FaqSection} from '~/components/FaqSection';
 import {GeneratedImageNote} from '~/components/GeneratedImageNote';
 import {BOX_LIST} from '~/lib/boxes';
+import {apiBaseUrl} from '~/lib/env';
+import {
+  boxPlanForTheme,
+  fetchPublicBoxPlans,
+  formatPrice,
+} from '~/lib/plans';
 import {capture} from '~/lib/posthog';
 import {buildOpenGraphTags, canonicalUrl} from '~/lib/seo';
 
@@ -32,12 +39,23 @@ export const meta: Route.MetaFunction = ({data}) => {
 };
 
 export async function loader({request}: Route.LoaderArgs) {
+  const result = await fetchPublicBoxPlans(apiBaseUrl());
+  const purchasable: Record<string, {id: number; priceCents: number}> = {};
+  if (result.ok) {
+    for (const box of BOX_LIST) {
+      const plan = boxPlanForTheme(result.plans, box.slug);
+      if (plan) purchasable[box.slug] = {id: plan.id, priceCents: plan.priceCents};
+    }
+  }
   return {
+    purchasable,
     canonicalUrl: canonicalUrl(request, '/collections/all'),
   };
 }
 
 export default function Collection() {
+  const {purchasable} = useLoaderData<typeof loader>();
+
   return (
     <article className="editorial-page boxes-page" aria-labelledby="boxes-title">
       <EditorialHero
@@ -103,18 +121,42 @@ export default function Collection() {
                     </li>
                   ))}
                 </ul>
-                <Link
-                  className="button button-primary product-item-cta"
-                  to={`/me-prevenir?activity=${box.activity}`}
-                  onClick={() =>
-                    capture('cta_click', {
-                      placement: 'boxes_card',
-                      activity: box.activity,
-                    })
-                  }
+                {purchasable[box.slug] ? (
+                  <>
+                    <p className="product-item-price">
+                      {formatPrice(purchasable[box.slug].priceCents)}
+                    </p>
+                    <CheckoutButton
+                      checkout={{
+                        type: 'one_off',
+                        boxPlanId: purchasable[box.slug].id,
+                      }}
+                      className="button button-primary product-item-cta"
+                      onClick={() =>
+                        capture('cta_click', {
+                          placement: 'boxes_card',
+                          activity: box.activity,
+                          checkout: true,
+                        })
+                      }
+                    >
+                      Acheter
+                    </CheckoutButton>
+                  </>
+                ) : (
+                  <Link
+                    className="button button-primary product-item-cta"
+                    to={`/me-prevenir?activity=${box.activity}`}
+                    onClick={() =>
+                      capture('cta_click', {
+                        placement: 'boxes_card',
+                        activity: box.activity,
+                      })
+                    }
                 >
-                  Préviens-moi
+                    Préviens-moi
                 </Link>
+                )}
               </div>
             </article>
           ))}

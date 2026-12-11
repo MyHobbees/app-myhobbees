@@ -1,30 +1,12 @@
-import {Suspense} from 'react';
-import {Await, Link, NavLink, useAsyncValue} from 'react-router';
+import {Link, NavLink} from 'react-router';
 import {Menu} from 'lucide-react';
-import {
-  type CartViewPayload,
-  useAnalytics,
-  useOptimisticCart,
-} from '@shopify/hydrogen';
-import type {HeaderQuery, CartApiQueryFragment} from 'storefrontapi.generated';
 import {useAside} from '~/components/Aside';
 import {NOTIFY_CTA_LABEL} from '~/lib/ctaLabel';
 import {capture} from '~/lib/posthog';
 import appLogo from '~/assets/app-logo-noel.webp';
 
-interface HeaderProps {
-  header: HeaderQuery;
-  cart: Promise<CartApiQueryFragment | null>;
-  publicStoreDomain: string;
-}
-
 type Viewport = 'desktop' | 'mobile';
 
-/**
- * The main navigation is owned by the site (not the Shopify admin menu): the
- * shop products surface inside the site's own pages, so the header always
- * links to those pages regardless of what the Shopify "main-menu" contains.
- */
 const SITE_MENU_ITEMS = [
   {title: 'Accueil', to: '/', end: true},
   {title: 'Nos box', to: '/collections/all', end: false},
@@ -32,7 +14,7 @@ const SITE_MENU_ITEMS = [
   {title: 'Qui sommes-nous', to: '/qui-sommes-nous', end: false},
 ] as const;
 
-export function Header({header, cart, publicStoreDomain}: HeaderProps) {
+export function Header() {
   return (
     <>
       <header className="header">
@@ -132,45 +114,4 @@ function HeaderMenuMobileToggle() {
       <Menu aria-hidden="true" />
     </button>
   );
-}
-
-function CartBadge({count}: {count: number}) {
-  const {open} = useAside();
-  const {publish, shop, cart, prevCart} = useAnalytics();
-
-  return (
-    <a
-      aria-label={`Panier, ${count} article${count > 1 ? 's' : ''}`}
-      className="header-action button button-secondary"
-      href="/cart"
-      onClick={(event) => {
-        event.preventDefault();
-        open('cart');
-        publish('cart_viewed', {
-          cart,
-          prevCart,
-          shop,
-          url: window.location.href || '',
-        } as CartViewPayload);
-      }}
-    >
-      Panier{count > 0 ? ` (${count})` : ''}
-    </a>
-  );
-}
-
-export function CartToggle({cart}: Pick<HeaderProps, 'cart'>) {
-  return (
-    <Suspense fallback={<CartBadge count={0} />}>
-      <Await resolve={cart}>
-        <CartBanner />
-      </Await>
-    </Suspense>
-  );
-}
-
-function CartBanner() {
-  const originalCart = useAsyncValue() as CartApiQueryFragment | null;
-  const cart = useOptimisticCart(originalCart);
-  return <CartBadge count={cart?.totalQuantity ?? 0} />;
 }

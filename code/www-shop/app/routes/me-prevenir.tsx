@@ -10,6 +10,7 @@ import {
 } from 'react-router';
 import type {Route} from './+types/me-prevenir';
 import {readAttribution} from '~/lib/attribution';
+import {apiBaseUrl} from '~/lib/env';
 import {capture} from '~/lib/posthog';
 import {buildOpenGraphTags, canonicalUrl} from '~/lib/seo';
 import {
@@ -76,7 +77,7 @@ export async function loader({request}: Route.LoaderArgs) {
   };
 }
 
-export async function action({request, context}: Route.ActionArgs) {
+export async function action({request}: Route.ActionArgs) {
   const url = new URL(request.url);
   const formData = await request.formData();
 
@@ -114,7 +115,7 @@ export async function action({request, context}: Route.ActionArgs) {
   const stored = await readAttribution(request);
 
   try {
-    const response = await fetch(`${context.env.API_BASE_URL}/v1/leads`, {
+    const response = await fetch(`${apiBaseUrl()}/v1/leads`, {
       method: 'POST',
       headers: {'Content-Type': 'application/json'},
       body: JSON.stringify({

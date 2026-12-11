@@ -1,17 +1,15 @@
 import {useState} from 'react';
-import {Link, useLoaderData} from 'react-router';
+import {useLoaderData} from 'react-router';
 import type {Route} from './+types/formules';
+import {CheckoutButton} from '~/components/CheckoutButton';
 import {EditorialHero} from '~/components/EditorialHero';
-import {NOTIFY_CTA_LABEL} from '~/lib/ctaLabel';
+import {apiBaseUrl} from '~/lib/env';
 import {capture} from '~/lib/posthog';
 import {
-  boxPlanCheckoutTarget,
-  CHECKOUT_ENABLED,
   fetchPublicBoxPlans,
   fetchPublicSubscriptionPlans,
   formatPrice,
   PLAN_THEMES,
-  subscriptionCheckoutTarget,
   THEME_LABELS,
   type BoxPlan,
   type PlanTheme,
@@ -22,19 +20,17 @@ const TITLE = 'Choisir ma formule | My Hobbees';
 const DESCRIPTION =
   'Une box créative à l’unité ou un abonnement mensuel : choisis la formule My Hobbees qui te correspond.';
 
-const CTA_LABEL = CHECKOUT_ENABLED ? 'Acheter' : NOTIFY_CTA_LABEL;
-
 export const meta: Route.MetaFunction = () => [
   {title: TITLE},
   {name: 'description', content: DESCRIPTION},
   {name: 'robots', content: 'noindex'},
 ];
 
-export async function loader({context}: Route.LoaderArgs) {
-  const apiBaseUrl = context.env.API_BASE_URL;
+export async function loader() {
+  const baseUrl = apiBaseUrl();
   const [boxPlans, subscriptionPlans] = await Promise.all([
-    fetchPublicBoxPlans(apiBaseUrl),
-    fetchPublicSubscriptionPlans(apiBaseUrl),
+    fetchPublicBoxPlans(baseUrl),
+    fetchPublicSubscriptionPlans(baseUrl),
   ]);
 
   return {
@@ -56,14 +52,6 @@ export default function Formules() {
         title="Choisis ta formule"
         tone="blush"
       />
-      {!CHECKOUT_ENABLED ? (
-        <section className="page-width plans-notice">
-          <p className="notice-callout-secondary" role="status">
-            L’achat en ligne ouvre bientôt. Laisse ton email pour être
-            prévenu·e dès l’ouverture.
-          </p>
-        </section>
-      ) : null}
       <section
         aria-labelledby="plans-unit-title"
         className="page-width plans-section"
@@ -127,19 +115,19 @@ function BoxPlansList({plans}: {plans: BoxPlan[] | null}) {
             <h3 id={`plan-${plan.slug}-title`}>{plan.name}</h3>
             {plan.description ? <p>{plan.description}</p> : null}
             <p className="product-item-price">{formatPrice(plan.priceCents)}</p>
-            <Link
+            <CheckoutButton
+              checkout={{type: 'one_off', boxPlanId: plan.id}}
               className="button button-primary product-item-cta"
-              to={boxPlanCheckoutTarget()}
               onClick={() =>
                 capture('plan_cta_click', {
                   kind: 'box',
                   slug: plan.slug,
-                  checkout: CHECKOUT_ENABLED,
+                  checkout: true,
                 })
               }
             >
-              {CTA_LABEL}
-            </Link>
+              Acheter
+            </CheckoutButton>
           </div>
         </article>
       ))}
@@ -220,19 +208,19 @@ function SubscriptionCard({plan}: {plan: SubscriptionPlan | null | undefined}) {
             ))}
           </fieldset>
         ) : null}
-        <Link
+        <CheckoutButton
+          checkout={{type: 'subscription', theme: choice.theme}}
           className="button button-primary product-item-cta"
-          to={subscriptionCheckoutTarget(choice)}
           onClick={() =>
             capture('plan_cta_click', {
               kind: 'subscription',
               theme: choice.theme,
-              checkout: CHECKOUT_ENABLED,
+              checkout: true,
             })
           }
         >
-          {CTA_LABEL}
-        </Link>
+          Acheter
+        </CheckoutButton>
       </div>
     </div>
   );
