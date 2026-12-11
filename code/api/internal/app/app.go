@@ -50,8 +50,9 @@ func New() *chi.Mux {
 		// It is a POST with the token in the body, not a GET with the
 		// token in the path: middleware.Logger below logs the full
 		// request URL on every call, and a path segment would also land
-		// in browser history and Referer headers. Nothing else belongs in
-		// this section.
+		// in browser history and Referer headers. The two GET .../public
+		// plan listings feed www-shop and expose active plans only. Nothing
+		// else belongs in this section.
 		r.Mount("/auth", routes.Auth())
 		r.Post("/leads", routes.CreateLead)
 		r.Post("/credential-shares", routes.ConsumeCredentialShare)
