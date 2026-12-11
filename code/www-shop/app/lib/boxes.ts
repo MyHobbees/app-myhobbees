@@ -1,9 +1,12 @@
 import boxCrochetMateriel from '~/assets/box-crochet-materiel.webp';
+import boxCrochetPeluche from '~/assets/box-crochet-peluche.webp';
 
 export type BoxSlug = 'crochet' | 'couture' | 'peinture';
 
 export interface Box {
+  activity: string;
   duration?: string;
+  exampleImage?: {alt: string; src: string};
   image?: {alt: string; src: string};
   included: readonly string[];
   level?: string;
@@ -16,7 +19,12 @@ export interface Box {
 export const BOXES: Record<BoxSlug, Box> = {
   crochet: {
     slug: 'crochet',
+    activity: 'Crochet',
     title: 'Box Crochet',
+    exampleImage: {
+      alt: 'Box Crochet ouverte avec pelotes, crochet et accessoires, et une peluche abeille en crochet posée en dessous',
+      src: boxCrochetPeluche,
+    },
     image: {
       alt: 'Box Crochet ouverte avec pelotes, crochet et accessoires',
       src: boxCrochetMateriel,
@@ -34,6 +42,7 @@ export const BOXES: Record<BoxSlug, Box> = {
   },
   couture: {
     slug: 'couture',
+    activity: 'Couture',
     title: 'Box Couture',
     tagline:
       'Découvre la couture à la main avec un projet simple et entièrement guidé.',
@@ -46,6 +55,7 @@ export const BOXES: Record<BoxSlug, Box> = {
   },
   peinture: {
     slug: 'peinture',
+    activity: 'Peinture',
     title: 'Box Peinture',
     tagline:
       'Initie-toi à la peinture avec le matériel et les conseils pour oser ta première toile.',
@@ -57,3 +67,9 @@ export const BOXES: Record<BoxSlug, Box> = {
     ],
   },
 };
+
+export const BOX_LIST: readonly Box[] = [
+  BOXES.crochet,
+  BOXES.couture,
+  BOXES.peinture,
+];

@@ -1,9 +1,13 @@
 import {useLoaderData} from 'react-router';
 import type {Route} from './+types/pages.$handle';
+import {rootShareTags} from '~/lib/seo';
 import {redirectIfHandleIsLocalized} from '~/lib/redirect';
 
-export const meta: Route.MetaFunction = ({data}) => {
-  return [{title: `${data?.page.title ?? 'Page'} | My Hobbees`}];
+export const meta: Route.MetaFunction = ({data, matches}) => {
+  return [
+    {title: `${data?.page.title ?? 'Page'} | My Hobbees`},
+    ...rootShareTags(matches),
+  ];
 };
 
 export async function loader(args: Route.LoaderArgs) {

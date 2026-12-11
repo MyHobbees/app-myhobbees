@@ -1,5 +1,6 @@
 import {useLoaderData} from 'react-router';
 import type {Route} from './+types/search';
+import {rootShareTags} from '~/lib/seo';
 import {getPaginationVariables, Analytics} from '@shopify/hydrogen';
 import {SearchForm} from '~/components/SearchForm';
 import {SearchResults} from '~/components/SearchResults';
@@ -13,8 +14,8 @@ import type {
   PredictiveSearchQuery,
 } from 'storefrontapi.generated';
 
-export const meta: Route.MetaFunction = () => {
-  return [{title: 'Recherche | My Hobbees'}];
+export const meta: Route.MetaFunction = ({matches}) => {
+  return [{title: 'Recherche | My Hobbees'}, ...rootShareTags(matches)];
 };
 
 export async function loader({request, context}: Route.LoaderArgs) {

@@ -4,7 +4,8 @@ import {Check} from 'lucide-react';
 import {BoxIllustration} from '~/components/BoxIllustration';
 import {EditorialHero} from '~/components/EditorialHero';
 import {FaqSection} from '~/components/FaqSection';
-import {BOXES, type BoxSlug} from '~/lib/boxes';
+import {GeneratedImageNote} from '~/components/GeneratedImageNote';
+import {BOX_LIST} from '~/lib/boxes';
 import {capture} from '~/lib/posthog';
 import {buildOpenGraphTags, canonicalUrl} from '~/lib/seo';
 
@@ -36,14 +37,6 @@ export async function loader({request}: Route.LoaderArgs) {
   };
 }
 
-const ACTIVITY_BY_SLUG: Record<BoxSlug, string> = {
-  crochet: 'Crochet',
-  couture: 'Couture',
-  peinture: 'Peinture',
-};
-
-const BOXES_ORDER = [BOXES.crochet, BOXES.couture, BOXES.peinture];
-
 export default function Collection() {
   return (
     <article className="editorial-page boxes-page" aria-labelledby="boxes-title">
@@ -56,7 +49,7 @@ export default function Collection() {
       />
       <section className="page-width collection boxes-page-grid">
         <div className="products-grid">
-          {BOXES_ORDER.map((box) => (
+          {BOX_LIST.map((box) => (
             <article
               aria-labelledby={`box-${box.slug}-title`}
               className="product-item"
@@ -64,12 +57,15 @@ export default function Collection() {
             >
               <div className="product-item-media">
                 {box.image ? (
-                  <img
-                    alt={box.image.alt}
-                    decoding="async"
-                    loading="lazy"
-                    src={box.image.src}
-                  />
+                  <>
+                    <img
+                      alt={box.image.alt}
+                      decoding="async"
+                      loading="lazy"
+                      src={box.image.src}
+                    />
+                    <GeneratedImageNote />
+                  </>
                 ) : (
                   <BoxIllustration craft={box.slug} />
                 )}
@@ -109,11 +105,11 @@ export default function Collection() {
                 </ul>
                 <Link
                   className="button button-primary product-item-cta"
-                  to={`/me-prevenir?activity=${ACTIVITY_BY_SLUG[box.slug]}`}
+                  to={`/me-prevenir?activity=${box.activity}`}
                   onClick={() =>
                     capture('cta_click', {
                       placement: 'boxes_card',
-                      activity: ACTIVITY_BY_SLUG[box.slug],
+                      activity: box.activity,
                     })
                   }
                 >

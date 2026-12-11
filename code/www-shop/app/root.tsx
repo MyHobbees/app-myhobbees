@@ -17,20 +17,21 @@ import favicon from '~/assets/favicon.svg';
 import {attributionCookie, captureAttribution, readAttribution} from '~/lib/attribution';
 import {FOOTER_QUERY, HEADER_QUERY} from '~/lib/fragments';
 import {initPostHog} from '~/lib/posthog';
-import {canonicalUrl, organizationJsonLd} from '~/lib/seo';
+import {canonicalUrl, defaultShareTags, organizationJsonLd} from '~/lib/seo';
 import resetStyles from '~/styles/reset.css?url';
 import appStyles from '~/styles/app.css?url';
 import {PageLayout} from './components/PageLayout';
 
 export type RootLoader = typeof loader;
 
-export const meta: Route.MetaFunction = () => [
+export const meta: Route.MetaFunction = ({data}) => [
   {title: 'My Hobbees - Découvre un nouveau hobby à ton rythme'},
   {
     name: 'description',
     content:
       'My Hobbees propose des box créatives surprise pour découvrir de nouvelles activités, apprendre à ton rythme et prendre du temps pour toi.',
   },
+  ...(data?.siteOrigin ? defaultShareTags(data.siteOrigin) : []),
 ];
 
 /**
@@ -120,6 +121,7 @@ export async function loader(args: Route.LoaderArgs) {
     ...deferredData,
     ...criticalData,
     organizationSchema,
+    siteOrigin: new URL(canonicalUrl(request, '/')).origin,
     publicStoreDomain: env.PUBLIC_STORE_DOMAIN,
     posthog: {
       key: env.PUBLIC_POSTHOG_KEY,

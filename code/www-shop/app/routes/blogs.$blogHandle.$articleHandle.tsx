@@ -1,10 +1,14 @@
 import {useLoaderData} from 'react-router';
 import type {Route} from './+types/blogs.$blogHandle.$articleHandle';
+import {rootShareTags} from '~/lib/seo';
 import {Image} from '@shopify/hydrogen';
 import {redirectIfHandleIsLocalized} from '~/lib/redirect';
 
-export const meta: Route.MetaFunction = ({data}) => {
-  return [{title: `${data?.article.title ?? 'Article'} | My Hobbees`}];
+export const meta: Route.MetaFunction = ({data, matches}) => {
+  return [
+    {title: `${data?.article.title ?? 'Article'} | My Hobbees`},
+    ...rootShareTags(matches),
+  ];
 };
 
 export async function loader(args: Route.LoaderArgs) {

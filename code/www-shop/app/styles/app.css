@@ -1310,18 +1310,13 @@ aside main {
   font-size: 0.9rem;
 }
 
-.footer a.button {
-  color: var(--color-text);
-  font-size: inherit;
-}
-
 /* Socials band */
-.footer-newsletter-band {
+.footer-socials-band {
   background: var(--color-brown);
   padding: 2rem 1.1rem;
 }
 
-.footer-newsletter-inner {
+.footer-socials-inner {
   margin: 0 auto;
   max-width: 1240px;
 }
@@ -2011,11 +2006,50 @@ aside main {
   max-width: 420px;
 }
 
-.subscription-offer-caption {
+.generated-image-note {
   color: var(--color-muted);
-  font-size: 0.82rem;
-  margin: 0.6rem 0 0;
+  font-size: 0.78rem;
+  margin: 0.5rem 0 0;
   text-align: center;
+}
+
+.hero-visual .generated-image-note,
+.product-item-media .generated-image-note {
+  background: rgba(255, 253, 249, 0.85);
+  border-radius: 999px;
+  bottom: 0.75rem;
+  margin: 0;
+  padding: 0.15rem 0.6rem;
+  position: absolute;
+  right: 0.75rem;
+}
+
+.hero-visual .generated-image-note {
+  bottom: 1.5rem;
+  right: 1.5rem;
+}
+
+.product-item-media {
+  position: relative;
+}
+
+.app-offer-illustration {
+  align-items: center;
+  aspect-ratio: 1 / 1;
+  background: var(--color-dream-circle-1);
+  border-radius: var(--radius-card);
+  display: flex;
+  justify-content: center;
+  width: 100%;
+}
+
+.app-offer-illustration svg {
+  height: 70%;
+  width: 70%;
+}
+
+.subscription-offer-included-figure {
+  margin: 0;
 }
 
 .subscription-offer-included {

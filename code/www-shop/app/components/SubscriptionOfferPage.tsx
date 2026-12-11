@@ -4,18 +4,17 @@ import {Check} from 'lucide-react';
 import type {MoneyV2} from '@shopify/hydrogen/storefront-api-types';
 import {AddToCartButton} from '~/components/AddToCartButton';
 import {useAside} from '~/components/Aside';
+import {AppOfferIllustration} from '~/components/AppOfferIllustration';
 import {BoxIllustration} from '~/components/BoxIllustration';
 import {FaqSection} from '~/components/FaqSection';
+import {GeneratedImageNote} from '~/components/GeneratedImageNote';
 import {HowItWorks} from '~/components/HowItWorks';
 import {Reassurance} from '~/components/Reassurance';
-import {BOXES} from '~/lib/boxes';
+import {BOX_LIST} from '~/lib/boxes';
 import {FREE_SIGNUP_NOTE, NOTIFY_CTA_LABEL} from '~/lib/ctaLabel';
 import {capture} from '~/lib/posthog';
 import type {SubscriptionOffer} from '~/lib/subscriptionOffers';
 import {getSubscriptionCtaLabel} from '~/lib/subscriptions';
-import boxCrochetPeluche from '~/assets/box-crochet-peluche.webp';
-
-const EXAMPLE_BOXES = [BOXES.crochet, BOXES.couture, BOXES.peinture];
 
 export interface SubscriptionOfferPurchase {
   available: boolean;
@@ -45,17 +44,19 @@ export function SubscriptionOfferPage({
     >
       <div className="product subscription-offer-hero">
         <div className="product-image subscription-offer-media">
-          <img
-            alt={offer.media.alt}
-            decoding="async"
-            loading="eager"
-            src={offer.media.src}
-          />
-          {offer.media.caption ? (
-            <p className="subscription-offer-caption">
-              {offer.media.caption} · visuel non contractuel
-            </p>
-          ) : null}
+          {offer.media ? (
+            <>
+              <img
+                alt={offer.media.alt}
+                decoding="async"
+                loading="eager"
+                src={offer.media.src}
+              />
+              <GeneratedImageNote caption={offer.media.caption} />
+            </>
+          ) : (
+            <AppOfferIllustration />
+          )}
         </div>
         <div className="product-main">
           <div className="subscription-plan-heading">
@@ -113,18 +114,21 @@ export function SubscriptionOfferPage({
             ))}
           </ul>
           {offer.includedMedia ? (
-            <img
-              alt={offer.includedMedia.alt}
-              className="subscription-offer-included-image"
-              decoding="async"
-              loading="lazy"
-              src={offer.includedMedia.src}
-            />
+            <figure className="subscription-offer-included-figure">
+              <img
+                alt={offer.includedMedia.alt}
+                className="subscription-offer-included-image"
+                decoding="async"
+                loading="lazy"
+                src={offer.includedMedia.src}
+              />
+              <GeneratedImageNote />
+            </figure>
           ) : null}
         </div>
       </section>
 
-      {offer.slug !== 'app-only' ? (
+      {offer.showsExamples ? (
         <section
           className="page-width subscription-offer-examples"
           aria-labelledby="offer-examples-title"
@@ -133,16 +137,19 @@ export function SubscriptionOfferPage({
             <h2 id="offer-examples-title">Exemples</h2>
           </div>
           <div className="products-grid">
-            {EXAMPLE_BOXES.map((box) => (
+            {BOX_LIST.map((box) => (
               <article className="product-item" key={box.slug}>
                 <div className="product-item-media">
-                  {box.slug === 'crochet' ? (
-                    <img
-                      alt="Peluche abeille en crochet terminée"
-                      decoding="async"
-                      loading="lazy"
-                      src={boxCrochetPeluche}
-                    />
+                  {box.exampleImage ? (
+                    <>
+                      <img
+                        alt={box.exampleImage.alt}
+                        decoding="async"
+                        loading="lazy"
+                        src={box.exampleImage.src}
+                      />
+                      <GeneratedImageNote />
+                    </>
                   ) : (
                     <BoxIllustration craft={box.slug} />
                   )}

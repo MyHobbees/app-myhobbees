@@ -14,7 +14,6 @@ import {
 import type {SubscriptionKind} from '~/lib/subscriptions';
 import boxCrochetMateriel from '~/assets/box-crochet-materiel.webp';
 import boxCrochetPeluche from '~/assets/box-crochet-peluche.webp';
-import boxMyHobbees from '~/assets/box-my-hobbees.webp';
 
 export type SubscriptionOfferSlug = 'box-creative' | 'box-app' | 'app-only';
 
@@ -85,7 +84,8 @@ export interface SubscriptionOffer {
   included: readonly SubscriptionOfferIncludedItem[];
   includedMedia?: SubscriptionOfferMedia;
   label?: string;
-  media: SubscriptionOfferMedia;
+  media?: SubscriptionOfferMedia;
+  showsExamples: boolean;
   price?: SubscriptionOfferPrice;
   seo: {description: string; title: string};
   slug: SubscriptionOfferSlug;
@@ -122,7 +122,7 @@ export const SUBSCRIPTION_OFFERS: Record<SubscriptionOfferSlug, SubscriptionOffe
       src: boxCrochetMateriel,
     },
     media: {
-      alt: 'Box Crochet My Hobbees ouverte avec une peluche abeille en crochet',
+      alt: 'Box Crochet ouverte avec pelotes, crochet et accessoires, et une peluche abeille en crochet posée en dessous',
       caption: 'Exemple : box Crochet',
       src: boxCrochetPeluche,
     },
@@ -131,6 +131,7 @@ export const SUBSCRIPTION_OFFERS: Record<SubscriptionOfferSlug, SubscriptionOffe
       description:
         'Découvre la formule Box créative surprise My Hobbees : une activité créative, du matériel inclus et un guide pas à pas chaque mois.',
     },
+    showsExamples: true,
     slug: 'box-creative',
     tagline:
       'Chaque mois, une nouvelle activité créative livrée chez toi, avec le matériel et le guide pas à pas. Tu n’as rien à chercher.',
@@ -182,7 +183,7 @@ export const SUBSCRIPTION_OFFERS: Record<SubscriptionOfferSlug, SubscriptionOffe
     ],
     label: 'Le plus complet',
     media: {
-      alt: 'Box Crochet My Hobbees ouverte avec une peluche abeille en crochet',
+      alt: 'Box Crochet ouverte avec pelotes, crochet et accessoires, et une peluche abeille en crochet posée en dessous',
       caption: 'Exemple : box Crochet',
       src: boxCrochetPeluche,
     },
@@ -191,6 +192,7 @@ export const SUBSCRIPTION_OFFERS: Record<SubscriptionOfferSlug, SubscriptionOffe
       description:
         'Profite de la formule complète My Hobbees : une box créative surprise chaque mois, des tutoriels vidéo, une communauté et des contenus exclusifs.',
     },
+    showsExamples: true,
     slug: 'box-app',
     tagline:
       'Reçois ta box créative surprise et prolonge l’expérience dans l’application My Hobbees.',
@@ -221,15 +223,12 @@ export const SUBSCRIPTION_OFFERS: Record<SubscriptionOfferSlug, SubscriptionOffe
       {icon: Sparkles, label: 'Défis et inspirations créatives chaque mois'},
       {icon: Star, label: 'Contenus exclusifs liés à chaque activité'},
     ],
-    media: {
-      alt: 'Application My Hobbees',
-      src: boxMyHobbees,
-    },
     seo: {
       title: 'Parcours d’apprentissage — My Hobbees',
       description:
         'Découvre le parcours d’apprentissage My Hobbees : l’application, ses tutoriels vidéo et sa communauté, sans box mensuelle.',
     },
+    showsExamples: false,
     slug: 'app-only',
     tagline:
       'Progresse à ton rythme grâce à l’application My Hobbees, sans recevoir de box physique.',

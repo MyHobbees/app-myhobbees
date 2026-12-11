@@ -24,8 +24,8 @@ export function Footer({
 }: FooterProps) {
   return (
     <footer className="footer">
-      <div className="footer-newsletter-band">
-        <div className="footer-newsletter-inner">
+      <div className="footer-socials-band">
+        <div className="footer-socials-inner">
           <ul className="footer-socials" aria-label="Réseaux sociaux">
             <li>
               <button

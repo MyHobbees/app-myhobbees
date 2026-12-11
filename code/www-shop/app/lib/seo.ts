@@ -30,6 +30,24 @@ export type MetaTagEntry =
 export const BRAND_NAME = 'My Hobbees';
 const DEFAULT_SHARE_IMAGE_PATH = '/partage-myhobbees.jpg';
 
+export function defaultShareTags(origin: string): MetaTagEntry[] {
+  const image = `${origin}${DEFAULT_SHARE_IMAGE_PATH}`;
+  return [
+    {property: 'og:site_name', content: BRAND_NAME},
+    {property: 'og:image', content: image},
+    {name: 'twitter:image', content: image},
+  ];
+}
+
+export function rootShareTags(
+  matches: readonly ({id: string; data?: unknown} | undefined)[],
+): MetaTagEntry[] {
+  const root = matches.find((match) => match?.id === 'root')?.data as
+    | {siteOrigin?: string}
+    | undefined;
+  return root?.siteOrigin ? defaultShareTags(root.siteOrigin) : [];
+}
+
 export function buildOpenGraphTags(
   opts: OpenGraphTagsOptions,
 ): MetaTagEntry[] {

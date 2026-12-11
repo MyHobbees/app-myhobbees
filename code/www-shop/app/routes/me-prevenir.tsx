@@ -194,6 +194,7 @@ export default function MePrevenir() {
             </div>
           ) : (
             <Form
+              key={location.search}
               action={`${location.pathname}${location.search}`}
               className="me-prevenir-form"
               method="post"
@@ -259,7 +260,8 @@ export default function MePrevenir() {
                         <span aria-hidden="true" className="me-prevenir-offer-radio" />
                         <span className="me-prevenir-offer-title">{item.title}</span>
                         <span className="me-prevenir-offer-price">
-                          {item.estimatedPrice.amount}
+                          {item.estimatedPrice.amount}{' '}
+                          {item.estimatedPrice.intervalLabel}
                         </span>
                         <span className="me-prevenir-offer-text">{item.tagline}</span>
                       </label>

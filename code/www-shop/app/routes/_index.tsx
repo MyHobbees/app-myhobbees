@@ -4,8 +4,9 @@ import {MockShopNotice} from '~/components/MockShopNotice';
 import {Reassurance} from '~/components/Reassurance';
 import {FaqSection} from '~/components/FaqSection';
 import {BoxIllustration} from '~/components/BoxIllustration';
+import {GeneratedImageNote} from '~/components/GeneratedImageNote';
 import {HowItWorks} from '~/components/HowItWorks';
-import {BOXES} from '~/lib/boxes';
+import {BOX_LIST} from '~/lib/boxes';
 import {NOTIFY_CTA_LABEL} from '~/lib/ctaLabel';
 import {capture} from '~/lib/posthog';
 import {isMockShop} from '~/lib/storefront';
@@ -92,6 +93,7 @@ function Hero() {
             src={boxSurprise}
             width="1000"
           />
+          <GeneratedImageNote />
         </div>
       </div>
     </section>
@@ -128,12 +130,6 @@ function MissionSection() {
   );
 }
 
-const ACTIVITIES = [
-  {box: BOXES.crochet, activity: 'Crochet'},
-  {box: BOXES.couture, activity: 'Couture'},
-  {box: BOXES.peinture, activity: 'Peinture'},
-] as const;
-
 function ActivitiesSection() {
   return (
     <section className="home-activities" aria-labelledby="activities-title">
@@ -142,7 +138,7 @@ function ActivitiesSection() {
           <h2 id="activities-title">Choisis ton activité</h2>
         </div>
         <ul className="home-activities-grid">
-          {ACTIVITIES.map(({box, activity}) => (
+          {BOX_LIST.map(({slug, activity}) => (
             <li key={activity}>
               <Link
                 className="home-activity-card"
@@ -152,7 +148,7 @@ function ActivitiesSection() {
                 }
               >
                 <span className="home-activity-media">
-                  <BoxIllustration craft={box.slug} />
+                  <BoxIllustration craft={slug} />
                 </span>
                 <span className="home-activity-title">{activity}</span>
               </Link>
