@@ -13,7 +13,7 @@ import {
   useRouteLoaderData,
 } from 'react-router';
 import type {Route} from './+types/root';
-import favicon from '~/assets/favicon.svg';
+import favicon from '~/assets/app-logo-noel.webp';
 import {attributionCookie, captureAttribution, readAttribution} from '~/lib/attribution';
 import {FOOTER_QUERY, HEADER_QUERY} from '~/lib/fragments';
 import {initPostHog} from '~/lib/posthog';
@@ -89,7 +89,7 @@ export function links() {
       rel: 'stylesheet',
       href: 'https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Hind:wght@400;500;600;700&display=swap',
     },
-    {rel: 'icon', type: 'image/svg+xml', href: favicon},
+    {rel: 'icon', type: 'image/webp', href: favicon},
   ];
 }
 

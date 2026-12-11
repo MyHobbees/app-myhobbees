@@ -190,6 +190,10 @@ function FooterLink({
   const url = getMenuItemUrl(item.url, primaryDomainUrl, publicStoreDomain);
   const isExternal = !url.startsWith('/');
 
+  if (url.startsWith('/pages/contact')) {
+    return <span aria-disabled="true">{getFooterItemTitle(item.title)}</span>;
+  }
+
   return isExternal ? (
     <a href={url} rel="noopener noreferrer" target="_blank">
       {getFooterItemTitle(item.title)}

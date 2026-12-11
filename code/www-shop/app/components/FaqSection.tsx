@@ -1,4 +1,3 @@
-import {Link} from 'react-router';
 import {Mail} from 'lucide-react';
 import {AccordionList} from '~/components/AccordionList';
 import {FAQ_TEASER_ITEMS} from '~/lib/faq';
@@ -26,10 +25,14 @@ export function FaqSection() {
             Envoie-nous un mail pour que nous puissions t’éclairer dans les
             plus brefs délais !
           </p>
-          <Link className="button button-primary" to="/pages/contact">
+          <button
+            aria-disabled="true"
+            className="button button-primary"
+            type="button"
+          >
             <Mail aria-hidden="true" />
             Contacte-nous !
-          </Link>
+          </button>
         </div>
       </div>
     </section>
