@@ -1,84 +1,31 @@
-import {Suspense} from 'react';
-import {Await, NavLink} from 'react-router';
+import {NavLink} from 'react-router';
 import {Mail} from 'lucide-react';
-import type {FooterQuery, HeaderQuery} from 'storefrontapi.generated';
-import {getMenuItemUrl} from '~/lib/menu';
-import {capture} from '~/lib/posthog';
-import {shouldUseFallbackMenu} from '~/lib/storefront';
+import {FORMULES_CTA_LABEL, useCheckoutEnabled} from '~/lib/checkout';
 
-interface FooterProps {
-  footer: Promise<FooterQuery | null>;
-  header: HeaderQuery;
-  publicStoreDomain: string;
-}
+const SITE_MENU = [
+  {title: 'Accueil', to: '/'},
+  {title: 'Nos abonnements', to: '/abonnements'},
+  {title: 'Nos box', to: '/collections/all'},
+  {title: 'Qui sommes-nous', to: '/qui-sommes-nous'},
+] as const;
 
-type FooterMenuProps = {
-  menu: FooterQuery['menu'] | null | undefined;
-  primaryDomainUrl: FooterProps['header']['shop']['primaryDomain']['url'];
-  publicStoreDomain: string;
-};
+const LEGAL_MENU = [
+  {title: 'CGU', to: '/policies/terms-of-service'},
+  {title: 'Politique de remboursement', to: '/policies/refund-policy'},
+  {title: 'Politique de livraison', to: '/policies/shipping-policy'},
+  {title: 'Mentions légales', to: '/policies'},
+] as const;
 
-export function Footer({
-  footer: footerPromise,
-  header,
-  publicStoreDomain,
-}: FooterProps) {
+export function Footer() {
+  const checkoutEnabled = useCheckoutEnabled();
+  const siteMenu = checkoutEnabled
+    ? [{title: FORMULES_CTA_LABEL, to: '/formules'}, ...SITE_MENU]
+    : SITE_MENU;
+
   return (
     <footer className="footer">
-      <div className="footer-newsletter-band">
-        <div className="footer-newsletter-inner">
-          <div className="footer-band-columns">
-            <section
-              className="footer-app-download"
-              aria-labelledby="footer-app-title"
-            >
-              <h2 id="footer-app-title">Télécharge l’application</h2>
-              <p>
-                Profite de tous les tutoriels associés à nos boxes en
-                téléchargeant l’application !
-              </p>
-              <a
-                className="button button-primary"
-                href="#telecharger-app"
-                onClick={() => capture('app_click', {placement: 'footer'})}
-              >
-                Télécharger l’app
-              </a>
-            </section>
-
-            <section
-              className="footer-newsletter"
-              aria-labelledby="newsletter-title"
-            >
-              <h2 id="newsletter-title">Rejoins la ruche !</h2>
-              <p>
-                Inscris toi à notre newsletter pour ne rater aucune nouveauté,
-                promos, etc.
-              </p>
-              <form
-                className="newsletter-form"
-                aria-describedby="newsletter-note"
-              >
-                <label className="sr-only" htmlFor="newsletter-email">
-                  Adresse e-mail
-                </label>
-                <input
-                  autoComplete="email"
-                  id="newsletter-email"
-                  name="email"
-                  placeholder="email@exemple.fr"
-                  type="email"
-                  disabled
-                />
-                <button type="submit" disabled>
-                  Je m’inscris
-                </button>
-              </form>
-              <p className="sr-only" id="newsletter-note">
-                L’inscription sera bientôt disponible.
-              </p>
-            </section>
-          </div>
+      <div className="footer-socials-band">
+        <div className="footer-socials-inner">
           <ul className="footer-socials" aria-label="Réseaux sociaux">
             <li>
               <button
@@ -91,24 +38,15 @@ export function Footer({
               </button>
             </li>
             <li>
-              <button
-                type="button"
+              <a
+                aria-label="TikTok"
                 className="footer-social-link"
-                disabled
-                aria-label="Pinterest (bientôt disponible)"
+                href="https://www.tiktok.com/@myhobbees"
+                rel="noopener noreferrer"
+                target="_blank"
               >
-                <PinterestIcon />
-              </button>
-            </li>
-            <li>
-              <button
-                type="button"
-                className="footer-social-link"
-                disabled
-                aria-label="Facebook (bientôt disponible)"
-              >
-                <FacebookIcon />
-              </button>
+                <TikTokIcon />
+              </a>
             </li>
           </ul>
         </div>
@@ -121,25 +59,13 @@ export function Footer({
             aria-labelledby="footer-sitemap-title"
           >
             <h2 id="footer-sitemap-title">Plan du site</h2>
-            <Suspense
-              fallback={
-                <FooterSiteMenu
-                  menu={null}
-                  primaryDomainUrl={header.shop.primaryDomain.url}
-                  publicStoreDomain={publicStoreDomain}
-                />
-              }
-            >
-              <Await resolve={footerPromise}>
-                {(footer) => (
-                  <FooterSiteMenu
-                    menu={footer?.menu}
-                    primaryDomainUrl={header.shop.primaryDomain.url}
-                    publicStoreDomain={publicStoreDomain}
-                  />
-                )}
-              </Await>
-            </Suspense>
+            <nav className="footer-menu" aria-label="Plan du site">
+              {siteMenu.map((item) => (
+                <NavLink end key={item.to} prefetch="intent" to={item.to}>
+                  {item.title}
+                </NavLink>
+              ))}
+            </nav>
           </section>
 
           <section
@@ -162,25 +88,13 @@ export function Footer({
           </section>
         </div>
 
-        <Suspense
-          fallback={
-            <FooterLegalMenu
-              menu={null}
-              primaryDomainUrl={header.shop.primaryDomain.url}
-              publicStoreDomain={publicStoreDomain}
-            />
-          }
-        >
-          <Await resolve={footerPromise}>
-            {(footer) => (
-              <FooterLegalMenu
-                menu={footer?.menu}
-                primaryDomainUrl={header.shop.primaryDomain.url}
-                publicStoreDomain={publicStoreDomain}
-              />
-            )}
-          </Await>
-        </Suspense>
+        <nav className="footer-legal" aria-label="Informations légales">
+          {LEGAL_MENU.map((item) => (
+            <NavLink end key={item.to} prefetch="intent" to={item.to}>
+              {item.title}
+            </NavLink>
+          ))}
+        </nav>
 
         <p className="footer-copyright">
           © {new Date().getFullYear()} My Hobbees. Tous droits réservés
@@ -190,167 +104,16 @@ export function Footer({
   );
 }
 
-function FooterSiteMenu({primaryDomainUrl, publicStoreDomain}: FooterMenuProps) {
-  // The sitemap mirrors the site-owned navigation (see SITE_MENU_ITEMS in
-  // Header.tsx), not the Shopify admin menu.
-  return (
-    <nav className="footer-menu" aria-label="Plan du site">
-      {FALLBACK_SITE_MENU.items.map((item) => (
-        <FooterLink
-          key={item.id}
-          item={item}
-          primaryDomainUrl={primaryDomainUrl}
-          publicStoreDomain={publicStoreDomain}
-        />
-      ))}
-    </nav>
-  );
-}
-
-function FooterLegalMenu({menu, primaryDomainUrl, publicStoreDomain}: FooterMenuProps) {
-  const useFallbackMenu = shouldUseFallbackMenu(
-    publicStoreDomain,
-    menu?.items.length ?? 0,
-  );
-  // Privacy Policy is excluded here: it's a distinct document from the
-  // French "mentions légales" notice, which isn't a Shopify policy type and
-  // is instead a static page at /policies (see policies._index.tsx).
-  const items = useFallbackMenu
-    ? FALLBACK_LEGAL_MENU.items
-    : (menu?.items.filter(
-        (item) => item.type === 'SHOP_POLICY' && item.title !== 'Privacy Policy',
-      ) ?? FALLBACK_LEGAL_MENU.items);
-
-  return (
-    <nav className="footer-legal" aria-label="Informations légales">
-      {items.map((item) => (
-        <FooterLink
-          key={item.id}
-          item={item}
-          primaryDomainUrl={primaryDomainUrl}
-          publicStoreDomain={publicStoreDomain}
-        />
-      ))}
-      <NavLink end prefetch="intent" to="/policies">
-        Mentions légales
-      </NavLink>
-    </nav>
-  );
-}
-
-function FooterLink({
-  item,
-  primaryDomainUrl,
-  publicStoreDomain,
-}: {
-  item: {id: string; title: string; url?: string | null};
-  primaryDomainUrl: FooterProps['header']['shop']['primaryDomain']['url'];
-  publicStoreDomain: string;
-}) {
-  if (!item.url) return null;
-
-  const url = getMenuItemUrl(item.url, primaryDomainUrl, publicStoreDomain);
-  const isExternal = !url.startsWith('/');
-
-  return isExternal ? (
-    <a href={url} rel="noopener noreferrer" target="_blank">
-      {getFooterItemTitle(item.title)}
-    </a>
-  ) : (
-    <NavLink end prefetch="intent" to={url}>
-      {getFooterItemTitle(item.title)}
-    </NavLink>
-  );
-}
-
-const FOOTER_TITLE_TRANSLATIONS: Record<string, string> = {
-  'Privacy Policy': 'Politique de confidentialité',
-  'Refund Policy': 'Politique de remboursement',
-  'Shipping Policy': 'Politique de livraison',
-  'Terms of Service': 'CGU',
-};
-
-function getFooterItemTitle(title: string) {
-  return FOOTER_TITLE_TRANSLATIONS[title] ?? title;
-}
-
-const FALLBACK_SITE_MENU = {
-  id: 'my-hobbees-fallback-footer-site',
-  items: [
-    {
-      id: 'fallback-home',
-      resourceId: null,
-      tags: [],
-      title: 'Accueil',
-      type: 'HTTP',
-      url: '/',
-      items: [],
-    },
-    {
-      id: 'fallback-subscriptions',
-      resourceId: null,
-      tags: [],
-      title: 'Nos abonnements',
-      type: 'HTTP',
-      url: '/abonnements',
-      items: [],
-    },
-    {
-      id: 'fallback-boxes',
-      resourceId: null,
-      tags: [],
-      title: 'Nos boxes',
-      type: 'HTTP',
-      url: '/collections/all',
-      items: [],
-    },
-    {
-      id: 'fallback-about',
-      resourceId: null,
-      tags: [],
-      title: 'Qui sommes-nous',
-      type: 'HTTP',
-      url: '/qui-sommes-nous',
-      items: [],
-    },
-  ],
-};
-
-const FALLBACK_LEGAL_MENU = {
-  id: 'my-hobbees-fallback-footer-legal',
-  items: [
-    {
-      id: 'fallback-terms',
-      resourceId: null,
-      tags: [],
-      title: 'CGU',
-      type: 'SHOP_POLICY',
-      url: '/policies/terms-of-service',
-      items: [],
-    },
-    {
-      id: 'fallback-refund',
-      resourceId: null,
-      tags: [],
-      title: 'Politique de remboursement',
-      type: 'SHOP_POLICY',
-      url: '/policies/refund-policy',
-      items: [],
-    },
-    {
-      id: 'fallback-shipping',
-      resourceId: null,
-      tags: [],
-      title: 'Politique de livraison',
-      type: 'SHOP_POLICY',
-      url: '/policies/shipping-policy',
-      items: [],
-    },
-  ],
-};
-
-/* Lucide doesn't ship brand marks, so these three social glyphs are
+/* Lucide doesn't ship brand marks, so this social glyph is
    hand-drawn to match the app's lucide stroke style (24px, round caps). */
+function TikTokIcon() {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor">
+      <path d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z" />
+    </svg>
+  );
+}
+
 function InstagramIcon() {
   return (
     <svg
@@ -365,40 +128,6 @@ function InstagramIcon() {
       <rect x="3" y="3" width="18" height="18" rx="5" />
       <circle cx="12" cy="12" r="4.2" />
       <circle cx="17.2" cy="6.8" r="0.6" fill="currentColor" stroke="none" />
-    </svg>
-  );
-}
-
-function PinterestIcon() {
-  return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <circle cx="12" cy="12" r="9" />
-      <path d="M9.6 20c.6-2.3 1.7-6.7 1.7-6.7" />
-      <path d="M11.2 13.3a2.5 2.5 0 0 0 2.6 1.5c2 0 3.4-1.9 3.4-4.5a4.4 4.4 0 0 0-4.6-4.4A4.7 4.7 0 0 0 7.9 10.4c0 1.4.6 2.6 1.7 3.1" />
-    </svg>
-  );
-}
-
-function FacebookIcon() {
-  return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M15.5 21v-8h2.4l.4-3h-2.8V8.1c0-.87.24-1.46 1.5-1.46h1.4V4.14A19 19 0 0 0 16.3 4c-2.1 0-3.6 1.28-3.6 3.64V10H10v3h2.7v8Z" />
     </svg>
   );
 }

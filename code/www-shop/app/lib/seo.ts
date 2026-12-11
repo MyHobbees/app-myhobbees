@@ -27,36 +27,53 @@ export type MetaTagEntry =
   | {property: string; content: string}
   | {name: string; content: string};
 
+export const BRAND_NAME = 'My Hobbees';
+const DEFAULT_SHARE_IMAGE_PATH = '/partage-myhobbees.jpg';
+
+export function defaultShareTags(origin: string): MetaTagEntry[] {
+  const image = `${origin}${DEFAULT_SHARE_IMAGE_PATH}`;
+  return [
+    {property: 'og:site_name', content: BRAND_NAME},
+    {property: 'og:image', content: image},
+    {name: 'twitter:image', content: image},
+  ];
+}
+
+export function rootShareTags(
+  matches: readonly ({id: string; data?: unknown} | undefined)[],
+): MetaTagEntry[] {
+  const root = matches.find((match) => match?.id === 'root')?.data as
+    | {siteOrigin?: string}
+    | undefined;
+  return root?.siteOrigin ? defaultShareTags(root.siteOrigin) : [];
+}
+
 export function buildOpenGraphTags(
   opts: OpenGraphTagsOptions,
 ): MetaTagEntry[] {
+  const image =
+    opts.image ?? `${new URL(opts.url).origin}${DEFAULT_SHARE_IMAGE_PATH}`;
   const tags: MetaTagEntry[] = [
+    {property: 'og:site_name', content: BRAND_NAME},
     {property: 'og:title', content: opts.title},
     ...(opts.description
       ? [{property: 'og:description', content: opts.description}]
       : []),
     {property: 'og:url', content: opts.url},
     {property: 'og:type', content: opts.type ?? 'website'},
-    {
-      name: 'twitter:card',
-      content: opts.image ? 'summary_large_image' : 'summary',
-    },
+    {name: 'twitter:card', content: 'summary_large_image'},
     {name: 'twitter:title', content: opts.title},
     ...(opts.description
       ? [{name: 'twitter:description', content: opts.description}]
       : []),
+    {property: 'og:image', content: image},
+    {name: 'twitter:image', content: image},
   ];
-
-  if (opts.image) {
-    tags.push({property: 'og:image', content: opts.image});
-    tags.push({name: 'twitter:image', content: opts.image});
-  }
 
   return tags;
 }
 
 export interface OrganizationJsonLdShop {
-  name: string;
   description?: string | null;
   url: string;
   logo?: string | null;
@@ -65,7 +82,7 @@ export interface OrganizationJsonLdShop {
 export function organizationJsonLd(shop: OrganizationJsonLdShop): string {
   const organization: Record<string, unknown> = {
     '@type': 'Organization',
-    name: shop.name,
+    name: BRAND_NAME,
     url: shop.url,
   };
   if (shop.description) organization.description = shop.description;
@@ -73,7 +90,7 @@ export function organizationJsonLd(shop: OrganizationJsonLdShop): string {
 
   const website: Record<string, unknown> = {
     '@type': 'WebSite',
-    name: shop.name,
+    name: BRAND_NAME,
     url: shop.url,
   };
 

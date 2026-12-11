@@ -32,3 +32,14 @@ export function formatDate(iso: string) {
 export function formatDateTime(iso: string) {
   return dateTimeFormatter.format(new Date(iso))
 }
+
+export function formatCents(cents: number) {
+  return formatMoney(cents / 100, 'EUR')
+}
+
+export function parsePriceCents(value: string) {
+  const normalized = value.trim().replace(',', '.')
+  if (!/^\d+(\.\d{1,2})?$/.test(normalized)) return null
+  const cents = Math.round(Number(normalized) * 100)
+  return cents > 100000000 ? null : cents
+}

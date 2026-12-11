@@ -1,4 +1,3 @@
-import {Analytics, getShopAnalytics, useNonce} from '@shopify/hydrogen';
 import {useEffect} from 'react';
 import {
   data,
@@ -13,24 +12,29 @@ import {
   useRouteLoaderData,
 } from 'react-router';
 import type {Route} from './+types/root';
-import favicon from '~/assets/favicon.svg';
+import favicon from '~/assets/app-logo-noel.webp';
 import {attributionCookie, captureAttribution, readAttribution} from '~/lib/attribution';
-import {FOOTER_QUERY, HEADER_QUERY} from '~/lib/fragments';
+import {fetchCheckoutEnabled} from '~/lib/checkout';
+import {apiBaseUrl, posthogConfig} from '~/lib/env';
+import {useNonce} from '~/lib/nonce';
 import {initPostHog} from '~/lib/posthog';
-import {canonicalUrl, organizationJsonLd} from '~/lib/seo';
+import {canonicalUrl, defaultShareTags, organizationJsonLd} from '~/lib/seo';
 import resetStyles from '~/styles/reset.css?url';
 import appStyles from '~/styles/app.css?url';
 import {PageLayout} from './components/PageLayout';
 
+const SITE_DESCRIPTION =
+  'My Hobbees propose des box créatives surprise pour découvrir de nouvelles activités, apprendre à ton rythme et prendre du temps pour toi.';
+
 export type RootLoader = typeof loader;
 
-export const meta: Route.MetaFunction = () => [
+export const meta: Route.MetaFunction = ({data}) => [
   {title: 'My Hobbees - Découvre un nouveau hobby à ton rythme'},
   {
     name: 'description',
-    content:
-      'My Hobbees propose des box créatives surprise pour découvrir de nouvelles activités, apprendre à ton rythme et prendre du temps pour toi.',
+    content: SITE_DESCRIPTION,
   },
+  ...(data?.siteOrigin ? defaultShareTags(data.siteOrigin) : []),
 ];
 
 /**
@@ -41,7 +45,7 @@ export const shouldRevalidate: ShouldRevalidateFunction = ({
   currentUrl,
   nextUrl,
 }) => {
-  // revalidate when a mutation is performed e.g add to cart, login...
+  // revalidate when a mutation is performed
   if (formMethod && formMethod !== 'GET') return true;
 
   // revalidate when manually revalidating via useRevalidator
@@ -69,14 +73,6 @@ export function links() {
   return [
     {
       rel: 'preconnect',
-      href: 'https://cdn.shopify.com',
-    },
-    {
-      rel: 'preconnect',
-      href: 'https://shop.app',
-    },
-    {
-      rel: 'preconnect',
       href: 'https://fonts.googleapis.com',
     },
     {
@@ -88,56 +84,26 @@ export function links() {
       rel: 'stylesheet',
       href: 'https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Hind:wght@400;500;600;700&display=swap',
     },
-    {rel: 'icon', type: 'image/svg+xml', href: favicon},
+    {rel: 'icon', type: 'image/webp', href: favicon},
   ];
 }
 
-export async function loader(args: Route.LoaderArgs) {
-  // Start fetching non-critical data without blocking time to first byte
-  const deferredData = loadDeferredData(args);
-
-  // Await the critical data required to render initial state of the page
-  const criticalData = await loadCriticalData(args);
-
-  const {request} = args;
-  const {storefront, env} = args.context;
-
-  // First-touch attribution: capture utm_* and the external referrer once,
-  // before an in-site navigation (or a same-origin form POST) loses them —
-  // see app/lib/attribution.ts.
+export async function loader({request}: Route.LoaderArgs) {
   const existingAttribution = await readAttribution(request);
   const captured = existingAttribution
     ? null
     : captureAttribution(new URL(request.url), request.headers.get('Referer') ?? '');
 
   const organizationSchema = organizationJsonLd({
-    name: criticalData.header.shop.name,
-    description: criticalData.header.shop.description,
+    description: SITE_DESCRIPTION,
     url: canonicalUrl(request, '/'),
-    logo: criticalData.header.shop.brand?.logo?.image?.url,
   });
 
   const payload = {
-    ...deferredData,
-    ...criticalData,
     organizationSchema,
-    publicStoreDomain: env.PUBLIC_STORE_DOMAIN,
-    posthog: {
-      key: env.PUBLIC_POSTHOG_KEY,
-      host: env.PUBLIC_POSTHOG_HOST,
-    },
-    shop: getShopAnalytics({
-      storefront,
-      publicStorefrontId: env.PUBLIC_STOREFRONT_ID,
-    }),
-    consent: {
-      checkoutDomain: env.PUBLIC_CHECKOUT_DOMAIN,
-      storefrontAccessToken: env.PUBLIC_STOREFRONT_API_TOKEN,
-      withPrivacyBanner: false,
-      // localize the privacy banner
-      country: args.context.storefront.i18n.country,
-      language: args.context.storefront.i18n.language,
-    },
+    siteOrigin: new URL(canonicalUrl(request, '/')).origin,
+    posthog: posthogConfig(),
+    checkoutEnabled: await fetchCheckoutEnabled(apiBaseUrl()),
   };
 
   if (!captured) return payload;
@@ -145,53 +111,6 @@ export async function loader(args: Route.LoaderArgs) {
   return data(payload, {
     headers: {'Set-Cookie': await attributionCookie.serialize(captured)},
   });
-}
-
-/**
- * Load data necessary for rendering content above the fold. This is the critical data
- * needed to render the page. If it's unavailable, the whole page should 400 or 500 error.
- */
-async function loadCriticalData({context}: Route.LoaderArgs) {
-  const {storefront} = context;
-
-  const [header] = await Promise.all([
-    storefront.query(HEADER_QUERY, {
-      cache: storefront.CacheLong(),
-      variables: {
-        headerMenuHandle: 'main-menu', // Adjust to your header menu handle
-      },
-    }),
-    // Add other queries here, so that they are loaded in parallel
-  ]);
-
-  return {header};
-}
-
-/**
- * Load data for rendering content below the fold. This data is deferred and will be
- * fetched after the initial page load. If it's unavailable, the page should still 200.
- * Make sure to not throw any errors here, as it will cause the page to 500.
- */
-function loadDeferredData({context}: Route.LoaderArgs) {
-  const {storefront, cart} = context;
-
-  // defer the footer query (below the fold)
-  const footer = storefront
-    .query(FOOTER_QUERY, {
-      cache: storefront.CacheLong(),
-      variables: {
-        footerMenuHandle: 'footer', // Adjust to your footer menu handle
-      },
-    })
-    .catch((error: Error) => {
-      // Log query errors, but don't throw them so the page can still render
-      console.error(error);
-      return null;
-    });
-  return {
-    cart: cart.get(),
-    footer,
-  };
 }
 
 export function Layout({children}: {children?: React.ReactNode}) {
@@ -237,15 +156,9 @@ export default function App() {
   }
 
   return (
-    <Analytics.Provider
-      cart={data.cart}
-      shop={data.shop}
-      consent={data.consent}
-    >
-      <PageLayout {...data}>
-        <Outlet />
-      </PageLayout>
-    </Analytics.Provider>
+    <PageLayout>
+      <Outlet />
+    </PageLayout>
   );
 }
 

@@ -1,47 +1,27 @@
-# Hydrogen template: Skeleton
+# My Hobbees shop
 
-Hydrogen is Shopify’s stack for headless commerce. Hydrogen is designed to dovetail with [Remix](https://remix.run/), Shopify’s full stack web framework. This template contains a **minimal setup** of components, queries and tooling to get started with Hydrogen.
+Public website of My Hobbees: React Router 7 (SSR) deployed on Vercel with `@vercel/react-router`.
 
-[Check out Hydrogen docs](https://shopify.dev/custom-storefronts/hydrogen)
-[Get familiar with Remix](https://remix.run/docs/en/v1)
-
-## What's included
-
-- React Router 7
-- Hydrogen (as a library, not deployed to Oxygen — this app targets Vercel)
-- Vite
-- ESLint
-- Prettier
-- GraphQL generator
-- TypeScript and JavaScript flavors
-- Minimal setup of components and routes
-
-## Deployment
-
-This app deploys to Vercel, not Shopify Oxygen. `react-router.config.ts` uses `@vercel/react-router`'s `vercelPreset()`, and `server.ts` wires the Hydrogen context into a plain `(request) => Response` handler (the custom server entry Vercel's React Router integration expects — see its Vite `rollupOptions.input` in `vite.config.ts`). There is no sub-request cache (`caches.open('hydrogen')` requires the Workers Cache API, unavailable on Node) — acceptable since it's optional in `createHydrogenContext`.
-
-## Getting started
-
-**Requirements:**
-
-- Node.js version 18.0.0 or higher
+## Commands
 
 ```bash
-npm create @shopify/hydrogen@latest
-```
-
-## Building for production
-
-```bash
+npm install
+npm run dev        # local dev server
+npm run typecheck
+npm run lint
 npm run build
 ```
 
-## Local development
+## Environment
 
-```bash
-npm run dev
-```
+Copy `.env.example` to `.env`.
 
-## Setup for using Customer Account API (`/account` section)
+| Variable | Purpose |
+| --- | --- |
+| `API_BASE_URL` | Base URL of the Go API (plans, leads, Stripe Checkout sessions). Server-only. |
+| `PUBLIC_SITE_URL` | Canonical production host for SEO URLs. |
+| `PUBLIC_POSTHOG_KEY`, `PUBLIC_POSTHOG_HOST` | PostHog analytics. |
 
-Follow step 1 and 2 of <https://shopify.dev/docs/custom-storefronts/building-with-the-customer-account-api/hydrogen#step-1-set-up-a-public-domain-for-local-development>
+## Checkout
+
+Purchasable plans come from `GET /v1/box-plans/public` and `GET /v1/subscription-plans/public`. The CTA posts to `/checkout`, which calls `POST /v1/checkout/session` and redirects the visitor to Stripe Checkout. Without a purchasable plan, pages show the notify form (`/me-prevenir`).

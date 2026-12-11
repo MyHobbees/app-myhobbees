@@ -39,7 +39,7 @@ func mediaTestServer(t *testing.T) (*httptest.Server, string) {
 	secret := "test-secret-at-least-32-characters-long"
 	t.Setenv("JWT_SECRET", secret)
 
-	token, err := jwt.Sign(secret, "admin", "admin@myhobbees.fr", false, time.Hour)
+	token, err := jwt.Sign(secret, "admin", "admin@myhobbees.fr", false, jwt.AudienceBackoffice, time.Hour)
 	if err != nil {
 		t.Fatalf("sign: %v", err)
 	}

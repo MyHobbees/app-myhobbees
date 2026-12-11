@@ -106,22 +106,6 @@ variable "jwt_secret" {
   default   = ""
 }
 
-variable "shopify_store_domain" {
-  type    = string
-  default = ""
-}
-
-variable "shopify_client_id" {
-  type    = string
-  default = ""
-}
-
-variable "shopify_client_secret" {
-  type      = string
-  sensitive = true
-  default   = ""
-}
-
 variable "admin_email" {
   type    = string
   default = ""
@@ -131,6 +115,39 @@ variable "admin_password_hash" {
   type      = string
   sensitive = true
   default   = ""
+}
+
+variable "stripe_secret_key" {
+  type      = string
+  sensitive = true
+  default   = ""
+}
+
+variable "stripe_webhook_secret" {
+  type      = string
+  sensitive = true
+  default   = ""
+}
+
+variable "stripe_publishable_key" {
+  type    = string
+  default = ""
+}
+
+variable "easypost_api_key" {
+  type      = string
+  sensitive = true
+  default   = ""
+}
+
+variable "easypost_from_address" {
+  type    = string
+  default = ""
+}
+
+variable "easypost_parcel" {
+  type    = string
+  default = ""
 }
 
 variable "credential_share_secret" {
@@ -154,8 +171,12 @@ variable "posthog_host" {
   default = "https://eu.posthog.com"
 }
 
+variable "www_shop_base_url" {
+  default = "https://www.myhobbees.fr"
+}
+
 variable "api_url" {
-  default = "https://u9xmeddydf.execute-api.eu-west-3.amazonaws.com"
+  default = "https://vf2adqr38k.execute-api.eu-west-3.amazonaws.com"
 }
 
 variable "github_actions_token" {

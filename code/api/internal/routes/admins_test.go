@@ -27,7 +27,7 @@ func testAdminsPool(t *testing.T) *pgxpool.Pool {
 	t.Helper()
 
 	t.Setenv("DB_HOST", "localhost")
-	t.Setenv("DB_PORT", "5433")
+	t.Setenv("DB_PORT", testDBPort())
 	t.Setenv("DB_NAME", "myhobbees_loc")
 	t.Setenv("DB_USERNAME", "myhobbees")
 	t.Setenv("DB_PASSWORD", "myhobbees")
@@ -159,7 +159,7 @@ func adminsServer(t *testing.T) *httptest.Server {
 
 func tokenFor(t *testing.T, id int64, email string, isSuperAdmin bool) string {
 	t.Helper()
-	token, err := jwt.Sign(adminsTestJWTSecret, strconv.FormatInt(id, 10), email, isSuperAdmin, time.Hour)
+	token, err := jwt.Sign(adminsTestJWTSecret, strconv.FormatInt(id, 10), email, isSuperAdmin, jwt.AudienceBackoffice, time.Hour)
 	if err != nil {
 		t.Fatalf("sign token: %v", err)
 	}

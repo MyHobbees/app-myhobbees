@@ -34,44 +34,7 @@ export function login(email: string, password: string) {
   })
 }
 
-export type ShopifyStatus = {
-  connected: boolean
-  apiVersion?: string
-  error?: string
-  shop?: {
-    name: string
-    domain: string
-    currency: string
-    plan: string
-  }
-}
-
 export type Money = { amount: string; currency: string }
-
-export type ProductSummary = {
-  id: string
-  title: string
-  status: string
-  totalInventory: number
-  imageUrl?: string
-  minPrice: Money
-  variantsCount: number
-  hasSubscription: boolean
-}
-
-export type ProductDetail = ProductSummary & {
-  description?: string
-  createdAt: string
-  options: { name: string; values: string[] }[]
-  variants: {
-    id: string
-    title: string
-    sku?: string
-    price: string
-    inventoryQuantity: number | null
-  }[]
-  sellingPlans: string[]
-}
 
 export type CustomerSummary = {
   id: string
@@ -101,19 +64,92 @@ export type CustomerDetail = CustomerSummary & {
   }[]
 }
 
-export function getProducts() {
-  return apiFetch<ProductSummary[]>('/v1/shopify/products')
+export const boxThemes = ['crochet', 'tricot', 'broderie', 'macrame'] as const
+export type BoxTheme = (typeof boxThemes)[number]
+
+export type BoxPlan = {
+  id: number
+  theme: BoxTheme
+  level: number
+  name: string
+  slug: string
+  description: string | null
+  price_cents: number
+  active: boolean
+  created_at: string
+  updated_at: string
 }
 
-export function getProduct(id: string) {
-  return apiFetch<ProductDetail>(`/v1/shopify/products/${id}`)
+export type BoxPlanInput = {
+  theme: BoxTheme
+  level: number
+  name: string
+  description: string | null
+  price_cents: number
+  active: boolean
+}
+
+export function getBoxPlans() {
+  return apiFetch<BoxPlan[]>('/v1/box-plans')
+}
+
+export function createBoxPlan(input: BoxPlanInput) {
+  return apiFetch<BoxPlan>('/v1/box-plans', {
+    method: 'POST',
+    body: JSON.stringify(input),
+  })
+}
+
+export function updateBoxPlan(id: number, input: BoxPlanInput) {
+  return apiFetch<BoxPlan>(`/v1/box-plans/${id}`, {
+    method: 'PUT',
+    body: JSON.stringify(input),
+  })
+}
+
+export type SubscriptionKind = 'box' | 'box_app' | 'app_only'
+
+export type SubscriptionPlan = {
+  id: number
+  name: string
+  kind: SubscriptionKind
+  frequency: 'monthly'
+  price_cents: number
+  active: boolean
+  created_at: string
+  updated_at: string
+}
+
+export type SubscriptionPlanInput = {
+  name: string
+  kind: SubscriptionKind
+  frequency: 'monthly'
+  price_cents: number
+  active: boolean
+}
+
+export function getSubscriptionPlans() {
+  return apiFetch<SubscriptionPlan[]>('/v1/subscription-plans')
+}
+
+export function createSubscriptionPlan(input: SubscriptionPlanInput) {
+  return apiFetch<SubscriptionPlan>('/v1/subscription-plans', {
+    method: 'POST',
+    body: JSON.stringify(input),
+  })
+}
+
+export function updateSubscriptionPlan(id: number, input: SubscriptionPlanInput) {
+  return apiFetch<SubscriptionPlan>(`/v1/subscription-plans/${id}`, {
+    method: 'PUT',
+    body: JSON.stringify(input),
+  })
 }
 
 export type OrderSummary = {
   id: string
   name: string
   processedAt: string
-  cancelledAt?: string
   tags: string[]
   financialStatus?: string
   fulfillmentStatus: string
@@ -123,7 +159,6 @@ export type OrderSummary = {
 }
 
 export type OrderDetail = OrderSummary & {
-  note?: string
   contractId?: string
   paymentGateways: string[]
   customerId?: string
@@ -139,7 +174,6 @@ export type OrderDetail = OrderSummary & {
   shippingTotal: Money
   lineItems: {
     title: string
-    variantTitle?: string
     quantity: number
     unitPrice: Money
   }[]
@@ -148,6 +182,9 @@ export type OrderDetail = OrderSummary & {
     trackingNumber?: string
     trackingCompany?: string
   }[]
+  orderType: string
+  labelUrl?: string
+  trackingUrl?: string
 }
 
 export type DayPoint = {
@@ -175,35 +212,42 @@ export type Analytics = {
 }
 
 export function getAnalytics(days: number) {
-  return apiFetch<Analytics>(`/v1/shopify/analytics?days=${days}`)
+  return apiFetch<Analytics>(`/v1/analytics/sales?days=${days}`)
 }
 
 export function getOrders() {
-  return apiFetch<OrderSummary[]>('/v1/shopify/orders')
+  return apiFetch<OrderSummary[]>('/v1/orders')
 }
 
 export function getOrder(id: string) {
-  return apiFetch<OrderDetail>(`/v1/shopify/orders/${id}`)
+  return apiFetch<OrderDetail>(`/v1/orders/${id}`)
 }
 
-export function prepareOrder(id: string) {
-  return apiFetch<{ ok: boolean }>(`/v1/shopify/orders/${id}/prepare`, {
+export type OrderLabel = {
+  ok: boolean
+  labelUrl: string
+  trackingCode: string
+  trackingUrl: string
+}
+
+export function createOrderLabel(id: string) {
+  return apiFetch<OrderLabel>(`/v1/orders/${id}/label`, {
     method: 'POST',
   })
 }
 
-export function fulfillOrder(id: string) {
-  return apiFetch<{ ok: boolean }>(`/v1/shopify/orders/${id}/fulfill`, {
+export function markOrderShipped(id: string) {
+  return apiFetch<{ ok: boolean }>(`/v1/orders/${id}/shipped`, {
     method: 'POST',
   })
 }
 
 export function getCustomers() {
-  return apiFetch<CustomerSummary[]>('/v1/shopify/customers')
+  return apiFetch<CustomerSummary[]>('/v1/customers')
 }
 
 export function getCustomer(id: string) {
-  return apiFetch<CustomerDetail>(`/v1/shopify/customers/${id}`)
+  return apiFetch<CustomerDetail>(`/v1/customers/${id}`)
 }
 
 export type Lead = {
@@ -284,6 +328,19 @@ export async function getCredentialShare(token: string): Promise<CredentialShare
   return res.json() as Promise<CredentialShare>
 }
 
+export type CheckoutSetting = { checkout_enabled: boolean }
+
+export function getCheckoutSetting() {
+  return apiFetch<CheckoutSetting>('/v1/settings/public')
+}
+
+export function setCheckoutEnabled(enabled: boolean) {
+  return apiFetch<CheckoutSetting>('/v1/settings/checkout', {
+    method: 'PUT',
+    body: JSON.stringify({ checkout_enabled: enabled }),
+  })
+}
+
 export function deleteAdmin(id: number) {
   return apiFetch<void>(`/v1/admins/${id}`, { method: 'DELETE' })
 }
@@ -315,18 +372,6 @@ export type PostHogOverview = {
 
 export function getPostHogOverview(days: number) {
   return apiFetch<PostHogOverview>(`/v1/analytics/posthog/overview?days=${days}`)
-}
-
-export async function getShopifyStatus(): Promise<ShopifyStatus> {
-  try {
-    return await apiFetch<ShopifyStatus>('/v1/shopify/status')
-  } catch (err) {
-    if (err instanceof UnauthorizedError) throw err
-    return {
-      connected: false,
-      error: err instanceof Error ? err.message : 'Erreur inconnue',
-    }
-  }
 }
 
 export type StagingStatus = {

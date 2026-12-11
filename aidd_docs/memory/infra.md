@@ -18,13 +18,19 @@ flowchart TD
 
 ## Conventions
 
-- `www-shop` has no Terraform of its own; it deploys through Shopify Oxygen instead.
+- `www-shop` has no Terraform of its own; it deploys to Vercel instead.
 
 ## Back-office custom domain
 
 - `back-office.myhobbees.fr` (prd) and `back-office-stg.myhobbees.fr` (stg) are ACM-validated custom domains on `aws_cloudfront_distribution.BackOffice` (`infrastructure/terraform/fronts/s3_back-office.tf`/`acm.tf`), DNS-managed at OVH — not Route53, no OVH Terraform provider involved. The distribution's own `*.cloudfront.net` domain (`back_office_endpoint` output) keeps working unaffected: CloudFront serves the default cert there, the custom cert only via SNI for the configured alias.
 - The certificate is requested in a dedicated `us-east-1`-aliased provider — CloudFront only accepts ACM certs from that region, regardless of `var.aws_app_region` (`eu-west-3`) used everywhere else.
 - Two CNAMEs live at OVH per environment: the DNS *validation* record (keeps the cert renewable — AWS re-validates against it periodically; removing it after the cert first issues will let the certificate silently fail to auto-renew near its ~13-month expiry) and the *alias* record (the actual domain → CloudFront routing). Both must stay.
+
+## Stripe / EasyPost / SES secrets (#22)
+
+- `stripe_secret_key`, `stripe_webhook_secret`, `stripe_publishable_key`, `easypost_api_key` are **required** (not in `OPTIONAL_SECRETS`) for both `stg` and `prd` in `infrastructure/scripts/terraform.py` — unlike admin/PostHog, `terraform.py api <env>` fails fast if any is missing, by design: both environments must have real test-mode (stg) or live-mode (prd) Stripe keys and a real EasyPost key before this ticket is considered done, not placeholders.
+- `infrastructure/terraform/api/ses.tf` verifies `myhobbees.fr` and `myhobbees.pro` as SES sending domains and grants the Lambda role (`aws_iam_role.LambdaApi`) a narrowly-scoped `ses:SendEmail`/`ses:SendRawEmail` policy on exactly those 2 identity ARNs — no separate SES API key, same narrow-IAM convention as the staging-control exception below.
+- What Terraform cannot do: post the DKIM/SPF DNS records at OVH (no OVH provider in this repo, same as the back-office custom domain's ACM validation — see `ses_domain_verification_tokens`/`ses_dkim_tokens` outputs for the values to copy), and move the account out of the SES sandbox for prd (a manual AWS Support request). Both are separate, required manual steps per environment before real emails can send.
 
 ## Staging DB control exception (cross-env IAM)
 
@@ -42,3 +48,4 @@ flowchart TD
 - Three new secrets: `cloudfront_video_public_key` is required on `fronts` (`aws_cloudfront_public_key.MediaVideo.encoded_key`); `cloudfront_video_private_key` is required on `api` (used at request time to sign video URLs); `cloudfront_video_key_id` is optional on `api` for both stg and prd — it's the AWS-assigned id of the `aws_cloudfront_public_key` resource `fronts` creates, so it cannot exist before `fronts`'s first apply. Making it optional is what breaks that circular dependency: the first `terraform.py api <env>` run after this merge can proceed with it empty, and once `fronts` has applied once, an operator pastes the real id into the `TF_{ENV}__CLOUDFRONT_VIDEO_KEY_ID` GitHub secret for it to take effect on the next `api` apply.
 - `media_video_cdn_domain`/`media_image_cdn_domain` are default-empty Terraform variables, not secrets — same bootstrapping as `asset_endpoint`/`back_office_endpoint`: AWS only assigns the CloudFront domain name once the distribution exists, so an operator fills them in by hand in `environments/{env}/variables.{env}.tf` after `fronts`'s first apply, before the next `api` apply picks them up.
 - `cloudfront_video_public_key`/`cloudfront_video_private_key` must be stored as raw multi-line PEM (real newlines, not an escaped `\n`) — they're the first multi-line secret value passed through `infrastructure/scripts/terraform.py`'s `tf_var`/`os.system` shell interpolation, which doesn't re-escape embedded newlines for the shell the way a single-line secret never had to be.
+- `WWW_SHOP_BASE_URL` (Lambda env, from the `www_shop_base_url` Terraform variable in `environments/<env>/variables.<env>.tf`): absolute shop origin used by `POST /v1/checkout/session` to build the Stripe `success_url`/`cancel_url`. Stripe rejects relative URLs, so checkout fails with a 502 when it is empty. stg points at the Vercel `dev` branch alias, prd at `https://www.myhobbees.fr`.

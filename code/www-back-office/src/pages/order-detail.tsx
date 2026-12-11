@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router'
 import {
   ArrowLeft,
   CreditCard,
+  ExternalLink,
   Package as PackageIcon,
   Repeat,
   Truck,
@@ -10,8 +11,8 @@ import {
 
 import {
   OrderStateBadge,
-  ShopifyFinancialBadge,
-} from '@/components/orders/shopify-status'
+  FinancialBadge,
+} from '@/components/orders/order-status'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
@@ -25,9 +26,9 @@ import {
 import { Separator } from '@/components/ui/separator'
 import { Skeleton } from '@/components/ui/skeleton'
 import {
-  fulfillOrder,
+  createOrderLabel,
   getOrder,
-  prepareOrder,
+  markOrderShipped,
   type OrderDetail,
 } from '@/lib/api'
 import { formatDateTime, formatMoney, initials } from '@/lib/format'
@@ -41,9 +42,6 @@ function timelineEvents(order: OrderDetail) {
   for (const fulfillment of order.fulfillments) {
     events.push({ label: 'Colis expédié', date: fulfillment.createdAt })
   }
-  if (order.cancelledAt) {
-    events.push({ label: 'Commande annulée', date: order.cancelledAt })
-  }
   return events
 }
 
@@ -52,6 +50,7 @@ export function OrderDetailPage() {
   const [order, setOrder] = useState<OrderDetail | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [acting, setActing] = useState(false)
+  const [actionError, setActionError] = useState<string | null>(null)
 
   useEffect(() => {
     if (!id) return
@@ -65,11 +64,12 @@ export function OrderDetailPage() {
   async function runAction(action: (id: string) => Promise<unknown>) {
     if (!id) return
     setActing(true)
+    setActionError(null)
     try {
       await action(id)
       setOrder(await getOrder(id))
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Erreur inconnue')
+      setActionError(err instanceof Error ? err.message : 'Erreur inconnue')
     } finally {
       setActing(false)
     }
@@ -106,10 +106,9 @@ export function OrderDetailPage() {
 
   const events = timelineEvents(order)
   const currency = order.total.currency
-  const isSubscription = order.tags.includes('subscription')
+  const isSubscription = order.orderType === 'subscription'
   const isPreparing = order.tags.includes('en-preparation')
   const isFulfilled = order.fulfillmentStatus === 'FULFILLED'
-  const isCancelled = Boolean(order.cancelledAt)
 
   return (
     <div className="flex flex-col gap-6">
@@ -124,11 +123,10 @@ export function OrderDetailPage() {
             <h1 className="text-2xl font-semibold">{order.name}</h1>
             <OrderStateBadge
               fulfillmentStatus={order.fulfillmentStatus}
-              cancelled={isCancelled}
               preparing={isPreparing}
             />
             {order.financialStatus && (
-              <ShopifyFinancialBadge status={order.financialStatus} />
+              <FinancialBadge status={order.financialStatus} />
             )}
             {isSubscription && <Badge variant="outline">Abonnement</Badge>}
           </div>
@@ -137,24 +135,31 @@ export function OrderDetailPage() {
           </span>
         </div>
         <div className="ml-auto flex items-center gap-2">
-          {!isCancelled && !isFulfilled && !isPreparing && (
+          {!isFulfilled && !isPreparing && (
             <Button
               disabled={acting}
-              onClick={() => runAction(prepareOrder)}
+              onClick={() => runAction(createOrderLabel)}
             >
-              Marquer préparée
+              Créer l'étiquette
             </Button>
           )}
-          {!isCancelled && !isFulfilled && isPreparing && (
+          {!isFulfilled && isPreparing && (
             <Button
               disabled={acting}
-              onClick={() => runAction(fulfillOrder)}
+              onClick={() => runAction(markOrderShipped)}
             >
               Marquer expédiée
             </Button>
           )}
         </div>
       </div>
+
+      {actionError && (
+        <Alert variant="destructive">
+          <AlertTitle>Action impossible</AlertTitle>
+          <AlertDescription>{actionError}</AlertDescription>
+        </Alert>
+      )}
 
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="flex flex-col gap-6 lg:col-span-2">
@@ -170,11 +175,6 @@ export function OrderDetailPage() {
                   </div>
                   <div className="flex min-w-0 flex-col">
                     <span className="truncate font-medium">{item.title}</span>
-                    {item.variantTitle && (
-                      <span className="truncate text-sm text-muted-foreground">
-                        {item.variantTitle}
-                      </span>
-                    )}
                   </div>
                   <div className="ml-auto flex items-center gap-6 text-sm">
                     <span className="text-muted-foreground">× {item.quantity}</span>
@@ -304,22 +304,44 @@ export function OrderDetailPage() {
                   Aucune adresse de livraison
                 </span>
               )}
-              {order.fulfillments.length > 0 && (
+              {(order.labelUrl || order.fulfillments.length > 0) && (
                 <>
                   <Separator />
-                  {order.fulfillments[0].trackingCompany && (
+                  {order.fulfillments[0]?.trackingCompany && (
                     <div className="flex items-center gap-2 text-muted-foreground">
                       <Truck className="size-4" />
                       {order.fulfillments[0].trackingCompany}
                     </div>
                   )}
-                  {order.fulfillments[0].trackingNumber && (
+                  {order.fulfillments[0]?.trackingNumber && (
                     <div className="flex justify-between">
                       <span className="text-muted-foreground">N° de suivi</span>
                       <span className="font-medium">
                         {order.fulfillments[0].trackingNumber}
                       </span>
                     </div>
+                  )}
+                  {order.trackingUrl && (
+                    <a
+                      href={order.trackingUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="flex items-center gap-2 text-brand hover:underline"
+                    >
+                      <ExternalLink className="size-4" />
+                      Suivre le colis
+                    </a>
+                  )}
+                  {order.labelUrl && (
+                    <a
+                      href={order.labelUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="flex items-center gap-2 text-brand hover:underline"
+                    >
+                      <ExternalLink className="size-4" />
+                      Télécharger l'étiquette
+                    </a>
                   )}
                 </>
               )}
@@ -340,7 +362,7 @@ export function OrderDetailPage() {
               {order.financialStatus && (
                 <div className="flex items-center justify-between">
                   <span className="text-muted-foreground">Statut</span>
-                  <ShopifyFinancialBadge status={order.financialStatus} />
+                  <FinancialBadge status={order.financialStatus} />
                 </div>
               )}
               {order.contractId && (

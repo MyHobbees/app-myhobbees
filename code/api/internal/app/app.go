@@ -42,7 +42,7 @@ func New() *chi.Mux {
 
 	r.Route("/v1", func(r chi.Router) {
 		// --- Routes publiques : pas de auth.Middleware ici, volontairement. ---
-		// Only these three routes bypass auth: Auth() exposes POST /login,
+		// Only these routes bypass auth: Auth() exposes POST /login,
 		// CreateLead is the public lead-capture endpoint code/www-shop's "Me
 		// prévenir" form posts to, and ConsumeCredentialShare is the
 		// one-time reveal link emailed/handed to a freshly created admin —
@@ -50,11 +50,21 @@ func New() *chi.Mux {
 		// It is a POST with the token in the body, not a GET with the
 		// token in the path: middleware.Logger below logs the full
 		// request URL on every call, and a path segment would also land
-		// in browser history and Referer headers. Nothing else belongs in
-		// this section.
+		// in browser history and Referer headers. The two GET .../public
+		// plan listings feed www-shop and expose active plans only. Nothing
+		// else belongs in this section.
 		r.Mount("/auth", routes.Auth())
 		r.Post("/leads", routes.CreateLead)
 		r.Post("/credential-shares", routes.ConsumeCredentialShare)
+		// CreateCheckoutSession: a visitor who isn't logged in must be able
+		// to buy a box or subscribe through Stripe-hosted Checkout.
+		r.Post("/checkout/session", routes.CreateCheckoutSession)
+		// StripeWebhook: verified by Stripe-Signature against
+		// STRIPE_WEBHOOK_SECRET, not a JWT — Stripe itself is the caller.
+		r.Post("/webhooks/stripe", routes.StripeWebhook)
+		r.Get("/box-plans/public", routes.ListPublicBoxPlans)
+		r.Get("/subscription-plans/public", routes.ListPublicSubscriptionPlans)
+		r.Get("/settings/public", routes.GetPublicSettings)
 
 		// --- Tout le reste de /v1 est protégé par défaut. ---
 		// A single point of truth: anything mounted inside this group
@@ -64,8 +74,11 @@ func New() *chi.Mux {
 		r.Group(func(r chi.Router) {
 			r.Use(auth.Middleware)
 			r.Mount("/example", routes.Example())
-			r.Mount("/shopify", routes.Shopify())
+			r.Mount("/orders", routes.Orders())
+			r.Mount("/customers", routes.Customers())
 			r.Mount("/analytics", routes.Analytics())
+			r.Mount("/box-plans", routes.BoxPlans())
+			r.Mount("/subscription-plans", routes.SubscriptionPlans())
 			r.Mount("/infra/staging", routes.Staging())
 			r.Mount("/media", routes.Media())
 			r.Get("/leads", routes.ListLeads)
@@ -79,7 +92,18 @@ func New() *chi.Mux {
 			r.Group(func(r chi.Router) {
 				r.Use(auth.RequireSuperAdmin)
 				r.Mount("/admins", routes.Admins())
+				r.Post("/stripe/sync-plans", routes.SyncPlansToStripe)
+				r.Method(http.MethodPut, "/settings/checkout", routes.UpdateCheckoutSetting)
 			})
+		})
+
+		// --- App-user routes : groupe distinct, protégé par AppMiddleware. ---
+		// Sibling to the admin group above, not nested inside it: an
+		// app-user token (aud=app) must never clear the admin group's
+		// auth.Middleware (aud=backoffice), and vice versa.
+		r.Group(func(r chi.Router) {
+			r.Use(auth.AppMiddleware)
+			r.Mount("/app", routes.App())
 		})
 	})
 
