@@ -401,17 +401,11 @@ code {
   text-decoration: none;
 }
 
-.brand-mark {
-  align-items: center;
-  background: var(--color-yellow);
-  border-radius: 35% 55% 35% 55%;
-  display: inline-flex;
-  font-size: 0.68rem;
-  font-weight: 900;
-  height: 36px;
-  justify-content: center;
-  transform: rotate(-4deg);
-  width: 36px;
+.brand-logo {
+  display: block;
+  height: 42px;
+  object-fit: contain;
+  width: 42px;
 }
 
 .header-menu {
@@ -2257,10 +2251,12 @@ aside main {
   border-radius: 24px;
   display: flex;
   flex-direction: column;
-  gap: 1.25rem;
-  justify-content: space-between;
+  gap: 1.1rem;
+  justify-content: center;
+  align-items: center;
   min-height: 170px;
   padding: 1.75rem;
+  text-align: center;
 }
 
 .offer-included-card-label,

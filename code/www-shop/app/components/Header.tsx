@@ -10,6 +10,7 @@ import type {HeaderQuery, CartApiQueryFragment} from 'storefrontapi.generated';
 import {useAside} from '~/components/Aside';
 import {NOTIFY_CTA_LABEL} from '~/lib/ctaLabel';
 import {capture} from '~/lib/posthog';
+import appLogo from '~/assets/app-logo.webp';
 
 interface HeaderProps {
   header: HeaderQuery;
@@ -42,9 +43,13 @@ export function Header({header, cart, publicStoreDomain}: HeaderProps) {
           to="/"
           end
         >
-          <span aria-hidden="true" className="brand-mark">
-            MH
-          </span>
+          <img
+            alt=""
+            className="brand-logo"
+            height="42"
+            src={appLogo}
+            width="42"
+          />
           <strong>My Hobbees</strong>
         </NavLink>
         <HeaderMenu viewport="desktop" />
