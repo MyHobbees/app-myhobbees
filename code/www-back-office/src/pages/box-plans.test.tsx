@@ -73,6 +73,24 @@ describe('BoxPlansPage', () => {
     })
   })
 
+  it('shows the Stripe error in the form and does not add the plan', async () => {
+    const user = await openForm()
+    vi.mocked(api.createBoxPlan).mockRejectedValue(
+      new Error('Échec de la synchronisation Stripe : Invalid API Key provided'),
+    )
+
+    await user.selectOptions(screen.getByLabelText(/thème/i), 'crochet')
+    await user.selectOptions(screen.getByLabelText(/niveau/i), '2')
+    await user.type(screen.getByLabelText(/^nom$/i), 'Crochet intermediaire')
+    await user.type(screen.getByLabelText(/prix/i), '29,90')
+    await user.click(screen.getByRole('button', { name: /enregistrer/i }))
+
+    expect(
+      await screen.findByText(/synchronisation stripe : invalid api key/i),
+    ).toBeInTheDocument()
+    expect(screen.queryByText('Crochet intermediaire')).not.toBeInTheDocument()
+  })
+
   it('rejects a missing theme client-side without calling the API', async () => {
     const user = await openForm()
 

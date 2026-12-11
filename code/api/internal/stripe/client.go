@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"net/url"
 	"os"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -27,9 +28,13 @@ func FromEnv() (*Client, error) {
 	if secretKey == "" {
 		return nil, ErrNotConfigured
 	}
+	baseURL := os.Getenv("STRIPE_API_BASE")
+	if baseURL == "" {
+		baseURL = "https://api.stripe.com"
+	}
 	return &Client{
 		secretKey: secretKey,
-		baseURL:   "https://api.stripe.com",
+		baseURL:   strings.TrimRight(baseURL, "/"),
 		http:      &http.Client{Timeout: 20 * time.Second},
 	}, nil
 }
@@ -115,4 +120,47 @@ func (c *Client) GetSubscription(ctx context.Context, id string) (*Subscription,
 		return nil, err
 	}
 	return &out, nil
+}
+
+// --- Catalogue sync ---
+
+type idOnly struct {
+	ID string `json:"id"`
+}
+
+func (c *Client) CreateProduct(ctx context.Context, name string) (string, error) {
+	form := url.Values{}
+	form.Set("name", name)
+	var out idOnly
+	if err := c.do(ctx, http.MethodPost, "/products", form, &out); err != nil {
+		return "", err
+	}
+	return out.ID, nil
+}
+
+func (c *Client) UpdateProductName(ctx context.Context, productID, name string) error {
+	form := url.Values{}
+	form.Set("name", name)
+	return c.do(ctx, http.MethodPost, "/products/"+url.PathEscape(productID), form, nil)
+}
+
+func (c *Client) CreatePrice(ctx context.Context, productID string, unitAmountCents int, recurring bool) (string, error) {
+	form := url.Values{}
+	form.Set("product", productID)
+	form.Set("currency", "eur")
+	form.Set("unit_amount", strconv.Itoa(unitAmountCents))
+	if recurring {
+		form.Set("recurring[interval]", "month")
+	}
+	var out idOnly
+	if err := c.do(ctx, http.MethodPost, "/prices", form, &out); err != nil {
+		return "", err
+	}
+	return out.ID, nil
+}
+
+func (c *Client) ArchivePrice(ctx context.Context, priceID string) error {
+	form := url.Values{}
+	form.Set("active", "false")
+	return c.do(ctx, http.MethodPost, "/prices/"+url.PathEscape(priceID), form, nil)
 }

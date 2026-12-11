@@ -90,6 +90,7 @@ func New() *chi.Mux {
 			r.Group(func(r chi.Router) {
 				r.Use(auth.RequireSuperAdmin)
 				r.Mount("/admins", routes.Admins())
+				r.Post("/stripe/sync-plans", routes.SyncPlansToStripe)
 			})
 		})
 

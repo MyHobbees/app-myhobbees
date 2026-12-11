@@ -57,6 +57,29 @@ describe('SubscriptionPlansPage', () => {
     expect(await screen.findByText(/39,90/)).toBeInTheDocument()
   })
 
+  it('shows the Stripe error in the form and keeps the old price in the list', async () => {
+    const user = userEvent.setup()
+    vi.mocked(api.updateSubscriptionPlan).mockRejectedValue(
+      new Error('Échec de la synchronisation Stripe : Invalid API Key provided'),
+    )
+    render(<SubscriptionPlansPage />)
+    await waitFor(() =>
+      expect(screen.getByText('Abonnement box')).toBeInTheDocument(),
+    )
+
+    await user.click(screen.getByRole('button', { name: /modifier abonnement box/i }))
+    const price = screen.getByLabelText(/prix/i)
+    await user.clear(price)
+    await user.type(price, '39,90')
+    await user.click(screen.getByRole('button', { name: /enregistrer/i }))
+
+    expect(
+      await screen.findByText(/synchronisation stripe : invalid api key/i),
+    ).toBeInTheDocument()
+    expect(screen.getByLabelText(/prix/i)).toBeInTheDocument()
+    expect(screen.getByText(/34,90/)).toBeInTheDocument()
+  })
+
   it('rejects an invalid price client-side', async () => {
     const user = userEvent.setup()
     render(<SubscriptionPlansPage />)

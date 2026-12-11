@@ -144,24 +144,52 @@ func createBoxPlan(w http.ResponseWriter, req *http.Request) {
 		active = *body.Active
 	}
 
+	client, ok := stripeClientForPlans(w)
+	if !ok {
+		return
+	}
 	pool, err := db.Pool(req.Context())
 	if err != nil {
 		log.Printf("box-plans: db pool: %v", err)
 		httpjson.Error(w, http.StatusBadGateway, "Could not create box plan")
 		return
 	}
+	tx, err := pool.Begin(req.Context())
+	if err != nil {
+		log.Printf("box-plans: begin: %v", err)
+		httpjson.Error(w, http.StatusBadGateway, "Could not create box plan")
+		return
+	}
+	defer func() { _ = tx.Rollback(req.Context()) }()
 
-	plan, err := scanBoxPlan(pool.QueryRow(req.Context(), `
+	name := strings.TrimSpace(body.Name)
+	plan, err := scanBoxPlan(tx.QueryRow(req.Context(), `
 		INSERT INTO box_plans (theme, level, name, slug, description, price_cents, stripe_product_id, stripe_price_id, active)
 		VALUES ($1, $2, $3, $4, $5, $6, '', '', $7)
 		RETURNING `+boxPlanColumns,
-		body.Theme, body.Level, strings.TrimSpace(body.Name), body.slug(), body.Description, *body.PriceCents, active))
+		body.Theme, body.Level, name, body.slug(), body.Description, *body.PriceCents, active))
 	if isUniqueViolation(err) {
 		httpjson.Error(w, http.StatusConflict, "A box plan already exists for this theme and level")
 		return
 	}
 	if err != nil {
 		log.Printf("box-plans: insert: %v", err)
+		httpjson.Error(w, http.StatusBadGateway, "Could not create box plan")
+		return
+	}
+
+	productID, priceID, _, err := syncPlanToStripe(req.Context(), client, boxPlanKind, planStripeState{}, planStripeState{name: name, priceCents: *body.PriceCents})
+	if err != nil {
+		stripeSyncError(w, err)
+		return
+	}
+	if err := storePlanStripeIDs(req.Context(), tx, boxPlanKind, plan.ID, productID, priceID); err != nil {
+		log.Printf("box-plans: store stripe ids: %v", err)
+		httpjson.Error(w, http.StatusBadGateway, "Could not create box plan")
+		return
+	}
+	if err := tx.Commit(req.Context()); err != nil {
+		log.Printf("box-plans: commit: %v", err)
 		httpjson.Error(w, http.StatusBadGateway, "Could not create box plan")
 		return
 	}
@@ -189,23 +217,42 @@ func updateBoxPlan(w http.ResponseWriter, req *http.Request) {
 		return
 	}
 
+	client, ok := stripeClientForPlans(w)
+	if !ok {
+		return
+	}
 	pool, err := db.Pool(req.Context())
 	if err != nil {
 		log.Printf("box-plans: db pool: %v", err)
 		httpjson.Error(w, http.StatusBadGateway, "Could not update box plan")
 		return
 	}
+	tx, err := pool.Begin(req.Context())
+	if err != nil {
+		log.Printf("box-plans: begin: %v", err)
+		httpjson.Error(w, http.StatusBadGateway, "Could not update box plan")
+		return
+	}
+	defer func() { _ = tx.Rollback(req.Context()) }()
 
-	plan, err := scanBoxPlan(pool.QueryRow(req.Context(), `
-		UPDATE box_plans
-		SET theme = $2, level = $3, name = $4, slug = $5, description = $6, price_cents = $7, active = $8, updated_at = NOW()
-		WHERE id = $1
-		RETURNING `+boxPlanColumns,
-		id, body.Theme, body.Level, strings.TrimSpace(body.Name), body.slug(), body.Description, *body.PriceCents, *body.Active))
+	prev, err := selectPlanStripeState(req.Context(), tx, boxPlanKind, id)
 	if errors.Is(err, pgx.ErrNoRows) {
 		httpjson.Error(w, http.StatusNotFound, "Box plan not found")
 		return
 	}
+	if err != nil {
+		log.Printf("box-plans: select: %v", err)
+		httpjson.Error(w, http.StatusBadGateway, "Could not update box plan")
+		return
+	}
+
+	name := strings.TrimSpace(body.Name)
+	plan, err := scanBoxPlan(tx.QueryRow(req.Context(), `
+		UPDATE box_plans
+		SET theme = $2, level = $3, name = $4, slug = $5, description = $6, price_cents = $7, active = $8, updated_at = NOW()
+		WHERE id = $1
+		RETURNING `+boxPlanColumns,
+		id, body.Theme, body.Level, name, body.slug(), body.Description, *body.PriceCents, *body.Active))
 	if isUniqueViolation(err) {
 		httpjson.Error(w, http.StatusConflict, "A box plan already exists for this theme and level")
 		return
@@ -215,6 +262,23 @@ func updateBoxPlan(w http.ResponseWriter, req *http.Request) {
 		httpjson.Error(w, http.StatusBadGateway, "Could not update box plan")
 		return
 	}
+
+	productID, priceID, archive, err := syncPlanToStripe(req.Context(), client, boxPlanKind, prev, planStripeState{name: name, priceCents: *body.PriceCents})
+	if err != nil {
+		stripeSyncError(w, err)
+		return
+	}
+	if err := storePlanStripeIDs(req.Context(), tx, boxPlanKind, id, productID, priceID); err != nil {
+		log.Printf("box-plans: store stripe ids: %v", err)
+		httpjson.Error(w, http.StatusBadGateway, "Could not update box plan")
+		return
+	}
+	if err := tx.Commit(req.Context()); err != nil {
+		log.Printf("box-plans: commit: %v", err)
+		httpjson.Error(w, http.StatusBadGateway, "Could not update box plan")
+		return
+	}
+	archiveOldPrice(req.Context(), client, archive)
 
 	httpjson.OK(w, http.StatusOK, plan)
 }

@@ -16,7 +16,7 @@
 
 ## Run
 
-- `cd code/api && go test ./...`
+- `cd code/api && go test ./...`; plan tests wipe `box_plans`/`subscription_plans`, so point them at a disposable Postgres with `TEST_DB_PORT` (default `5433`) and use the `httptest` fake Stripe (`newFakeStripe`, via `STRIPE_API_BASE`), never a real Stripe account
 - `cd code/www-back-office && npm run test`
 
 ## Browser QA

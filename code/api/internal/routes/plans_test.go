@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"strconv"
 	"testing"
 
@@ -62,10 +63,17 @@ func TestSubscriptionPlanBodyValidate(t *testing.T) {
 	}
 }
 
+func testDBPort() string {
+	if port := os.Getenv("TEST_DB_PORT"); port != "" {
+		return port
+	}
+	return "5433"
+}
+
 func plansTestPool(t *testing.T) *pgxpool.Pool {
 	t.Helper()
 	t.Setenv("DB_HOST", "localhost")
-	t.Setenv("DB_PORT", "5433")
+	t.Setenv("DB_PORT", testDBPort())
 	t.Setenv("DB_NAME", "myhobbees_loc")
 	t.Setenv("DB_USERNAME", "myhobbees")
 	t.Setenv("DB_PASSWORD", "myhobbees")
@@ -107,6 +115,7 @@ func plansServer(t *testing.T) *httptest.Server {
 
 func TestBoxPlansCRUD(t *testing.T) {
 	plansTestPool(t)
+	newFakeStripe(t)
 	srv := plansServer(t)
 	token := tokenFor(t, 1, "admin@myhobbees.fr", false)
 
@@ -182,6 +191,7 @@ func TestBoxPlansCRUD(t *testing.T) {
 
 func TestSubscriptionPlansCRUD(t *testing.T) {
 	plansTestPool(t)
+	newFakeStripe(t)
 	srv := plansServer(t)
 	token := tokenFor(t, 1, "admin@myhobbees.fr", false)
 
