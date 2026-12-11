@@ -1,7 +1,13 @@
+import boxCrochetMateriel from '~/assets/box-crochet-materiel.webp';
+
 export type BoxSlug = 'crochet' | 'couture' | 'peinture';
 
 export interface Box {
+  duration?: string;
+  image?: {alt: string; src: string};
   included: readonly string[];
+  level?: string;
+  project?: string;
   slug: BoxSlug;
   tagline: string;
   title: string;
@@ -11,6 +17,12 @@ export const BOXES: Record<BoxSlug, Box> = {
   crochet: {
     slug: 'crochet',
     title: 'Box Crochet',
+    image: {
+      alt: 'Box Crochet ouverte avec pelotes, crochet et accessoires',
+      src: boxCrochetMateriel,
+    },
+    project: 'Une peluche abeille en crochet',
+    level: 'Découverte',
     tagline:
       'Apprends les bases du crochet et réalise ta première pièce, pas à pas.',
     included: [

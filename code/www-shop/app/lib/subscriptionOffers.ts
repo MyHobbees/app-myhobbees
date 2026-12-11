@@ -1,11 +1,37 @@
+import type {LucideIcon} from 'lucide-react';
+import {
+  BookOpen,
+  CirclePlay,
+  Gift,
+  Package,
+  Scissors,
+  Smartphone,
+  Sparkles,
+  Star,
+  TrendingUp,
+  Users,
+} from 'lucide-react';
 import type {SubscriptionKind} from '~/lib/subscriptions';
-import boxMyHobbees from '~/assets/box-my-hobbees.png';
+import boxCrochetMateriel from '~/assets/box-crochet-materiel.webp';
+import boxCrochetPeluche from '~/assets/box-crochet-peluche.webp';
+import boxMyHobbees from '~/assets/box-my-hobbees.webp';
 
 export type SubscriptionOfferSlug = 'box-creative' | 'box-app' | 'app-only';
 
 export interface SubscriptionOfferMedia {
   alt: string;
+  caption?: string;
   src: string;
+}
+
+export interface SubscriptionOfferIncludedItem {
+  icon: LucideIcon;
+  label: string;
+}
+
+export interface SubscriptionOfferEstimatedPrice {
+  amount: string;
+  intervalLabel: string;
 }
 
 export interface SubscriptionOfferAppFeature {
@@ -27,7 +53,7 @@ export interface SubscriptionOfferEditorial {
 /**
  * Not populated yet: no real Shopify variant/selling plan exists for these
  * formulas. Once one does, fill this in and `SubscriptionOfferPage` can
- * render a real price instead of the "tarif bientôt disponible" placeholder.
+ * render a real price instead of the estimated one.
  */
 export interface SubscriptionOfferPrice {
   amount: string;
@@ -54,13 +80,13 @@ export interface SubscriptionOffer {
   badge: string;
   cadence: string;
   editorial?: SubscriptionOfferEditorial;
-  finalCtaLabel: string;
+  estimatedPrice: SubscriptionOfferEstimatedPrice;
   future: SubscriptionOfferFutureShopify;
-  included: readonly string[];
+  included: readonly SubscriptionOfferIncludedItem[];
+  includedMedia?: SubscriptionOfferMedia;
   label?: string;
   media: SubscriptionOfferMedia;
   price?: SubscriptionOfferPrice;
-  reassurance: string;
   seo: {description: string; title: string};
   slug: SubscriptionOfferSlug;
   tagline: string;
@@ -76,26 +102,30 @@ export const SUBSCRIPTION_OFFERS: Record<SubscriptionOfferSlug, SubscriptionOffe
       description:
         'Tu n’as pas besoin de chercher quoi acheter ni comment commencer. Nous préparons une box pensée pour t’accompagner dans une nouvelle activité, à ton rythme.',
     },
-    finalCtaLabel: 'Être informé du lancement',
+    estimatedPrice: {
+      amount: '30 €',
+      intervalLabel: '/ mois, tarif prévisionnel',
+    },
     future: {
       productHandle: 'box-passion-abonnement-mensuel',
       sellingPlanId: null,
       subscriptionKind: 'box',
     },
     included: [
-      'Une activité créative surprise chaque mois',
-      'Le matériel nécessaire',
-      'Les outils adaptés à l’activité',
-      'Un guide pas à pas',
-      'Des activités adaptées aux débutants',
-      'Une petite surprise My Hobbees',
+      {icon: Package, label: 'Le matériel nécessaire'},
+      {icon: Scissors, label: 'Les outils adaptés à l’activité'},
+      {icon: BookOpen, label: 'Un guide pas à pas'},
+      {icon: Gift, label: 'Une petite surprise My Hobbees'},
     ],
-    media: {
-      alt: 'Box créative surprise My Hobbees',
-      src: boxMyHobbees,
+    includedMedia: {
+      alt: 'Box Crochet ouverte avec pelotes, crochet et accessoires',
+      src: boxCrochetMateriel,
     },
-    reassurance:
-      'Aucun paiement aujourd’hui : sois informé·e dès l’ouverture de cette formule.',
+    media: {
+      alt: 'Box Crochet My Hobbees ouverte avec une peluche abeille en crochet',
+      caption: 'Exemple : box Crochet',
+      src: boxCrochetPeluche,
+    },
     seo: {
       title: 'Box créative surprise — My Hobbees',
       description:
@@ -103,7 +133,7 @@ export const SUBSCRIPTION_OFFERS: Record<SubscriptionOfferSlug, SubscriptionOffe
     },
     slug: 'box-creative',
     tagline:
-      'Chaque mois, découvre une activité créative surprise pensée pour t’inspirer, apprendre et prendre du temps pour toi.',
+      'Chaque mois, une nouvelle activité créative livrée chez toi, avec le matériel et le guide pas à pas. Tu n’as rien à chercher.',
     title: 'Box créative surprise',
   },
   'box-app': {
@@ -133,27 +163,29 @@ export const SUBSCRIPTION_OFFERS: Record<SubscriptionOfferSlug, SubscriptionOffe
     },
     badge: 'L’EXPÉRIENCE COMPLÈTE',
     cadence: 'Une box créative surprise chaque mois + accès à l’application',
-    finalCtaLabel: 'Être informé du lancement',
+    estimatedPrice: {
+      amount: '35 €',
+      intervalLabel: '/ mois, tarif prévisionnel',
+    },
     future: {
       productHandle: null,
       sellingPlanId: null,
       subscriptionKind: 'box-app',
     },
     included: [
-      'Tout ce qui est inclus dans la box créative',
-      'Tutoriels vidéo pas à pas',
-      'Suivi de ta progression',
-      'Accès à la communauté',
-      'Défis et inspirations créatives',
-      'Contenus exclusifs liés à ton activité',
+      {icon: Package, label: 'Tout ce qui est inclus dans la box créative'},
+      {icon: CirclePlay, label: 'Tutoriels vidéo pas à pas'},
+      {icon: TrendingUp, label: 'Suivi de ta progression'},
+      {icon: Users, label: 'Accès à la communauté'},
+      {icon: Sparkles, label: 'Défis et inspirations créatives'},
+      {icon: Star, label: 'Contenus exclusifs liés à ton activité'},
     ],
     label: 'Le plus complet',
     media: {
-      alt: 'Box + accès à l’application My Hobbees',
-      src: boxMyHobbees,
+      alt: 'Box Crochet My Hobbees ouverte avec une peluche abeille en crochet',
+      caption: 'Exemple : box Crochet',
+      src: boxCrochetPeluche,
     },
-    reassurance:
-      'Aucun paiement aujourd’hui : sois informé·e dès l’ouverture de cette formule et de l’application.',
     seo: {
       title: 'Box + accès à l’application — My Hobbees',
       description:
@@ -172,26 +204,27 @@ export const SUBSCRIPTION_OFFERS: Record<SubscriptionOfferSlug, SubscriptionOffe
       description:
         'Envie d’avancer tout de suite ? Le parcours d’apprentissage te donne accès à toutes les ressources de l’application My Hobbees, sans attendre l’envoi d’une box.',
     },
-    finalCtaLabel: 'Être informé du lancement',
+    estimatedPrice: {
+      amount: '10 €',
+      intervalLabel: '/ mois, tarif prévisionnel',
+    },
     future: {
       productHandle: null,
       sellingPlanId: null,
       subscriptionKind: null,
     },
     included: [
-      'Accès complet à l’application My Hobbees',
-      'Tutoriels vidéo pas à pas',
-      'Suivi de ta progression',
-      'Accès à la communauté créative',
-      'Défis et inspirations créatives chaque mois',
-      'Contenus exclusifs liés à chaque activité',
+      {icon: Smartphone, label: 'Accès complet à l’application My Hobbees'},
+      {icon: CirclePlay, label: 'Tutoriels vidéo pas à pas'},
+      {icon: TrendingUp, label: 'Suivi de ta progression'},
+      {icon: Users, label: 'Accès à la communauté créative'},
+      {icon: Sparkles, label: 'Défis et inspirations créatives chaque mois'},
+      {icon: Star, label: 'Contenus exclusifs liés à chaque activité'},
     ],
     media: {
       alt: 'Application My Hobbees',
       src: boxMyHobbees,
     },
-    reassurance:
-      'Aucun paiement aujourd’hui : sois informé·e dès l’ouverture de ce parcours.',
     seo: {
       title: 'Parcours d’apprentissage — My Hobbees',
       description:

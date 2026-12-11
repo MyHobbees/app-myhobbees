@@ -774,6 +774,22 @@ aside main {
   margin-bottom: 0.55rem;
 }
 
+.box-details {
+  display: grid;
+  gap: 0.25rem 0.8rem;
+  grid-template-columns: auto 1fr;
+  margin: 0 0 1rem;
+}
+
+.box-details dt {
+  color: var(--color-muted);
+  font-weight: 700;
+}
+
+.box-details dd {
+  margin: 0;
+}
+
 .product-item-price {
   color: var(--color-brown);
   font-size: 1.08rem;
@@ -1153,41 +1169,80 @@ aside main {
   margin-top: 0.6rem;
 }
 
-/* App promo section (homepage) */
-.app-promo {
-  background-image: var(--pattern-waves-cool);
-  padding: 5rem 0;
+/* Home activities */
+.home-activities {
+  padding: 4rem 0;
 }
 
-.app-promo-grid {
-  align-items: center;
+.home-activities-grid {
   display: grid;
-  gap: 2.5rem;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  list-style: none;
+  margin: 1.6rem 0 0;
+  padding: 0;
 }
 
-.app-promo-content {
-  max-width: 520px;
-}
-
-.app-promo-content p {
-  color: var(--color-muted);
-  font-size: 1.05rem;
-  margin: 1rem 0 1.6rem;
-}
-
-.app-promo-visual {
-  align-items: center;
-  aspect-ratio: 2 / 1;
-  background: #f7f3ed;
-  border-radius: var(--radius-large);
-  color: var(--color-muted);
-  display: flex;
-  justify-content: center;
-  margin-inline: auto;
-  max-width: 420px;
-  padding: 1.5rem;
+.home-activity-card {
+  background: var(--color-white);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  color: var(--color-text);
+  display: block;
+  overflow: hidden;
   text-align: center;
-  width: 100%;
+}
+
+.home-activity-card:hover {
+  box-shadow: var(--shadow-soft);
+  text-decoration: none;
+}
+
+.home-activity-media {
+  aspect-ratio: 4 / 3;
+  display: block;
+}
+
+.home-activity-title {
+  display: block;
+  font-family: var(--font-heading);
+  font-size: 1.2rem;
+  font-weight: 700;
+  padding: 0.9rem;
+}
+
+.home-offers {
+  display: grid;
+  gap: 0.8rem;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  list-style: none;
+  margin: 1.6rem 0 0;
+  padding: 0;
+}
+
+.home-offer-link {
+  background: rgba(255, 253, 249, 0.82);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  color: var(--color-text);
+  display: grid;
+  gap: 0.25rem;
+  padding: 1rem 1.2rem;
+  text-align: center;
+}
+
+.home-offer-link:hover {
+  text-decoration: none;
+}
+
+.home-offer-title {
+  font-weight: 700;
+}
+
+.home-offer-price {
+  color: var(--color-brown);
+  font-family: var(--font-heading);
+  font-weight: 700;
 }
 
 /* Reassurance */
@@ -1260,10 +1315,10 @@ aside main {
   font-size: inherit;
 }
 
-/* Newsletter band */
+/* Socials band */
 .footer-newsletter-band {
   background: var(--color-brown);
-  padding: 3.2rem 1.1rem 2.6rem;
+  padding: 2rem 1.1rem;
 }
 
 .footer-newsletter-inner {
@@ -1271,52 +1326,12 @@ aside main {
   max-width: 1240px;
 }
 
-.footer-band-columns {
-  display: grid;
-  gap: 2.4rem;
-}
-
-.footer-app-download .button {
-  margin-top: 1.3rem;
-}
-
-.footer-app-download p,
-.footer-newsletter p {
-  margin-top: 0.4rem;
-}
-
-.footer-newsletter {
-  text-align: right;
-}
-
-.footer-newsletter p {
-  margin-left: auto;
-}
-
-.newsletter-form {
-  display: flex;
-  gap: 0.6rem;
-  margin-left: auto;
-  margin-top: 1.3rem;
-  max-width: 450px;
-}
-
-.newsletter-form input {
-  border: 0;
-  flex: 1;
-  min-width: 0;
-}
-
-.newsletter-form button {
-  min-width: max-content;
-}
-
 .footer-socials {
   display: flex;
   gap: 0.9rem;
   justify-content: center;
   list-style: none;
-  margin: 2.4rem 0 0;
+  margin: 0;
   padding: 0;
 }
 
@@ -1435,10 +1450,6 @@ aside main {
 }
 
 @media (min-width: 48rem) {
-  .footer-band-columns {
-    grid-template-columns: 1fr 1fr;
-  }
-
   .footer-main-inner {
     column-gap: 5rem;
     grid-template-columns: 1fr 1fr;
@@ -1984,13 +1995,6 @@ aside main {
   font-weight: 700;
 }
 
-.subscription-offer-price--pending {
-  color: var(--color-muted);
-  font-family: var(--font-body);
-  font-size: 1rem;
-  font-weight: 750;
-}
-
 .subscription-offer-cadence {
   color: var(--color-green);
   font-weight: 700;
@@ -2007,8 +2011,74 @@ aside main {
   max-width: 420px;
 }
 
+.subscription-offer-caption {
+  color: var(--color-muted);
+  font-size: 0.82rem;
+  margin: 0.6rem 0 0;
+  text-align: center;
+}
+
 .subscription-offer-included {
   padding-block: 3rem;
+}
+
+.subscription-offer-included-layout {
+  align-items: center;
+  display: grid;
+  gap: 2rem;
+  margin-top: 1.5rem;
+}
+
+.subscription-vignettes {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.subscription-vignette {
+  align-items: center;
+  background: var(--color-white);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  display: flex;
+  font-weight: 700;
+  gap: 0.9rem;
+  padding: 1rem 1.2rem;
+}
+
+.subscription-vignette-icon {
+  align-items: center;
+  background: var(--color-yellow);
+  border-radius: 50%;
+  color: var(--color-green);
+  display: flex;
+  flex: 0 0 44px;
+  height: 44px;
+  justify-content: center;
+  width: 44px;
+}
+
+.subscription-vignette-icon svg {
+  height: 22px;
+  width: 22px;
+}
+
+.subscription-offer-included-image {
+  border-radius: var(--radius-card);
+  height: auto;
+  max-width: 420px;
+  width: 100%;
+}
+
+.subscription-offer-examples {
+  padding-block: 1rem 3.5rem;
+}
+
+.subscription-offer-examples .section-heading {
+  margin-bottom: 1.6rem;
 }
 
 .subscription-offer-editorial {
@@ -2623,6 +2693,17 @@ label.me-prevenir-field-body {
   background: var(--color-me-prevenir-button-hover);
 }
 
+.me-prevenir-privacy {
+  color: var(--color-muted);
+  font-size: 0.8125rem;
+  margin: 0 0 0 4.25rem;
+}
+
+.me-prevenir-privacy a {
+  color: var(--color-me-prevenir-link);
+  text-decoration: underline;
+}
+
 @media (max-width: 64rem) {
   .me-prevenir-title {
     font-size: 3.75rem;
@@ -2688,6 +2769,10 @@ label.me-prevenir-field-body {
   .me-prevenir-submit {
     margin-left: 0;
     width: 100%;
+  }
+
+  .me-prevenir-privacy {
+    margin-left: 0;
   }
 }
 
@@ -2755,10 +2840,6 @@ label.me-prevenir-field-body {
     grid-template-columns: minmax(0, 1.08fr) minmax(330px, 0.92fr);
   }
 
-  .app-promo-grid {
-    grid-template-columns: minmax(0, 1.08fr) minmax(280px, 0.92fr);
-  }
-
   .home-hero {
     padding: 5rem 0;
   }
@@ -2795,6 +2876,10 @@ label.me-prevenir-field-body {
   .order-search-inputs {
     grid-template-columns: 1fr 1fr;
   }
+
+  .subscription-offer-included-layout:has(.subscription-offer-included-image) {
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  }
 }
 
 @media (min-width: 56rem) {
@@ -2820,15 +2905,6 @@ label.me-prevenir-field-body {
 
   .header-ctas {
     gap: 0.65rem;
-  }
-
-  .newsletter-form {
-    align-items: stretch;
-    flex-direction: column;
-  }
-
-  .newsletter-form button {
-    width: 100%;
   }
 
   .team-member {

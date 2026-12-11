@@ -1,12 +1,14 @@
+import {Link} from 'react-router';
 import type {Route} from './+types/collections.all';
 import {Check} from 'lucide-react';
 import {BoxIllustration} from '~/components/BoxIllustration';
 import {EditorialHero} from '~/components/EditorialHero';
 import {FaqSection} from '~/components/FaqSection';
-import {BOXES} from '~/lib/boxes';
+import {BOXES, type BoxSlug} from '~/lib/boxes';
+import {capture} from '~/lib/posthog';
 import {buildOpenGraphTags, canonicalUrl} from '~/lib/seo';
 
-const TITLE = 'Nos boxes | My Hobbees';
+const TITLE = 'Nos box | My Hobbees';
 const DESCRIPTION =
   'Découvre les box créatives My Hobbees à l’unité : le matériel, les outils et le guide pas à pas pour explorer une nouvelle passion.';
 
@@ -34,6 +36,12 @@ export async function loader({request}: Route.LoaderArgs) {
   };
 }
 
+const ACTIVITY_BY_SLUG: Record<BoxSlug, string> = {
+  crochet: 'Crochet',
+  couture: 'Couture',
+  peinture: 'Peinture',
+};
+
 const BOXES_ORDER = [BOXES.crochet, BOXES.couture, BOXES.peinture];
 
 export default function Collection() {
@@ -43,7 +51,7 @@ export default function Collection() {
         description="Chaque box contient le matériel, les outils et le guide pas à pas pour découvrir une nouvelle activité créative, à ton rythme."
         headingId="boxes-title"
         note="Envie d’une surprise chaque mois ? Découvre aussi nos abonnements."
-        title="Nos boxes"
+        title="Nos box"
         tone="blush"
       />
       <section className="page-width collection boxes-page-grid">
@@ -55,11 +63,42 @@ export default function Collection() {
               key={box.slug}
             >
               <div className="product-item-media">
-                <BoxIllustration craft={box.slug} />
+                {box.image ? (
+                  <img
+                    alt={box.image.alt}
+                    decoding="async"
+                    loading="lazy"
+                    src={box.image.src}
+                  />
+                ) : (
+                  <BoxIllustration craft={box.slug} />
+                )}
               </div>
               <div className="product-item-content">
                 <h3 id={`box-${box.slug}-title`}>{box.title}</h3>
                 <p>{box.tagline}</p>
+                {box.project || box.duration || box.level ? (
+                  <dl className="box-details">
+                    {box.project ? (
+                      <>
+                        <dt>Réalisation</dt>
+                        <dd>{box.project}</dd>
+                      </>
+                    ) : null}
+                    {box.duration ? (
+                      <>
+                        <dt>Durée</dt>
+                        <dd>{box.duration}</dd>
+                      </>
+                    ) : null}
+                    {box.level ? (
+                      <>
+                        <dt>Niveau</dt>
+                        <dd>{box.level}</dd>
+                      </>
+                    ) : null}
+                  </dl>
+                ) : null}
                 <ul className="subscription-feature-list">
                   {box.included.map((item) => (
                     <li key={item}>
@@ -68,6 +107,18 @@ export default function Collection() {
                     </li>
                   ))}
                 </ul>
+                <Link
+                  className="button button-primary product-item-cta"
+                  to={`/me-prevenir?activity=${ACTIVITY_BY_SLUG[box.slug]}`}
+                  onClick={() =>
+                    capture('cta_click', {
+                      placement: 'boxes_card',
+                      activity: ACTIVITY_BY_SLUG[box.slug],
+                    })
+                  }
+                >
+                  Préviens-moi
+                </Link>
               </div>
             </article>
           ))}

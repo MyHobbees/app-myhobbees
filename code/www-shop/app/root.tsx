@@ -111,7 +111,6 @@ export async function loader(args: Route.LoaderArgs) {
     : captureAttribution(new URL(request.url), request.headers.get('Referer') ?? '');
 
   const organizationSchema = organizationJsonLd({
-    name: criticalData.header.shop.name,
     description: criticalData.header.shop.description,
     url: canonicalUrl(request, '/'),
     logo: criticalData.header.shop.brand?.logo?.image?.url,

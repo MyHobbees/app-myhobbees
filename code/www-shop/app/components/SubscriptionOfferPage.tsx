@@ -1,14 +1,21 @@
 import {Link} from 'react-router';
 import {Money} from '@shopify/hydrogen';
-import type {MoneyV2} from '@shopify/hydrogen/storefront-api-types';
 import {Check} from 'lucide-react';
+import type {MoneyV2} from '@shopify/hydrogen/storefront-api-types';
 import {AddToCartButton} from '~/components/AddToCartButton';
 import {useAside} from '~/components/Aside';
+import {BoxIllustration} from '~/components/BoxIllustration';
 import {FaqSection} from '~/components/FaqSection';
+import {HowItWorks} from '~/components/HowItWorks';
 import {Reassurance} from '~/components/Reassurance';
+import {BOXES} from '~/lib/boxes';
+import {FREE_SIGNUP_NOTE, NOTIFY_CTA_LABEL} from '~/lib/ctaLabel';
 import {capture} from '~/lib/posthog';
 import type {SubscriptionOffer} from '~/lib/subscriptionOffers';
 import {getSubscriptionCtaLabel} from '~/lib/subscriptions';
+import boxCrochetPeluche from '~/assets/box-crochet-peluche.webp';
+
+const EXAMPLE_BOXES = [BOXES.crochet, BOXES.couture, BOXES.peinture];
 
 export interface SubscriptionOfferPurchase {
   available: boolean;
@@ -44,6 +51,11 @@ export function SubscriptionOfferPage({
             loading="eager"
             src={offer.media.src}
           />
+          {offer.media.caption ? (
+            <p className="subscription-offer-caption">
+              {offer.media.caption} · visuel non contractuel
+            </p>
+          ) : null}
         </div>
         <div className="product-main">
           <div className="subscription-plan-heading">
@@ -65,8 +77,8 @@ export function SubscriptionOfferPage({
               {offer.price.intervalLabel}
             </p>
           ) : (
-            <p className="subscription-offer-price subscription-offer-price--pending">
-              Tarif bientôt disponible
+            <p className="subscription-offer-price">
+              {offer.estimatedPrice.amount} {offer.estimatedPrice.intervalLabel}
             </p>
           )}
 
@@ -77,25 +89,80 @@ export function SubscriptionOfferPage({
           <p className="subscription-offer-note">
             {purchase
               ? 'Paiement sécurisé via le checkout Shopify. Une box créative livrée chaque mois.'
-              : offer.reassurance}
+              : FREE_SIGNUP_NOTE}
           </p>
         </div>
       </div>
+
+      <HowItWorks headingId="offer-how-title" />
 
       <section
         className="page-width subscription-offer-included"
         aria-labelledby="offer-included-title"
       >
         <h2 id="offer-included-title">Ce qui est inclus</h2>
-        <ul className="subscription-feature-list">
-          {offer.included.map((item) => (
-            <li key={item}>
-              <Check aria-hidden="true" />
-              {item}
-            </li>
-          ))}
-        </ul>
+        <div className="subscription-offer-included-layout">
+          <ul className="subscription-vignettes">
+            {offer.included.map(({icon: Icon, label}) => (
+              <li className="subscription-vignette" key={label}>
+                <span className="subscription-vignette-icon">
+                  <Icon aria-hidden="true" />
+                </span>
+                {label}
+              </li>
+            ))}
+          </ul>
+          {offer.includedMedia ? (
+            <img
+              alt={offer.includedMedia.alt}
+              className="subscription-offer-included-image"
+              decoding="async"
+              loading="lazy"
+              src={offer.includedMedia.src}
+            />
+          ) : null}
+        </div>
       </section>
+
+      {offer.slug !== 'app-only' ? (
+        <section
+          className="page-width subscription-offer-examples"
+          aria-labelledby="offer-examples-title"
+        >
+          <div className="section-heading centered">
+            <h2 id="offer-examples-title">Exemples</h2>
+          </div>
+          <div className="products-grid">
+            {EXAMPLE_BOXES.map((box) => (
+              <article className="product-item" key={box.slug}>
+                <div className="product-item-media">
+                  {box.slug === 'crochet' ? (
+                    <img
+                      alt="Peluche abeille en crochet terminée"
+                      decoding="async"
+                      loading="lazy"
+                      src={boxCrochetPeluche}
+                    />
+                  ) : (
+                    <BoxIllustration craft={box.slug} />
+                  )}
+                </div>
+                <div className="product-item-content">
+                  <h3>{box.title}</h3>
+                  <ul className="subscription-feature-list">
+                    {box.included.map((item) => (
+                      <li key={item}>
+                        <Check aria-hidden="true" />
+                        {item}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </article>
+            ))}
+          </div>
+        </section>
+      ) : null}
 
       {offer.editorial ? (
         <section className="page-width editorial-section subscription-offer-editorial">
@@ -139,7 +206,7 @@ export function SubscriptionOfferPage({
           <p>
             {purchase
               ? 'Choisis ta formule et reçois ta première box créative surprise chez toi.'
-              : 'Les vrais abonnements Shopify arrivent bientôt. En attendant, sois informé·e dès l’ouverture de cette formule.'}
+              : 'Sois informé·e dès l’ouverture de cette formule.'}
           </p>
         </div>
         <div className="subscription-offer-final-actions">
@@ -148,6 +215,9 @@ export function SubscriptionOfferPage({
             Comparer les formules
           </Link>
         </div>
+        {purchase ? null : (
+          <p className="subscription-offer-note">{FREE_SIGNUP_NOTE}</p>
+        )}
       </section>
 
       <FaqSection />
@@ -176,7 +246,7 @@ function OfferCta({
           })
         }
       >
-        {offer.finalCtaLabel}
+        {NOTIFY_CTA_LABEL}
       </Link>
     );
   }
