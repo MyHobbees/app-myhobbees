@@ -324,6 +324,19 @@ export async function getCredentialShare(token: string): Promise<CredentialShare
   return res.json() as Promise<CredentialShare>
 }
 
+export type CheckoutSetting = { checkout_enabled: boolean }
+
+export function getCheckoutSetting() {
+  return apiFetch<CheckoutSetting>('/v1/settings/public')
+}
+
+export function setCheckoutEnabled(enabled: boolean) {
+  return apiFetch<CheckoutSetting>('/v1/settings/checkout', {
+    method: 'PUT',
+    body: JSON.stringify({ checkout_enabled: enabled }),
+  })
+}
+
 export function deleteAdmin(id: number) {
   return apiFetch<void>(`/v1/admins/${id}`, { method: 'DELETE' })
 }

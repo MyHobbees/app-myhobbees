@@ -1,6 +1,7 @@
 import {Link, NavLink} from 'react-router';
 import {Menu} from 'lucide-react';
 import {useAside} from '~/components/Aside';
+import {FORMULES_CTA_LABEL, useCheckoutEnabled} from '~/lib/checkout';
 import {NOTIFY_CTA_LABEL} from '~/lib/ctaLabel';
 import {capture} from '~/lib/posthog';
 import appLogo from '~/assets/app-logo-noel.webp';
@@ -13,6 +14,12 @@ const SITE_MENU_ITEMS = [
   {title: 'Nos abonnements', to: '/abonnements', end: false},
   {title: 'Qui sommes-nous', to: '/qui-sommes-nous', end: false},
 ] as const;
+
+const FORMULES_MENU_ITEM = {
+  title: FORMULES_CTA_LABEL,
+  to: '/formules',
+  end: false,
+} as const;
 
 export function Header() {
   return (
@@ -44,6 +51,10 @@ export function Header() {
 export function HeaderMenu({viewport}: {viewport: Viewport}) {
   const className = `header-menu header-menu-${viewport}`;
   const {close} = useAside();
+  const checkoutEnabled = useCheckoutEnabled();
+  const menuItems = checkoutEnabled
+    ? [FORMULES_MENU_ITEM, ...SITE_MENU_ITEMS]
+    : SITE_MENU_ITEMS;
 
   const itemClassName = ({
     isActive,
@@ -62,7 +73,7 @@ export function HeaderMenu({viewport}: {viewport: Viewport}) {
 
   return (
     <nav className={className} aria-label="Navigation principale">
-      {SITE_MENU_ITEMS.map((item) => (
+      {menuItems.map((item) => (
         <NavLink
           className={itemClassName}
           end={item.end}
@@ -90,14 +101,15 @@ function HeaderCtas() {
 }
 
 export function HeaderCtaLink({placement}: {placement: string}) {
+  const checkoutEnabled = useCheckoutEnabled();
   return (
     <Link
       className="header-action button button-primary"
       prefetch="intent"
-      to="/me-prevenir"
+      to={checkoutEnabled ? '/formules' : '/me-prevenir'}
       onClick={() => capture('cta_click', {placement})}
     >
-      {NOTIFY_CTA_LABEL}
+      {checkoutEnabled ? FORMULES_CTA_LABEL : NOTIFY_CTA_LABEL}
     </Link>
   );
 }

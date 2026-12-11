@@ -6,6 +6,7 @@ import {BoxIllustration} from '~/components/BoxIllustration';
 import {GeneratedImageNote} from '~/components/GeneratedImageNote';
 import {HowItWorks} from '~/components/HowItWorks';
 import {BOX_LIST} from '~/lib/boxes';
+import {FORMULES_CTA_LABEL, useCheckoutEnabled} from '~/lib/checkout';
 import {NOTIFY_CTA_LABEL} from '~/lib/ctaLabel';
 import {capture} from '~/lib/posthog';
 import {buildOpenGraphTags, canonicalUrl} from '~/lib/seo';
@@ -54,6 +55,7 @@ export default function Homepage() {
 }
 
 function Hero() {
+  const checkoutEnabled = useCheckoutEnabled();
   return (
     <section className="home-hero" aria-labelledby="hero-title">
       <div className="page-width hero-grid">
@@ -67,10 +69,10 @@ function Hero() {
           <div className="hero-actions">
             <Link
               className="button button-primary"
-              to="/me-prevenir"
+              to={checkoutEnabled ? '/formules' : '/me-prevenir'}
               onClick={() => capture('cta_click', {placement: 'home_hero'})}
             >
-              {NOTIFY_CTA_LABEL}
+              {checkoutEnabled ? FORMULES_CTA_LABEL : NOTIFY_CTA_LABEL}
             </Link>
           </div>
         </div>
@@ -91,11 +93,15 @@ function Hero() {
 }
 
 function DreamSection() {
+  const checkoutEnabled = useCheckoutEnabled();
   return (
     <HowItWorks headingId="dream-title">
       <div className="dream-cta">
-        <Link className="button button-primary" to="/abonnements">
-          Découvrir nos abonnements
+        <Link
+          className="button button-primary"
+          to={checkoutEnabled ? '/formules' : '/abonnements'}
+        >
+          {checkoutEnabled ? FORMULES_CTA_LABEL : 'Découvrir nos abonnements'}
         </Link>
       </div>
     </HowItWorks>
@@ -103,6 +109,7 @@ function DreamSection() {
 }
 
 function MissionSection() {
+  const checkoutEnabled = useCheckoutEnabled();
   return (
     <section className="mission-section" aria-labelledby="mission-title">
       <div className="page-width section-heading centered">
@@ -112,8 +119,11 @@ function MissionSection() {
           cherchant le matériel parfait. My Hobbees prépare tout pour que tu
           puisses simplement commencer.
         </p>
-        <Link className="button button-primary" to="/abonnements">
-          Découvrir nos abonnements
+        <Link
+          className="button button-primary"
+          to={checkoutEnabled ? '/formules' : '/abonnements'}
+        >
+          {checkoutEnabled ? FORMULES_CTA_LABEL : 'Découvrir nos abonnements'}
         </Link>
       </div>
     </section>
@@ -121,6 +131,7 @@ function MissionSection() {
 }
 
 function ActivitiesSection() {
+  const checkoutEnabled = useCheckoutEnabled();
   return (
     <section className="home-activities" aria-labelledby="activities-title">
       <div className="page-width">
@@ -132,7 +143,11 @@ function ActivitiesSection() {
             <li key={activity}>
               <Link
                 className="home-activity-card"
-                to={`/me-prevenir?activity=${activity}`}
+                to={
+                  checkoutEnabled
+                    ? '/formules'
+                    : `/me-prevenir?activity=${activity}`
+                }
                 onClick={() =>
                   capture('cta_click', {placement: 'home_activity', activity})
                 }
@@ -150,7 +165,11 @@ function ActivitiesSection() {
             <li key={offer.slug}>
               <Link
                 className="home-offer-link"
-                to={`/me-prevenir?offer=${offer.slug}`}
+                to={
+                  checkoutEnabled
+                    ? '/formules'
+                    : `/me-prevenir?offer=${offer.slug}`
+                }
                 onClick={() =>
                   capture('cta_click', {
                     placement: 'home_offer',
