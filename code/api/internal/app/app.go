@@ -64,6 +64,7 @@ func New() *chi.Mux {
 		r.Post("/webhooks/stripe", routes.StripeWebhook)
 		r.Get("/box-plans/public", routes.ListPublicBoxPlans)
 		r.Get("/subscription-plans/public", routes.ListPublicSubscriptionPlans)
+		r.Get("/settings/public", routes.GetPublicSettings)
 
 		// --- Tout le reste de /v1 est protégé par défaut. ---
 		// A single point of truth: anything mounted inside this group
@@ -91,6 +92,7 @@ func New() *chi.Mux {
 				r.Use(auth.RequireSuperAdmin)
 				r.Mount("/admins", routes.Admins())
 				r.Post("/stripe/sync-plans", routes.SyncPlansToStripe)
+				r.Method(http.MethodPut, "/settings/checkout", routes.UpdateCheckoutSetting)
 			})
 		})
 

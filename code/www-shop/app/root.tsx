@@ -14,7 +14,8 @@ import {
 import type {Route} from './+types/root';
 import favicon from '~/assets/app-logo-noel.webp';
 import {attributionCookie, captureAttribution, readAttribution} from '~/lib/attribution';
-import {posthogConfig} from '~/lib/env';
+import {fetchCheckoutEnabled} from '~/lib/checkout';
+import {apiBaseUrl, posthogConfig} from '~/lib/env';
 import {useNonce} from '~/lib/nonce';
 import {initPostHog} from '~/lib/posthog';
 import {canonicalUrl, defaultShareTags, organizationJsonLd} from '~/lib/seo';
@@ -102,6 +103,7 @@ export async function loader({request}: Route.LoaderArgs) {
     organizationSchema,
     siteOrigin: new URL(canonicalUrl(request, '/')).origin,
     posthog: posthogConfig(),
+    checkoutEnabled: await fetchCheckoutEnabled(apiBaseUrl()),
   };
 
   if (!captured) return payload;

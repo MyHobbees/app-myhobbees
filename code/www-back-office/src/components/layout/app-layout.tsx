@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import {
   Boxes,
+  CreditCard,
   Database,
   LayoutDashboard,
   LogOut,
@@ -75,6 +76,12 @@ const navGroups: { label: string; items: NavItem[] }[] = [
     label: 'Système',
     items: [
       { title: 'Outils dev', url: '/dev-tools', icon: Wrench, stgOnly: true },
+      {
+        title: 'Paiement',
+        url: '/checkout-switch',
+        icon: CreditCard,
+        superAdminOnly: true,
+      },
       {
         title: 'Administrateurs',
         url: '/admins',
