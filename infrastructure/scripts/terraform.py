@@ -7,15 +7,15 @@ SERVICES = ['fronts', 'database', 'api']
 ENVIRONMENTS = ['stg', 'prd']
 SERVICE_SECRETS = {
     'database': ['db_password'],
-    'api':      ['db_app_password', 'jwt_secret', 'shopify_store_domain', 'shopify_client_id', 'shopify_client_secret', 'admin_email', 'admin_password_hash', 'credential_share_secret', 'posthog_personal_api_key', 'posthog_project_id', 'github_actions_token', 'stripe_secret_key', 'stripe_webhook_secret', 'stripe_publishable_key', 'easypost_api_key']
+    'api':      ['db_app_password', 'jwt_secret', 'admin_email', 'admin_password_hash', 'credential_share_secret', 'posthog_personal_api_key', 'posthog_project_id', 'github_actions_token', 'stripe_secret_key', 'stripe_webhook_secret', 'stripe_publishable_key', 'easypost_api_key', 'easypost_from_address', 'easypost_parcel']
 }
 
-# Secrets not required for this (service, env): admin login, Shopify sync, the
+# Secrets not required for this (service, env): admin login, EasyPost labels, the
 # PostHog analytics overview, and on-demand stg migrations stay disabled
 # until these are provided; Terraform falls back to "" defaults.
 OPTIONAL_SECRETS = {
-    ('api', 'prd'): ['shopify_store_domain', 'shopify_client_id', 'shopify_client_secret', 'admin_email', 'admin_password_hash', 'posthog_personal_api_key', 'posthog_project_id', 'github_actions_token'],
-    ('api', 'stg'): ['posthog_personal_api_key', 'posthog_project_id', 'github_actions_token'],
+    ('api', 'prd'): ['easypost_from_address', 'easypost_parcel', 'admin_email', 'admin_password_hash', 'posthog_personal_api_key', 'posthog_project_id', 'github_actions_token'],
+    ('api', 'stg'): ['easypost_from_address', 'easypost_parcel', 'posthog_personal_api_key', 'posthog_project_id', 'github_actions_token'],
 }
 
 if len(sys.argv) != 3:
