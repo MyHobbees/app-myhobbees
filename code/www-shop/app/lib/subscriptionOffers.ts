@@ -35,6 +35,7 @@ export interface SubscriptionOfferEstimatedPrice {
 
 export interface SubscriptionOfferAppFeature {
   description: string;
+  icon: LucideIcon;
   title: string;
 }
 
@@ -144,19 +145,23 @@ export const SUBSCRIPTION_OFFERS: Record<SubscriptionOfferSlug, SubscriptionOffe
         'L’application My Hobbees est actuellement en cours de développement. L’accès sera activé avec ton abonnement lors de sa disponibilité.',
       features: [
         {
+          icon: CirclePlay,
           title: 'Tutoriels vidéo',
           description:
             'Retrouve les gestes, explications et astuces pour avancer à ton rythme.',
         },
         {
+          icon: TrendingUp,
           title: 'Suivi de progression',
           description: 'Garde une trace de tes créations et de ce que tu as appris.',
         },
         {
+          icon: Users,
           title: 'Communauté',
           description: 'Échange avec d’autres personnes qui découvrent et créent.',
         },
         {
+          icon: Sparkles,
           title: 'Défis créatifs',
           description: 'Trouve de nouvelles idées et garde l’envie d’essayer.',
         },
