@@ -1,15 +1,15 @@
 import {useRouteLoaderData} from 'react-router';
-import type {PlanTheme} from '~/lib/plans';
+import type {CartLine} from '~/lib/cart';
 import type {RootLoader} from '~/root';
 
 export type CheckoutRequest =
-  | {type: 'one_off'; boxPlanId: number}
-  | {type: 'subscription'; theme: PlanTheme | null};
+  | {type: 'cart'; items: readonly CartLine[]}
+  | {type: 'subscription'; subscriptionPlanId: number};
 
 const CHECKOUT_TIMEOUT_MS = 10000;
 const SETTINGS_TIMEOUT_MS = 2500;
 
-export const FORMULES_CTA_LABEL = 'Nos formules';
+export const BOXES_CTA_LABEL = 'Nos box';
 
 export async function fetchCheckoutEnabled(
   apiBaseUrl: string,
@@ -32,6 +32,10 @@ export function useCheckoutEnabled(): boolean {
   return useRouteLoaderData<RootLoader>('root')?.checkoutEnabled === true;
 }
 
+export function useCartCount(): number {
+  return useRouteLoaderData<RootLoader>('root')?.cartCount ?? 0;
+}
+
 export async function createCheckoutSession(
   apiBaseUrl: string,
   request: CheckoutRequest,
@@ -39,9 +43,12 @@ export async function createCheckoutSession(
   if (!apiBaseUrl) return null;
 
   const body =
-    request.type === 'one_off'
-      ? {type: request.type, box_plan_id: request.boxPlanId}
-      : {type: request.type, ...(request.theme ? {theme: request.theme} : {})};
+    request.type === 'cart'
+      ? {type: request.type, items: request.items}
+      : {
+          type: request.type,
+          subscription_plan_id: request.subscriptionPlanId,
+        };
 
   try {
     const response = await fetch(`${apiBaseUrl}/v1/checkout/session`, {

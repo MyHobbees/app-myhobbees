@@ -8,3 +8,7 @@ export function posthogConfig() {
     host: process.env.PUBLIC_POSTHOG_HOST ?? '',
   };
 }
+
+export function cartCookieSecret(): string {
+  return process.env.CART_COOKIE_SECRET || 'my-hobbees-cart-dev-secret';
+}

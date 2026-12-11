@@ -1,34 +1,17 @@
 import {data, Link, redirect} from 'react-router';
 import type {Route} from './+types/checkout';
-import {
-  createCheckoutSession,
-  fetchCheckoutEnabled,
-  type CheckoutRequest,
-} from '~/lib/checkout';
+import {createCheckoutSession, fetchCheckoutEnabled} from '~/lib/checkout';
 import {apiBaseUrl} from '~/lib/env';
-import {PLAN_THEMES, type PlanTheme} from '~/lib/plans';
 
 export const meta: Route.MetaFunction = () => [
   {title: 'Paiement | My Hobbees'},
   {name: 'robots', content: 'noindex'},
 ];
 
-function parseCheckoutRequest(form: FormData): CheckoutRequest | null {
-  const type = form.get('type');
-  if (type === 'one_off') {
-    const boxPlanId = Number(form.get('box_plan_id'));
-    return Number.isInteger(boxPlanId) && boxPlanId > 0
-      ? {type, boxPlanId}
-      : null;
-  }
-  if (type === 'subscription') {
-    const theme = form.get('theme');
-    if (theme === null || theme === '') return {type, theme: null};
-    return PLAN_THEMES.includes(theme as PlanTheme)
-      ? {type, theme: theme as PlanTheme}
-      : null;
-  }
-  return null;
+function parseSubscriptionPlanId(form: FormData): number | null {
+  if (form.get('type') !== 'subscription') return null;
+  const id = Number(form.get('subscription_plan_id'));
+  return Number.isInteger(id) && id > 0 ? id : null;
 }
 
 export async function action({request}: Route.ActionArgs) {
@@ -36,12 +19,15 @@ export async function action({request}: Route.ActionArgs) {
     return data({ok: false}, {status: 503});
   }
 
-  const checkout = parseCheckoutRequest(await request.formData());
-  if (!checkout) {
+  const subscriptionPlanId = parseSubscriptionPlanId(await request.formData());
+  if (!subscriptionPlanId) {
     return data({ok: false}, {status: 400});
   }
 
-  const url = await createCheckoutSession(apiBaseUrl(), checkout);
+  const url = await createCheckoutSession(apiBaseUrl(), {
+    type: 'subscription',
+    subscriptionPlanId,
+  });
   if (!url) {
     return data({ok: false}, {status: 502});
   }

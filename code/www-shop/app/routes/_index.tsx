@@ -6,7 +6,7 @@ import {BoxIllustration} from '~/components/BoxIllustration';
 import {GeneratedImageNote} from '~/components/GeneratedImageNote';
 import {HowItWorks} from '~/components/HowItWorks';
 import {BOX_LIST} from '~/lib/boxes';
-import {FORMULES_CTA_LABEL, useCheckoutEnabled} from '~/lib/checkout';
+import {BOXES_CTA_LABEL, useCheckoutEnabled} from '~/lib/checkout';
 import {NOTIFY_CTA_LABEL} from '~/lib/ctaLabel';
 import {capture} from '~/lib/posthog';
 import {buildOpenGraphTags, canonicalUrl} from '~/lib/seo';
@@ -69,10 +69,10 @@ function Hero() {
           <div className="hero-actions">
             <Link
               className="button button-primary"
-              to={checkoutEnabled ? '/formules' : '/me-prevenir'}
+              to={checkoutEnabled ? '/collections/all' : '/me-prevenir'}
               onClick={() => capture('cta_click', {placement: 'home_hero'})}
             >
-              {checkoutEnabled ? FORMULES_CTA_LABEL : NOTIFY_CTA_LABEL}
+              {checkoutEnabled ? BOXES_CTA_LABEL : NOTIFY_CTA_LABEL}
             </Link>
           </div>
         </div>
@@ -99,9 +99,9 @@ function DreamSection() {
       <div className="dream-cta">
         <Link
           className="button button-primary"
-          to={checkoutEnabled ? '/formules' : '/abonnements'}
+          to={checkoutEnabled ? '/collections/all' : '/abonnements'}
         >
-          {checkoutEnabled ? FORMULES_CTA_LABEL : 'Découvrir nos abonnements'}
+          {checkoutEnabled ? BOXES_CTA_LABEL : 'Découvrir nos abonnements'}
         </Link>
       </div>
     </HowItWorks>
@@ -109,7 +109,6 @@ function DreamSection() {
 }
 
 function MissionSection() {
-  const checkoutEnabled = useCheckoutEnabled();
   return (
     <section className="mission-section" aria-labelledby="mission-title">
       <div className="page-width section-heading centered">
@@ -119,11 +118,8 @@ function MissionSection() {
           cherchant le matériel parfait. My Hobbees prépare tout pour que tu
           puisses simplement commencer.
         </p>
-        <Link
-          className="button button-primary"
-          to={checkoutEnabled ? '/formules' : '/abonnements'}
-        >
-          {checkoutEnabled ? FORMULES_CTA_LABEL : 'Découvrir nos abonnements'}
+        <Link className="button button-primary" to="/abonnements">
+          Découvrir nos abonnements
         </Link>
       </div>
     </section>
@@ -145,7 +141,7 @@ function ActivitiesSection() {
                 className="home-activity-card"
                 to={
                   checkoutEnabled
-                    ? '/formules'
+                    ? '/collections/all'
                     : `/me-prevenir?activity=${activity}`
                 }
                 onClick={() =>
@@ -167,7 +163,7 @@ function ActivitiesSection() {
                 className="home-offer-link"
                 to={
                   checkoutEnabled
-                    ? '/formules'
+                    ? `/abonnements/${offer.slug}`
                     : `/me-prevenir?offer=${offer.slug}`
                 }
                 onClick={() =>

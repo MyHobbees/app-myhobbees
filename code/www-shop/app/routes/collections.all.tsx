@@ -1,13 +1,13 @@
 import {Link, useLoaderData} from 'react-router';
 import type {Route} from './+types/collections.all';
 import {Check} from 'lucide-react';
-import {CheckoutButton} from '~/components/CheckoutButton';
+import {AddToCartButton} from '~/components/AddToCartButton';
 import {BoxIllustration} from '~/components/BoxIllustration';
 import {EditorialHero} from '~/components/EditorialHero';
 import {FaqSection} from '~/components/FaqSection';
 import {GeneratedImageNote} from '~/components/GeneratedImageNote';
 import {BOX_LIST} from '~/lib/boxes';
-import {fetchCheckoutEnabled, FORMULES_CTA_LABEL, useCheckoutEnabled} from '~/lib/checkout';
+import {fetchCheckoutEnabled} from '~/lib/checkout';
 import {apiBaseUrl} from '~/lib/env';
 import {
   boxPlanForTheme,
@@ -60,7 +60,6 @@ export async function loader({request}: Route.LoaderArgs) {
 
 export default function Collection() {
   const {purchasable} = useLoaderData<typeof loader>();
-  const checkoutEnabled = useCheckoutEnabled();
 
   return (
     <article className="editorial-page boxes-page" aria-labelledby="boxes-title">
@@ -132,31 +131,22 @@ export default function Collection() {
                     <p className="product-item-price">
                       {formatPrice(purchasable[box.slug].priceCents)}
                     </p>
-                    <CheckoutButton
-                      checkout={{
-                        type: 'one_off',
-                        boxPlanId: purchasable[box.slug].id,
-                      }}
+                    <AddToCartButton
+                      boxPlanId={purchasable[box.slug].id}
                       className="button button-primary product-item-cta"
-                      onClick={() =>
+                      onAdd={() =>
                         capture('cta_click', {
                           placement: 'boxes_card',
                           activity: box.activity,
                           checkout: true,
                         })
                       }
-                    >
-                      Acheter
-                    </CheckoutButton>
+                    />
                   </>
                 ) : (
                   <Link
                     className="button button-primary product-item-cta"
-                    to={
-                      checkoutEnabled
-                        ? '/formules'
-                        : `/me-prevenir?activity=${box.activity}`
-                    }
+                    to={`/me-prevenir?activity=${box.activity}`}
                     onClick={() =>
                       capture('cta_click', {
                         placement: 'boxes_card',
@@ -164,7 +154,7 @@ export default function Collection() {
                       })
                     }
                 >
-                    {checkoutEnabled ? FORMULES_CTA_LABEL : 'Préviens-moi'}
+                    Préviens-moi
                 </Link>
                 )}
               </div>

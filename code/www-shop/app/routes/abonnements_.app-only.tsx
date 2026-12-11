@@ -1,6 +1,8 @@
+import {useLoaderData} from 'react-router';
 import type {Route} from './+types/abonnements_.app-only';
 import {SubscriptionOfferPage} from '~/components/SubscriptionOfferPage';
 import {SUBSCRIPTION_OFFERS} from '~/lib/subscriptionOffers';
+import {loadOfferPurchase} from '~/lib/offerPurchase.server';
 import {buildOpenGraphTags, canonicalUrl} from '~/lib/seo';
 
 const offer = SUBSCRIPTION_OFFERS['app-only'];
@@ -23,10 +25,12 @@ export const meta: Route.MetaFunction = ({data}) => [
 
 export async function loader({request}: Route.LoaderArgs) {
   return {
+    purchase: await loadOfferPurchase('app_only'),
     canonicalUrl: canonicalUrl(request, '/abonnements/app-only'),
   };
 }
 
 export default function AppOnlyOfferPage() {
-  return <SubscriptionOfferPage offer={offer} />;
+  const {purchase} = useLoaderData<typeof loader>();
+  return <SubscriptionOfferPage offer={offer} purchase={purchase} />;
 }
