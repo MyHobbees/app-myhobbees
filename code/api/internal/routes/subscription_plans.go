@@ -34,7 +34,7 @@ func (b subscriptionPlanBody) validate() string {
 	if !subscriptionFrequencies[b.Frequency] {
 		return "Invalid frequency"
 	}
-	if b.PriceCents == nil || *b.PriceCents < 0 {
+	if b.PriceCents == nil || *b.PriceCents < 0 || *b.PriceCents > maxPriceCents {
 		return "price_cents must be a non-negative integer"
 	}
 	return ""

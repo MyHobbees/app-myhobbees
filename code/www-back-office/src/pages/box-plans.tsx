@@ -31,7 +31,7 @@ import {
   type BoxPlanInput,
   type BoxTheme,
 } from '@/lib/api'
-import { formatCents } from '@/lib/format'
+import { formatCents, parsePriceCents } from '@/lib/format'
 
 const selectClassName =
   'h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50'
@@ -41,12 +41,6 @@ const themeLabels: Record<BoxTheme, string> = {
   tricot: 'Tricot',
   broderie: 'Broderie',
   macrame: 'Macramé',
-}
-
-function parsePriceCents(value: string) {
-  const normalized = value.trim().replace(',', '.')
-  if (!/^\d+(\.\d{1,2})?$/.test(normalized)) return null
-  return Math.round(Number(normalized) * 100)
 }
 
 function sortPlans(plans: BoxPlan[]) {

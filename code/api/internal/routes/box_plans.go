@@ -18,6 +18,8 @@ import (
 	"github.com/myhobbees/api/internal/httpjson"
 )
 
+const maxPriceCents = 100000000
+
 var boxPlanThemes = map[string]bool{
 	"crochet":  true,
 	"tricot":   true,
@@ -44,7 +46,7 @@ func (b boxPlanBody) validate() string {
 	if strings.TrimSpace(b.Name) == "" {
 		return "Name is required"
 	}
-	if b.PriceCents == nil || *b.PriceCents < 0 {
+	if b.PriceCents == nil || *b.PriceCents < 0 || *b.PriceCents > maxPriceCents {
 		return "price_cents must be a non-negative integer"
 	}
 	return ""
