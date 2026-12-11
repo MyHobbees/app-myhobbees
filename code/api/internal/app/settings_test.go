@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -41,6 +42,12 @@ func settingsTestPool(t *testing.T) *pgxpool.Pool {
 		t.Skipf("local dev postgres unreachable: %v", err)
 	}
 	reset := func() error {
+		if _, err := pool.Exec(ctx, `DELETE FROM credential_shares`); err != nil {
+			return err
+		}
+		if _, err := pool.Exec(ctx, `DELETE FROM admins`); err != nil {
+			return err
+		}
 		_, err := pool.Exec(ctx, `
 			INSERT INTO app_settings (key, value) VALUES ('checkout_enabled', 'false')
 			ON CONFLICT (key) DO UPDATE SET value = 'false'`)
@@ -53,9 +60,20 @@ func settingsTestPool(t *testing.T) *pgxpool.Pool {
 	return pool
 }
 
-func settingsToken(t *testing.T, isSuperAdmin bool) string {
+func settingsAdmin(t *testing.T, pool *pgxpool.Pool, email string, isSuperAdmin bool) string {
 	t.Helper()
-	token, err := jwt.Sign(settingsTestSecret, "1", "admin@myhobbees.fr", isSuperAdmin, jwt.AudienceBackoffice, time.Hour)
+	var id int64
+	if err := pool.QueryRow(context.Background(), `
+		INSERT INTO admins (email, password_hash, is_super_admin) VALUES ($1, 'x', $2) RETURNING id`,
+		email, isSuperAdmin).Scan(&id); err != nil {
+		t.Fatalf("insert admin: %v", err)
+	}
+	return settingsToken(t, strconv.FormatInt(id, 10), isSuperAdmin)
+}
+
+func settingsToken(t *testing.T, subject string, isSuperAdmin bool) string {
+	t.Helper()
+	token, err := jwt.Sign(settingsTestSecret, subject, "admin@myhobbees.fr", isSuperAdmin, jwt.AudienceBackoffice, time.Hour)
 	if err != nil {
 		t.Fatalf("sign: %v", err)
 	}
@@ -85,7 +103,7 @@ func TestPublicSettingsDefaultOffAndNoAuthRequired(t *testing.T) {
 }
 
 func TestUpdateCheckoutSettingSuperAdminToggles(t *testing.T) {
-	settingsTestPool(t)
+	pool := settingsTestPool(t)
 	srv := httptest.NewServer(New())
 	defer srv.Close()
 
@@ -120,14 +138,17 @@ func TestUpdateCheckoutSettingSuperAdminToggles(t *testing.T) {
 	if got := put("", `{"checkout_enabled":true}`); got != http.StatusUnauthorized {
 		t.Fatalf("no token: expected 401, got %d", got)
 	}
-	if got := put(settingsToken(t, false), `{"checkout_enabled":true}`); got != http.StatusForbidden {
+	if got := put(settingsAdmin(t, pool, "plain@myhobbees.fr", false), `{"checkout_enabled":true}`); got != http.StatusForbidden {
 		t.Fatalf("non super-admin: expected 403, got %d", got)
+	}
+	if got := put(settingsToken(t, "999999", true), `{"checkout_enabled":true}`); got != http.StatusForbidden {
+		t.Fatalf("deleted super-admin with a valid token: expected 403, got %d", got)
 	}
 	if enabled() {
 		t.Fatal("a rejected PUT must not change the flag")
 	}
 
-	super := settingsToken(t, true)
+	super := settingsAdmin(t, pool, "super@myhobbees.fr", true)
 	if got := put(super, `{}`); got != http.StatusBadRequest {
 		t.Fatalf("missing field: expected 400, got %d", got)
 	}

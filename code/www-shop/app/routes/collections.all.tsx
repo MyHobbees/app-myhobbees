@@ -7,6 +7,7 @@ import {EditorialHero} from '~/components/EditorialHero';
 import {FaqSection} from '~/components/FaqSection';
 import {GeneratedImageNote} from '~/components/GeneratedImageNote';
 import {BOX_LIST} from '~/lib/boxes';
+import {fetchCheckoutEnabled, FORMULES_CTA_LABEL, useCheckoutEnabled} from '~/lib/checkout';
 import {apiBaseUrl} from '~/lib/env';
 import {
   boxPlanForTheme,
@@ -39,7 +40,11 @@ export const meta: Route.MetaFunction = ({data}) => {
 };
 
 export async function loader({request}: Route.LoaderArgs) {
-  const result = await fetchPublicBoxPlans(apiBaseUrl());
+  const baseUrl = apiBaseUrl();
+  const result = await fetchPublicBoxPlans(
+    baseUrl,
+    await fetchCheckoutEnabled(baseUrl),
+  );
   const purchasable: Record<string, {id: number; priceCents: number}> = {};
   if (result.ok) {
     for (const box of BOX_LIST) {
@@ -55,6 +60,7 @@ export async function loader({request}: Route.LoaderArgs) {
 
 export default function Collection() {
   const {purchasable} = useLoaderData<typeof loader>();
+  const checkoutEnabled = useCheckoutEnabled();
 
   return (
     <article className="editorial-page boxes-page" aria-labelledby="boxes-title">
@@ -146,7 +152,11 @@ export default function Collection() {
                 ) : (
                   <Link
                     className="button button-primary product-item-cta"
-                    to={`/me-prevenir?activity=${box.activity}`}
+                    to={
+                      checkoutEnabled
+                        ? '/formules'
+                        : `/me-prevenir?activity=${box.activity}`
+                    }
                     onClick={() =>
                       capture('cta_click', {
                         placement: 'boxes_card',
@@ -154,7 +164,7 @@ export default function Collection() {
                       })
                     }
                 >
-                    Préviens-moi
+                    {checkoutEnabled ? FORMULES_CTA_LABEL : 'Préviens-moi'}
                 </Link>
                 )}
               </div>

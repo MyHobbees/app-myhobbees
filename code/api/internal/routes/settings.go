@@ -51,7 +51,9 @@ func GetPublicSettings(w http.ResponseWriter, req *http.Request) {
 	httpjson.OK(w, http.StatusOK, checkoutSettingJSON{CheckoutEnabled: enabled})
 }
 
-func UpdateCheckoutSetting(w http.ResponseWriter, req *http.Request) {
+var UpdateCheckoutSetting http.Handler = requireLiveSuperAdmin(http.HandlerFunc(updateCheckoutSetting))
+
+func updateCheckoutSetting(w http.ResponseWriter, req *http.Request) {
 	var body struct {
 		CheckoutEnabled *bool `json:"checkout_enabled"`
 	}

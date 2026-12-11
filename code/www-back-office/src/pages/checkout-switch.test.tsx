@@ -64,6 +64,18 @@ describe('CheckoutSwitchPage', () => {
     expect(await screen.findByText('Paiement activé')).toBeInTheDocument()
   })
 
+  it('requires confirmation when the environment is unknown', async () => {
+    const user = userEvent.setup()
+    useEnvStore.setState({ env: null })
+
+    render(<CheckoutSwitchPage />)
+    await screen.findByText('Paiement désactivé')
+    await user.click(screen.getByRole('switch'))
+
+    expect(await screen.findByRole('alertdialog')).toBeInTheDocument()
+    expect(api.setCheckoutEnabled).not.toHaveBeenCalled()
+  })
+
   it('does not change anything when the prd confirmation is cancelled', async () => {
     const user = userEvent.setup()
     useEnvStore.setState({ env: 'prd' })

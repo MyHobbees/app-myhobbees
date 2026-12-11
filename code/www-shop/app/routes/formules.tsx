@@ -29,14 +29,14 @@ export const meta: Route.MetaFunction = ({data}) => [
 
 export async function loader() {
   const baseUrl = apiBaseUrl();
-  const [checkoutEnabled, boxPlans, subscriptionPlans] = await Promise.all([
-    fetchCheckoutEnabled(baseUrl),
-    fetchPublicBoxPlans(baseUrl),
-    fetchPublicSubscriptionPlans(baseUrl),
+  const enabled = await fetchCheckoutEnabled(baseUrl);
+  const [boxPlans, subscriptionPlans] = await Promise.all([
+    fetchPublicBoxPlans(baseUrl, enabled),
+    fetchPublicSubscriptionPlans(baseUrl, enabled),
   ]);
 
   return {
-    checkoutEnabled,
+    checkoutEnabled: enabled,
     boxPlans: boxPlans.ok ? boxPlans.plans : null,
     subscriptionPlan: subscriptionPlans.ok
       ? (subscriptionPlans.plans[0] ?? undefined)

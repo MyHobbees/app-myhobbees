@@ -64,7 +64,7 @@ export function CheckoutSwitchPage() {
   }
 
   function onToggle(next: boolean) {
-    if (next && env === 'prd') {
+    if (next && env !== 'stg' && env !== 'loc') {
       setConfirmOpen(true)
       return
     }

@@ -1,4 +1,3 @@
-import {fetchCheckoutEnabled} from '~/lib/checkout';
 
 export const PLAN_THEMES = ['crochet', 'tricot', 'broderie', 'macrame'] as const;
 
@@ -106,15 +105,17 @@ async function fetchPublicPlans<T>(
 
 export async function fetchPublicBoxPlans(
   apiBaseUrl: string,
+  checkoutEnabled: boolean,
 ): Promise<PlansResult<BoxPlan>> {
-  if (!(await fetchCheckoutEnabled(apiBaseUrl))) return {ok: false};
+  if (!checkoutEnabled) return {ok: false};
   return fetchPublicPlans(apiBaseUrl, '/v1/box-plans/public', parseBoxPlan);
 }
 
 export async function fetchPublicSubscriptionPlans(
   apiBaseUrl: string,
+  checkoutEnabled: boolean,
 ): Promise<PlansResult<SubscriptionPlan>> {
-  if (!(await fetchCheckoutEnabled(apiBaseUrl))) return {ok: false};
+  if (!checkoutEnabled) return {ok: false};
   return fetchPublicPlans(
     apiBaseUrl,
     '/v1/subscription-plans/public',

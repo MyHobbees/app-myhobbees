@@ -3,6 +3,7 @@ import {CircleCheck, Check, Info, RefreshCw, Package} from 'lucide-react';
 import type {LucideIcon} from 'lucide-react';
 import appLogo from '~/assets/app-logo.webp';
 import {CheckoutButton} from '~/components/CheckoutButton';
+import {FORMULES_CTA_LABEL, useCheckoutEnabled} from '~/lib/checkout';
 import {BoxIllustration} from '~/components/BoxIllustration';
 import {FaqSection} from '~/components/FaqSection';
 import {GeneratedImageNote} from '~/components/GeneratedImageNote';
@@ -303,11 +304,12 @@ function OfferCta({
   offer: SubscriptionOffer;
   purchase: SubscriptionOfferPurchase | null;
 }) {
+  const checkoutEnabled = useCheckoutEnabled();
   if (!purchase) {
     return (
       <Link
         className="button button-primary offer-cta"
-        to={`/me-prevenir?offer=${offer.slug}`}
+        to={checkoutEnabled ? '/formules' : `/me-prevenir?offer=${offer.slug}`}
         onClick={() =>
           capture('offer_click', {
             offer: offer.slug,
@@ -315,7 +317,7 @@ function OfferCta({
           })
         }
       >
-        {NOTIFY_CTA_LABEL}
+        {checkoutEnabled ? FORMULES_CTA_LABEL : NOTIFY_CTA_LABEL}
       </Link>
     );
   }
