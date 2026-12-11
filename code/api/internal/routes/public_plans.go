@@ -21,6 +21,7 @@ type publicBoxPlanJSON struct {
 type publicSubscriptionPlanJSON struct {
 	ID         int64  `json:"id"`
 	Name       string `json:"name"`
+	Kind       string `json:"kind"`
 	Frequency  string `json:"frequency"`
 	PriceCents int    `json:"price_cents"`
 }
@@ -73,7 +74,7 @@ func ListPublicSubscriptionPlans(w http.ResponseWriter, req *http.Request) {
 	}
 
 	rows, err := pool.Query(req.Context(), `
-		SELECT id, name, frequency, price_cents
+		SELECT id, name, kind, frequency, price_cents
 		FROM subscription_plans
 		WHERE active
 		ORDER BY id`)
@@ -87,7 +88,7 @@ func ListPublicSubscriptionPlans(w http.ResponseWriter, req *http.Request) {
 	plans := make([]publicSubscriptionPlanJSON, 0)
 	for rows.Next() {
 		var p publicSubscriptionPlanJSON
-		if err := rows.Scan(&p.ID, &p.Name, &p.Frequency, &p.PriceCents); err != nil {
+		if err := rows.Scan(&p.ID, &p.Name, &p.Kind, &p.Frequency, &p.PriceCents); err != nil {
 			log.Printf("public subscription-plans: scan: %v", err)
 			httpjson.Error(w, http.StatusBadGateway, "Could not load subscription plans")
 			return

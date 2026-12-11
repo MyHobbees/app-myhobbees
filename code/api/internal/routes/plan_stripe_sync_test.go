@@ -276,7 +276,7 @@ func TestSubscriptionPlanStripeSync(t *testing.T) {
 	srv := plansServer(t)
 	token := tokenFor(t, 1, "admin@myhobbees.fr", false)
 
-	res := doJSON(t, http.MethodPost, srv.URL+"/subscription-plans", token, map[string]any{"name": "Abo", "frequency": "monthly", "price_cents": 3490})
+	res := doJSON(t, http.MethodPost, srv.URL+"/subscription-plans", token, map[string]any{"name": "Abo", "kind": "box_app", "frequency": "monthly", "price_cents": 3490})
 	if res.StatusCode != http.StatusCreated {
 		t.Fatalf("create: expected 201, got %d", res.StatusCode)
 	}
@@ -291,7 +291,7 @@ func TestSubscriptionPlanStripeSync(t *testing.T) {
 	}
 
 	url := srv.URL + "/subscription-plans/" + strconv.FormatInt(created.ID, 10)
-	res = doJSON(t, http.MethodPut, url, token, map[string]any{"name": "Abo", "frequency": "monthly", "price_cents": 3990, "active": true})
+	res = doJSON(t, http.MethodPut, url, token, map[string]any{"name": "Abo", "kind": "box_app", "frequency": "monthly", "price_cents": 3990, "active": true})
 	if res.StatusCode != http.StatusOK {
 		t.Fatalf("update: expected 200, got %d", res.StatusCode)
 	}
@@ -304,7 +304,7 @@ func TestSubscriptionPlanStripeSync(t *testing.T) {
 	}
 
 	fake.setFail(true)
-	res = doJSON(t, http.MethodPut, url, token, map[string]any{"name": "Abo", "frequency": "monthly", "price_cents": 100, "active": true})
+	res = doJSON(t, http.MethodPut, url, token, map[string]any{"name": "Abo", "kind": "box_app", "frequency": "monthly", "price_cents": 100, "active": true})
 	if res.StatusCode != http.StatusBadGateway {
 		t.Fatalf("expected 502, got %d", res.StatusCode)
 	}
@@ -430,7 +430,7 @@ func TestSubscriptionPlanStripeFailureSavesNothing(t *testing.T) {
 	srv := plansServer(t)
 	token := tokenFor(t, 1, "admin@myhobbees.fr", false)
 
-	res := doJSON(t, http.MethodPost, srv.URL+"/subscription-plans", token, map[string]any{"name": "Abo", "frequency": "monthly", "price_cents": 3490})
+	res := doJSON(t, http.MethodPost, srv.URL+"/subscription-plans", token, map[string]any{"name": "Abo", "kind": "box_app", "frequency": "monthly", "price_cents": 3490})
 	if res.StatusCode != http.StatusBadGateway {
 		t.Fatalf("expected 502, got %d", res.StatusCode)
 	}

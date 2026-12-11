@@ -27,7 +27,7 @@ func testAdminsPool(t *testing.T) *pgxpool.Pool {
 	t.Helper()
 
 	t.Setenv("DB_HOST", "localhost")
-	t.Setenv("DB_PORT", "5433")
+	t.Setenv("DB_PORT", testDBPort())
 	t.Setenv("DB_NAME", "myhobbees_loc")
 	t.Setenv("DB_USERNAME", "myhobbees")
 	t.Setenv("DB_PASSWORD", "myhobbees")

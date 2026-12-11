@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"testing"
 
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -15,7 +16,11 @@ import (
 func publicPlansTestPool(t *testing.T) *pgxpool.Pool {
 	t.Helper()
 	t.Setenv("DB_HOST", "localhost")
-	t.Setenv("DB_PORT", "5433")
+	port := os.Getenv("TEST_DB_PORT")
+	if port == "" {
+		port = "5433"
+	}
+	t.Setenv("DB_PORT", port)
 	t.Setenv("DB_NAME", "myhobbees_loc")
 	t.Setenv("DB_USERNAME", "myhobbees")
 	t.Setenv("DB_PASSWORD", "myhobbees")
@@ -55,9 +60,11 @@ func TestPublicPlansExposeActivePlansOnly(t *testing.T) {
 		t.Fatalf("seed box plans: %v", err)
 	}
 	if _, err := pool.Exec(ctx, `
-		INSERT INTO subscription_plans (name, frequency, price_cents, stripe_product_id, stripe_price_id, active) VALUES
-		('Abonnement actif', 'monthly', 3490, 'prod_sub', 'price_sub', TRUE),
-		('Abonnement inactif', 'monthly', 4490, 'prod_sub2', 'price_sub2', FALSE)`); err != nil {
+		INSERT INTO subscription_plans (name, kind, frequency, price_cents, stripe_product_id, stripe_price_id, active) VALUES
+		('Box decouverte', 'box', 'monthly', 3000, 'prod_sub', 'price_sub', TRUE),
+		('Box decouverte + app', 'box_app', 'monthly', 3500, 'prod_sub3', 'price_sub3', TRUE),
+		('App seule', 'app_only', 'monthly', 1000, 'prod_sub4', 'price_sub4', TRUE),
+		('Abonnement inactif', 'box_app', 'monthly', 4490, 'prod_sub2', 'price_sub2', FALSE)`); err != nil {
 		t.Fatalf("seed subscription plans: %v", err)
 	}
 
@@ -95,8 +102,13 @@ func TestPublicPlansExposeActivePlansOnly(t *testing.T) {
 	}
 
 	status, subs := get("/v1/subscription-plans/public")
-	if status != http.StatusOK || len(subs) != 1 || subs[0]["name"] != "Abonnement actif" {
+	if status != http.StatusOK || len(subs) != 3 {
 		t.Fatalf("subscription plans: status=%d plans=%v", status, subs)
+	}
+	for i, kind := range []string{"box", "box_app", "app_only"} {
+		if subs[i]["kind"] != kind {
+			t.Fatalf("plan %d: expected kind %s, got %v", i, kind, subs[i])
+		}
 	}
 	for _, key := range leaked {
 		if _, ok := subs[0][key]; ok {
