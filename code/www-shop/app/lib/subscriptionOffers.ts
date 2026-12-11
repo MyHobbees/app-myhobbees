@@ -68,6 +68,8 @@ export interface SubscriptionOffer {
   media?: SubscriptionOfferMedia;
   showsExamples: boolean;
   price?: SubscriptionOfferPrice;
+  purchaseNext: string;
+  purchaseNote: string;
   seo: {description: string; title: string};
   slug: SubscriptionOfferSlug;
   tagline: string;
@@ -102,6 +104,10 @@ export const SUBSCRIPTION_OFFERS: Record<SubscriptionOfferSlug, SubscriptionOffe
       caption: 'Exemple : box Crochet',
       src: boxCrochetPeluche,
     },
+    purchaseNext:
+      'Abonne-toi et reçois ta première box créative surprise chez toi.',
+    purchaseNote:
+      'Paiement sécurisé par Stripe. Une box surprise livrée chaque mois.',
     seo: {
       title: 'Box créative surprise — My Hobbees',
       description:
@@ -162,6 +168,10 @@ export const SUBSCRIPTION_OFFERS: Record<SubscriptionOfferSlug, SubscriptionOffe
       caption: 'Exemple : box Crochet',
       src: boxCrochetPeluche,
     },
+    purchaseNext:
+      'Abonne-toi pour recevoir une box surprise chaque mois et accéder à l’application.',
+    purchaseNote:
+      'Paiement sécurisé par Stripe. Une box surprise livrée chaque mois, avec l’accès à l’application.',
     seo: {
       title: 'Box + accès à l’application — My Hobbees',
       description:
@@ -193,6 +203,10 @@ export const SUBSCRIPTION_OFFERS: Record<SubscriptionOfferSlug, SubscriptionOffe
       {icon: Sparkles, label: 'Défis et inspirations créatives chaque mois'},
       {icon: Star, label: 'Contenus exclusifs liés à chaque activité'},
     ],
+    purchaseNext:
+      'Abonne-toi et accède à l’application My Hobbees, sans box à recevoir.',
+    purchaseNote:
+      'Paiement sécurisé par Stripe. Aucune box n’est expédiée avec cette offre.',
     seo: {
       title: 'Parcours d’apprentissage — My Hobbees',
       description:

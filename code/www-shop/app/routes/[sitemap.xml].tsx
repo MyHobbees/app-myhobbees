@@ -1,6 +1,4 @@
 import type {Route} from './+types/[sitemap.xml]';
-import {fetchCheckoutEnabled} from '~/lib/checkout';
-import {apiBaseUrl} from '~/lib/env';
 import {canonicalUrl} from '~/lib/seo';
 
 const PUBLIC_PATHS = [
@@ -15,10 +13,7 @@ const PUBLIC_PATHS = [
 ] as const;
 
 export async function loader({request}: Route.LoaderArgs) {
-  const paths = (await fetchCheckoutEnabled(apiBaseUrl()))
-    ? [...PUBLIC_PATHS, '/formules']
-    : PUBLIC_PATHS;
-  const urls = paths.map(
+  const urls = PUBLIC_PATHS.map(
     (path) => `  <url><loc>${canonicalUrl(request, path)}</loc></url>`,
   ).join('\n');
 

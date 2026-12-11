@@ -1,5 +1,6 @@
-import {Link, useLoaderData} from 'react-router';
+import {data, Link, useLoaderData} from 'react-router';
 import type {Route} from './+types/commande-succes';
+import {clearCartCookie} from '~/lib/cart.server';
 import {buildOpenGraphTags, canonicalUrl} from '~/lib/seo';
 
 const TITLE = 'Commande reçue — My Hobbees';
@@ -23,10 +24,13 @@ export const meta: Route.MetaFunction = ({data}) => [
 
 export async function loader({request}: Route.LoaderArgs) {
   const url = new URL(request.url);
-  return {
-    sessionId: url.searchParams.get('session_id'),
-    canonicalUrl: canonicalUrl(request, '/commande-succes'),
-  };
+  return data(
+    {
+      sessionId: url.searchParams.get('session_id'),
+      canonicalUrl: canonicalUrl(request, '/commande-succes'),
+    },
+    {headers: {'Set-Cookie': await clearCartCookie()}},
+  );
 }
 
 // No API call here on purpose: the order/subscription is created

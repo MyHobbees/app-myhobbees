@@ -2,9 +2,7 @@ import {useLoaderData} from 'react-router';
 import type {Route} from './+types/abonnements_.box-creative';
 import {SubscriptionOfferPage} from '~/components/SubscriptionOfferPage';
 import {SUBSCRIPTION_OFFERS} from '~/lib/subscriptionOffers';
-import {fetchCheckoutEnabled} from '~/lib/checkout';
-import {apiBaseUrl} from '~/lib/env';
-import {fetchPublicSubscriptionPlans} from '~/lib/plans';
+import {loadOfferPurchase} from '~/lib/offerPurchase.server';
 import {buildOpenGraphTags, canonicalUrl} from '~/lib/seo';
 
 const offer = SUBSCRIPTION_OFFERS['box-creative'];
@@ -26,16 +24,9 @@ export const meta: Route.MetaFunction = ({data}) => [
 ];
 
 export async function loader({request}: Route.LoaderArgs) {
-  const url = canonicalUrl(request, '/abonnements/box-creative');
-  const baseUrl = apiBaseUrl();
-  const result = await fetchPublicSubscriptionPlans(
-    baseUrl,
-    await fetchCheckoutEnabled(baseUrl),
-  );
-  const plan = result.ok ? result.plans[0] : undefined;
   return {
-    purchase: plan ? {priceCents: plan.priceCents} : null,
-    canonicalUrl: url,
+    purchase: await loadOfferPurchase('box'),
+    canonicalUrl: canonicalUrl(request, '/abonnements/box-creative'),
   };
 }
 

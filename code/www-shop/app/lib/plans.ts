@@ -10,6 +10,10 @@ export const THEME_LABELS: Record<PlanTheme, string> = {
   macrame: 'Macramé',
 };
 
+export const SUBSCRIPTION_KINDS = ['box', 'box_app', 'app_only'] as const;
+
+export type SubscriptionKind = (typeof SUBSCRIPTION_KINDS)[number];
+
 export interface BoxPlan {
   description: string | null;
   id: number;
@@ -23,7 +27,13 @@ export interface BoxPlan {
 export interface SubscriptionPlan {
   frequency: string;
   id: number;
+  kind: SubscriptionKind;
   name: string;
+  priceCents: number;
+}
+
+export interface OfferPurchase {
+  planId: number;
   priceCents: number;
 }
 
@@ -64,6 +74,7 @@ function parseSubscriptionPlan(raw: unknown): SubscriptionPlan | null {
   const row = raw as Record<string, unknown>;
   if (
     typeof row.id !== 'number' ||
+    !SUBSCRIPTION_KINDS.includes(row.kind as SubscriptionKind) ||
     typeof row.name !== 'string' ||
     typeof row.frequency !== 'string' ||
     typeof row.price_cents !== 'number'
@@ -72,6 +83,7 @@ function parseSubscriptionPlan(raw: unknown): SubscriptionPlan | null {
   }
   return {
     id: row.id,
+    kind: row.kind as SubscriptionKind,
     name: row.name,
     frequency: row.frequency,
     priceCents: row.price_cents,
@@ -130,6 +142,22 @@ export function formatPrice(priceCents: number): string {
     minimumFractionDigits: hasCents ? 2 : 0,
     maximumFractionDigits: 2,
   }).format(euros)} €`;
+}
+
+export function subscriptionPlanForKind(
+  plans: readonly SubscriptionPlan[],
+  kind: SubscriptionKind,
+): SubscriptionPlan | undefined {
+  return plans.find((plan) => plan.kind === kind);
+}
+
+export function sortBoxPlans(plans: readonly BoxPlan[]): BoxPlan[] {
+  return [...plans].sort(
+    (a, b) =>
+      PLAN_THEMES.indexOf(a.theme) - PLAN_THEMES.indexOf(b.theme) ||
+      a.level - b.level ||
+      a.id - b.id,
+  );
 }
 
 export function boxPlanForTheme(

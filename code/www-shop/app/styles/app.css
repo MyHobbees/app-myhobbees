@@ -3427,88 +3427,184 @@ label.me-prevenir-field-body {
   }
 }
 
-/* Plan selection page */
+/* Cart */
 
-.plans-notice {
-  margin-top: 1.5rem;
+.header-cart {
+  padding: 0.25rem;
 }
 
-.plans-section {
-  padding-block: 2.5rem 1rem;
+.header-cart-count {
+  align-items: center;
+  background: var(--color-pink);
+  border-radius: 999px;
+  color: #fff;
+  display: inline-flex;
+  font-size: 0.7rem;
+  font-weight: 800;
+  height: 1.15rem;
+  justify-content: center;
+  min-width: 1.15rem;
+  padding: 0 0.3rem;
+  position: absolute;
+  right: -0.35rem;
+  top: -0.3rem;
 }
 
-.plans-section .section-heading {
-  margin-bottom: 1.5rem;
+.basket-feedback {
+  color: var(--color-green);
+  font-size: 0.85rem;
+  margin-top: 0.4rem;
+  min-height: 1.2rem;
 }
 
-.plans-message {
+.basket-section {
+  padding-block: 2.5rem 3rem;
+}
+
+.basket-message {
   background: var(--color-cream);
   border-radius: var(--radius-card);
-  color: var(--color-text);
+  display: grid;
+  gap: 1rem;
+  justify-items: start;
   padding: 1.5rem;
 }
 
-.plans-subscription {
-  max-width: 640px;
-}
-
-.plans-choice {
-  border: 0;
-  display: grid;
-  gap: 0.75rem;
-  margin: 1.25rem 0 0;
-  min-width: 0;
-  padding: 0;
-}
-
-.plans-choice legend {
-  font-weight: 750;
-  margin-bottom: 0.5rem;
-  padding: 0;
-}
-
-.plans-choice-option {
+.basket-layout {
   align-items: start;
-  border: 2px solid var(--color-border);
-  border-radius: 1rem;
-  column-gap: 0.75rem;
-  cursor: pointer;
   display: grid;
-  grid-template-columns: auto 1fr;
-  padding: 0.9rem 1rem;
+  gap: 1.5rem;
+  grid-template-columns: minmax(0, 1fr);
 }
 
-.plans-choice-option input {
-  grid-row: 1 / span 2;
-  margin-top: 0.2rem;
+.basket-lines {
+  display: grid;
+  gap: 1rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
 }
 
-.plans-choice-option:has(input:checked) {
-  background: var(--color-cream);
-  border-color: var(--color-green);
+.basket-line {
+  background: #fff;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: minmax(0, 1fr);
+  padding: 1.1rem;
 }
 
-.plans-themes {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+.basket-line-info h3 {
+  margin: 0 0 0.3rem;
 }
 
-.plans-themes legend {
-  grid-column: 1 / -1;
+.basket-line-unit {
+  margin: 0;
 }
 
-.plans-theme-option {
+.basket-line-controls {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  justify-content: space-between;
+}
+
+.basket-quantity {
   align-items: center;
   border: 2px solid var(--color-border);
   border-radius: 999px;
-  cursor: pointer;
-  display: flex;
-  gap: 0.5rem;
-  padding: 0.6rem 1rem;
+  display: inline-flex;
+  gap: 0.25rem;
+  padding: 0.2rem;
 }
 
-.plans-theme-option:has(input:checked) {
+.basket-quantity button,
+.basket-remove {
+  align-items: center;
+  background: transparent;
+  border: 0;
+  border-radius: 999px;
+  color: var(--color-green);
+  cursor: pointer;
+  display: inline-flex;
+  height: 2.25rem;
+  justify-content: center;
+  width: 2.25rem;
+}
+
+.basket-quantity button:disabled {
+  cursor: not-allowed;
+  opacity: 0.4;
+}
+
+.basket-quantity svg,
+.basket-remove svg {
+  height: 1.1rem;
+  width: 1.1rem;
+}
+
+.basket-quantity output {
+  font-weight: 750;
+  min-width: 1.75rem;
+  text-align: center;
+}
+
+.basket-line-total {
+  font-weight: 750;
+  margin: 0;
+}
+
+.basket-summary {
   background: var(--color-cream);
-  border-color: var(--color-green);
+  border-radius: var(--radius-card);
+  display: grid;
+  gap: 1rem;
+  padding: 1.5rem;
+}
+
+.basket-summary h2 {
+  margin: 0;
+}
+
+.basket-total {
+  align-items: baseline;
+  display: flex;
+  font-size: 1.2rem;
+  justify-content: space-between;
+  margin: 0;
+}
+
+.basket-pay {
+  justify-content: center;
+  width: 100%;
+}
+
+.basket-error {
+  color: var(--color-pink);
+  font-weight: 700;
+  margin: 0;
+}
+
+.basket-continue {
+  text-align: center;
+}
+
+@media (min-width: 48rem) {
+  .basket-layout {
+    grid-template-columns: minmax(0, 1fr) 20rem;
+  }
+
+  .basket-line {
+    align-items: center;
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .basket-summary {
+    position: sticky;
+    top: calc(var(--header-height) + 1.5rem);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

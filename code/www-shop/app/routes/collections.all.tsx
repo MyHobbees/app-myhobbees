@@ -1,18 +1,21 @@
 import {Link, useLoaderData} from 'react-router';
 import type {Route} from './+types/collections.all';
 import {Check} from 'lucide-react';
-import {CheckoutButton} from '~/components/CheckoutButton';
+import {AddToCartButton} from '~/components/AddToCartButton';
 import {BoxIllustration} from '~/components/BoxIllustration';
 import {EditorialHero} from '~/components/EditorialHero';
 import {FaqSection} from '~/components/FaqSection';
 import {GeneratedImageNote} from '~/components/GeneratedImageNote';
 import {BOX_LIST} from '~/lib/boxes';
-import {fetchCheckoutEnabled, FORMULES_CTA_LABEL, useCheckoutEnabled} from '~/lib/checkout';
+import {fetchCheckoutEnabled} from '~/lib/checkout';
 import {apiBaseUrl} from '~/lib/env';
 import {
   boxPlanForTheme,
   fetchPublicBoxPlans,
   formatPrice,
+  sortBoxPlans,
+  THEME_LABELS,
+  type BoxPlan,
 } from '~/lib/plans';
 import {capture} from '~/lib/posthog';
 import {buildOpenGraphTags, canonicalUrl} from '~/lib/seo';
@@ -52,15 +55,19 @@ export async function loader({request}: Route.LoaderArgs) {
       if (plan) purchasable[box.slug] = {id: plan.id, priceCents: plan.priceCents};
     }
   }
+  const shownIds = new Set(Object.values(purchasable).map((plan) => plan.id));
+  const extraPlans: BoxPlan[] = result.ok
+    ? sortBoxPlans(result.plans.filter((plan) => !shownIds.has(plan.id)))
+    : [];
   return {
     purchasable,
+    extraPlans,
     canonicalUrl: canonicalUrl(request, '/collections/all'),
   };
 }
 
 export default function Collection() {
-  const {purchasable} = useLoaderData<typeof loader>();
-  const checkoutEnabled = useCheckoutEnabled();
+  const {purchasable, extraPlans} = useLoaderData<typeof loader>();
 
   return (
     <article className="editorial-page boxes-page" aria-labelledby="boxes-title">
@@ -132,31 +139,22 @@ export default function Collection() {
                     <p className="product-item-price">
                       {formatPrice(purchasable[box.slug].priceCents)}
                     </p>
-                    <CheckoutButton
-                      checkout={{
-                        type: 'one_off',
-                        boxPlanId: purchasable[box.slug].id,
-                      }}
+                    <AddToCartButton
+                      boxPlanId={purchasable[box.slug].id}
                       className="button button-primary product-item-cta"
-                      onClick={() =>
+                      onAdd={() =>
                         capture('cta_click', {
                           placement: 'boxes_card',
                           activity: box.activity,
                           checkout: true,
                         })
                       }
-                    >
-                      Acheter
-                    </CheckoutButton>
+                    />
                   </>
                 ) : (
                   <Link
                     className="button button-primary product-item-cta"
-                    to={
-                      checkoutEnabled
-                        ? '/formules'
-                        : `/me-prevenir?activity=${box.activity}`
-                    }
+                    to={`/me-prevenir?activity=${box.activity}`}
                     onClick={() =>
                       capture('cta_click', {
                         placement: 'boxes_card',
@@ -164,7 +162,7 @@ export default function Collection() {
                       })
                     }
                 >
-                    {checkoutEnabled ? FORMULES_CTA_LABEL : 'Préviens-moi'}
+                    Préviens-moi
                 </Link>
                 )}
               </div>
@@ -172,6 +170,49 @@ export default function Collection() {
           ))}
         </div>
       </section>
+      {extraPlans.length > 0 ? (
+        <section
+          aria-labelledby="boxes-all-plans-title"
+          className="page-width collection boxes-page-grid"
+        >
+          <div className="section-heading">
+            <h2 id="boxes-all-plans-title">Toutes les box disponibles</h2>
+            <p>Choisis ta thématique et ton niveau.</p>
+          </div>
+          <div className="products-grid">
+            {extraPlans.map((plan) => (
+              <article
+                aria-labelledby={`plan-${plan.id}-title`}
+                className="product-item"
+                key={plan.id}
+              >
+                <div className="product-item-content">
+                  <span className="product-badge">
+                    {THEME_LABELS[plan.theme]} · Niveau {plan.level}
+                  </span>
+                  <h3 id={`plan-${plan.id}-title`}>{plan.name}</h3>
+                  {plan.description ? <p>{plan.description}</p> : null}
+                  <p className="product-item-price">
+                    {formatPrice(plan.priceCents)}
+                  </p>
+                  <AddToCartButton
+                    boxPlanId={plan.id}
+                    className="button button-primary product-item-cta"
+                    onAdd={() =>
+                      capture('cta_click', {
+                        placement: 'boxes_plan',
+                        theme: plan.theme,
+                        level: plan.level,
+                        checkout: true,
+                      })
+                    }
+                  />
+                </div>
+              </article>
+            ))}
+          </div>
+        </section>
+      ) : null}
       <FaqSection />
     </article>
   );
