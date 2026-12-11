@@ -48,31 +48,6 @@ export type ShopifyStatus = {
 
 export type Money = { amount: string; currency: string }
 
-export type ProductSummary = {
-  id: string
-  title: string
-  status: string
-  totalInventory: number
-  imageUrl?: string
-  minPrice: Money
-  variantsCount: number
-  hasSubscription: boolean
-}
-
-export type ProductDetail = ProductSummary & {
-  description?: string
-  createdAt: string
-  options: { name: string; values: string[] }[]
-  variants: {
-    id: string
-    title: string
-    sku?: string
-    price: string
-    inventoryQuantity: number | null
-  }[]
-  sellingPlans: string[]
-}
-
 export type CustomerSummary = {
   id: string
   name: string
@@ -101,12 +76,82 @@ export type CustomerDetail = CustomerSummary & {
   }[]
 }
 
-export function getProducts() {
-  return apiFetch<ProductSummary[]>('/v1/shopify/products')
+export const boxThemes = ['crochet', 'tricot', 'broderie', 'macrame'] as const
+export type BoxTheme = (typeof boxThemes)[number]
+
+export type BoxPlan = {
+  id: number
+  theme: BoxTheme
+  level: number
+  name: string
+  slug: string
+  description: string | null
+  price_cents: number
+  active: boolean
+  created_at: string
+  updated_at: string
 }
 
-export function getProduct(id: string) {
-  return apiFetch<ProductDetail>(`/v1/shopify/products/${id}`)
+export type BoxPlanInput = {
+  theme: BoxTheme
+  level: number
+  name: string
+  description: string | null
+  price_cents: number
+  active: boolean
+}
+
+export function getBoxPlans() {
+  return apiFetch<BoxPlan[]>('/v1/box-plans')
+}
+
+export function createBoxPlan(input: BoxPlanInput) {
+  return apiFetch<BoxPlan>('/v1/box-plans', {
+    method: 'POST',
+    body: JSON.stringify(input),
+  })
+}
+
+export function updateBoxPlan(id: number, input: BoxPlanInput) {
+  return apiFetch<BoxPlan>(`/v1/box-plans/${id}`, {
+    method: 'PUT',
+    body: JSON.stringify(input),
+  })
+}
+
+export type SubscriptionPlan = {
+  id: number
+  name: string
+  frequency: 'monthly'
+  price_cents: number
+  active: boolean
+  created_at: string
+  updated_at: string
+}
+
+export type SubscriptionPlanInput = {
+  name: string
+  frequency: 'monthly'
+  price_cents: number
+  active: boolean
+}
+
+export function getSubscriptionPlans() {
+  return apiFetch<SubscriptionPlan[]>('/v1/subscription-plans')
+}
+
+export function createSubscriptionPlan(input: SubscriptionPlanInput) {
+  return apiFetch<SubscriptionPlan>('/v1/subscription-plans', {
+    method: 'POST',
+    body: JSON.stringify(input),
+  })
+}
+
+export function updateSubscriptionPlan(id: number, input: SubscriptionPlanInput) {
+  return apiFetch<SubscriptionPlan>(`/v1/subscription-plans/${id}`, {
+    method: 'PUT',
+    body: JSON.stringify(input),
+  })
 }
 
 export type OrderSummary = {

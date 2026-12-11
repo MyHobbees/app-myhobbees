@@ -32,3 +32,7 @@ export function formatDate(iso: string) {
 export function formatDateTime(iso: string) {
   return dateTimeFormatter.format(new Date(iso))
 }
+
+export function formatCents(cents: number) {
+  return formatMoney(cents / 100, 'EUR')
+}
