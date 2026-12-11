@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"os"
 	"strconv"
+	"strings"
 
 	"github.com/jackc/pgx/v5"
 
@@ -34,7 +35,7 @@ func StripeWebhook(w http.ResponseWriter, req *http.Request) {
 		return
 	}
 
-	if err := stripe.VerifyWebhookSignature(body, req.Header.Get("Stripe-Signature"), secret); err != nil {
+	if err := stripe.VerifyWebhookSignature(body, strings.Join(req.Header.Values("Stripe-Signature"), ","), secret); err != nil {
 		httpjson.Error(w, http.StatusBadRequest, "Invalid signature")
 		return
 	}
