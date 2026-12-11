@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"io"
 	"log"
 	"net/http"
@@ -137,6 +136,7 @@ type checkoutSessionPayload struct {
 	PaymentIntent   string                 `json:"payment_intent"`
 	Subscription    string                 `json:"subscription"`
 	Invoice         string                 `json:"invoice"`
+	PaymentStatus   string                 `json:"payment_status"`
 	AmountTotal     *int64                 `json:"amount_total"`
 	Currency        string                 `json:"currency"`
 	Metadata        map[string]string      `json:"metadata"`
@@ -267,8 +267,11 @@ func handleCheckoutSessionCompleted(ctx context.Context, tx pgx.Tx, raw json.Raw
 			return err
 		}
 
-		if session.Invoice == "" {
+		if session.PaymentStatus != "paid" && session.PaymentStatus != "no_payment_required" {
 			return nil
+		}
+		if session.Invoice == "" {
+			return errors.New("checkout.session.completed: paid subscription session has no invoice")
 		}
 		return createSubscriptionOrder(ctx, tx, localSubscriptionID, customerID, themePtr, 1, session.Invoice, session.AmountTotal, session.Currency)
 	}
@@ -323,10 +326,8 @@ func handleInvoicePaid(ctx context.Context, tx pgx.Tx, raw json.RawMessage) erro
 	).Scan(&localSubscriptionID, &customerID, &theme, &currentLevel)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
-			if invoice.BillingReason == "subscription_create" {
-				return nil
-			}
-			return fmt.Errorf("invoice.paid: no local subscription for stripe_subscription_id=%s", subID)
+			log.Printf("invoice.paid: no local subscription for stripe_subscription_id=%s (billing_reason=%s)", subID, invoice.BillingReason)
+			return nil
 		}
 		return err
 	}
@@ -351,7 +352,7 @@ func createSubscriptionOrder(ctx context.Context, tx pgx.Tx, localSubscriptionID
 	}
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
-			log.Printf("invoice.paid: no active box_plan for subscription %d (theme=%v, level=%d)", localSubscriptionID, theme, currentLevel)
+			log.Printf("subscription order: no active box_plan for subscription %d (theme=%v, level=%d)", localSubscriptionID, theme, currentLevel)
 			return nil
 		}
 		return err

@@ -62,13 +62,14 @@ func (sc *firstOrderScenario) checkoutEvent(eventID string, theme *string) map[s
 		metadata["theme"] = *theme
 	}
 	return eventEnvelope(eventID, "checkout.session.completed", map[string]any{
-		"id":           uniqueID("cs_first"),
-		"mode":         "subscription",
-		"customer":     sc.stripeCustomerID,
-		"subscription": sc.stripeSubID,
-		"invoice":      sc.invoiceID,
-		"amount_total": 2900,
-		"currency":     "eur",
+		"id":             uniqueID("cs_first"),
+		"mode":           "subscription",
+		"customer":       sc.stripeCustomerID,
+		"subscription":   sc.stripeSubID,
+		"invoice":        sc.invoiceID,
+		"payment_status": "paid",
+		"amount_total":   2900,
+		"currency":       "eur",
 		"customer_details": map[string]any{
 			"email": uniqueID("first-order") + "@test.invalid",
 		},
@@ -159,10 +160,31 @@ func TestStripeWebhook_FirstOrder_DiscoveryPicksActiveBox(t *testing.T) {
 	sc.assertSingleOrder(t, 2)
 }
 
-func TestStripeWebhook_InvoicePaid_UnknownSubscriptionRenewalIsRetryable(t *testing.T) {
-	sc := newFirstOrderScenario(t, nil)
+func TestStripeWebhook_FirstOrder_UnpaidCheckoutCreatesNoOrderUntilInvoicePaid(t *testing.T) {
+	theme := "crochet"
+	sc := newFirstOrderScenario(t, &theme)
 
-	rec := postWebhook(t, sc.invoicePaidEvent(uniqueID("evt_inv"), "subscription_cycle"))
+	event := sc.checkoutEvent(uniqueID("evt_cs"), &theme)
+	event["data"].(map[string]any)["object"].(map[string]any)["payment_status"] = "unpaid"
+	sc.post(t, event)
+
+	var orders int
+	sc.pool.QueryRow(context.Background(), `SELECT COUNT(*) FROM orders WHERE stripe_invoice_id = $1`, sc.invoiceID).Scan(&orders)
+	if orders != 0 {
+		t.Fatalf("expected no order for an unpaid session, got %d", orders)
+	}
+
+	sc.post(t, sc.invoicePaidEvent(uniqueID("evt_inv"), "subscription_create"))
+	sc.assertSingleOrder(t, 2)
+}
+
+func TestStripeWebhook_FirstOrder_PaidCheckoutWithoutInvoiceIsRetryable(t *testing.T) {
+	theme := "crochet"
+	sc := newFirstOrderScenario(t, &theme)
+
+	event := sc.checkoutEvent(uniqueID("evt_cs"), &theme)
+	delete(event["data"].(map[string]any)["object"].(map[string]any), "invoice")
+	rec := postWebhook(t, event)
 	if rec.Code != http.StatusBadGateway {
 		t.Fatalf("expected 502 so Stripe retries, got %d (%s)", rec.Code, rec.Body.String())
 	}
