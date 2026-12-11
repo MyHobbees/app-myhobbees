@@ -112,25 +112,80 @@ func StripeWebhook(w http.ResponseWriter, req *http.Request) {
 	httpjson.OK(w, http.StatusOK, map[string]bool{"ok": true})
 }
 
+type stripeShippingDetails struct {
+	Name    string `json:"name"`
+	Address *struct {
+		Line1      string `json:"line1"`
+		Line2      string `json:"line2"`
+		PostalCode string `json:"postal_code"`
+		City       string `json:"city"`
+		State      string `json:"state"`
+		Country    string `json:"country"`
+	} `json:"address"`
+}
+
 type checkoutSessionPayload struct {
 	ID              string `json:"id"`
 	Mode            string `json:"mode"`
 	Customer        string `json:"customer"`
 	CustomerDetails *struct {
 		Email string `json:"email"`
+		Name  string `json:"name"`
 	} `json:"customer_details"`
-	PaymentIntent string            `json:"payment_intent"`
-	Subscription  string            `json:"subscription"`
-	Metadata      map[string]string `json:"metadata"`
+	PaymentIntent   string                 `json:"payment_intent"`
+	Subscription    string                 `json:"subscription"`
+	AmountTotal     *int64                 `json:"amount_total"`
+	Currency        string                 `json:"currency"`
+	Metadata        map[string]string      `json:"metadata"`
+	ShippingDetails *stripeShippingDetails `json:"shipping_details"`
+	CollectedInfo   *struct {
+		ShippingDetails *stripeShippingDetails `json:"shipping_details"`
+	} `json:"collected_information"`
 }
 
-func upsertCustomer(ctx context.Context, tx pgx.Tx, stripeCustomerID, email string) (int64, error) {
+type shippingAddress struct {
+	Name       string
+	Line1      string
+	Line2      string
+	PostalCode string
+	City       string
+	State      string
+	Country    string
+}
+
+func (s checkoutSessionPayload) shipping() shippingAddress {
+	details := s.ShippingDetails
+	if details == nil && s.CollectedInfo != nil {
+		details = s.CollectedInfo.ShippingDetails
+	}
+	if details == nil || details.Address == nil {
+		return shippingAddress{}
+	}
+	a := details.Address
+	return shippingAddress{
+		Name: details.Name, Line1: a.Line1, Line2: a.Line2,
+		PostalCode: a.PostalCode, City: a.City, State: a.State, Country: a.Country,
+	}
+}
+
+func upsertCustomer(ctx context.Context, tx pgx.Tx, stripeCustomerID, email, name string, ship shippingAddress) (int64, error) {
 	var id int64
 	err := tx.QueryRow(ctx, `
-		INSERT INTO customers (email, stripe_customer_id) VALUES ($1, $2)
-		ON CONFLICT (stripe_customer_id) DO UPDATE SET email = EXCLUDED.email
+		INSERT INTO customers (email, stripe_customer_id, name, shipping_name, shipping_line1, shipping_line2, shipping_postal_code, shipping_city, shipping_state, shipping_country)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+		ON CONFLICT (stripe_customer_id) DO UPDATE SET
+			email = EXCLUDED.email,
+			name = COALESCE(EXCLUDED.name, customers.name),
+			shipping_name = COALESCE(EXCLUDED.shipping_name, customers.shipping_name),
+			shipping_line1 = COALESCE(EXCLUDED.shipping_line1, customers.shipping_line1),
+			shipping_line2 = CASE WHEN EXCLUDED.shipping_line1 IS NULL THEN customers.shipping_line2 ELSE EXCLUDED.shipping_line2 END,
+			shipping_postal_code = COALESCE(EXCLUDED.shipping_postal_code, customers.shipping_postal_code),
+			shipping_city = COALESCE(EXCLUDED.shipping_city, customers.shipping_city),
+			shipping_state = CASE WHEN EXCLUDED.shipping_line1 IS NULL THEN customers.shipping_state ELSE EXCLUDED.shipping_state END,
+			shipping_country = COALESCE(EXCLUDED.shipping_country, customers.shipping_country)
 		RETURNING id
-	`, email, stripeCustomerID).Scan(&id)
+	`, email, stripeCustomerID, nullIfEmpty(name), nullIfEmpty(ship.Name), nullIfEmpty(ship.Line1), nullIfEmpty(ship.Line2),
+		nullIfEmpty(ship.PostalCode), nullIfEmpty(ship.City), nullIfEmpty(ship.State), nullIfEmpty(ship.Country)).Scan(&id)
 	return id, err
 }
 
@@ -140,14 +195,16 @@ func handleCheckoutSessionCompleted(ctx context.Context, tx pgx.Tx, raw json.Raw
 		return err
 	}
 
-	var email string
+	var email, name string
 	if session.CustomerDetails != nil {
 		email = session.CustomerDetails.Email
+		name = session.CustomerDetails.Name
 	}
+	ship := session.shipping()
 
 	switch session.Mode {
 	case "payment":
-		customerID, err := upsertCustomer(ctx, tx, session.Customer, email)
+		customerID, err := upsertCustomer(ctx, tx, session.Customer, email, name, ship)
 		if err != nil {
 			return err
 		}
@@ -158,13 +215,16 @@ func handleCheckoutSessionCompleted(ctx context.Context, tx pgx.Tx, raw json.Raw
 		}
 
 		_, err = tx.Exec(ctx, `
-			INSERT INTO orders (box_plan_id, customer_id, order_type, stripe_payment_intent_id)
-			VALUES ($1, $2, 'one_off', $3)
-		`, boxPlanID, customerID, session.PaymentIntent)
+			INSERT INTO orders (box_plan_id, customer_id, order_type, stripe_payment_intent_id, amount_cents, currency,
+				shipping_name, shipping_line1, shipping_line2, shipping_postal_code, shipping_city, shipping_state, shipping_country)
+			VALUES ($1, $2, 'one_off', $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+		`, boxPlanID, customerID, session.PaymentIntent, session.AmountTotal, nullIfEmpty(session.Currency),
+			nullIfEmpty(ship.Name), nullIfEmpty(ship.Line1), nullIfEmpty(ship.Line2), nullIfEmpty(ship.PostalCode),
+			nullIfEmpty(ship.City), nullIfEmpty(ship.State), nullIfEmpty(ship.Country))
 		return err
 
 	case "subscription":
-		customerID, err := upsertCustomer(ctx, tx, session.Customer, email)
+		customerID, err := upsertCustomer(ctx, tx, session.Customer, email, name, ship)
 		if err != nil {
 			return err
 		}
@@ -205,8 +265,10 @@ func handleCheckoutSessionCompleted(ctx context.Context, tx pgx.Tx, raw json.Raw
 }
 
 type invoicePayload struct {
-	ID     string `json:"id"`
-	Parent *struct {
+	ID         string `json:"id"`
+	AmountPaid *int64 `json:"amount_paid"`
+	Currency   string `json:"currency"`
+	Parent     *struct {
 		SubscriptionDetails *struct {
 			Subscription string `json:"subscription"`
 		} `json:"subscription_details"`
@@ -274,9 +336,12 @@ func handleInvoicePaid(ctx context.Context, tx pgx.Tx, raw json.RawMessage) erro
 	}
 
 	if _, err := tx.Exec(ctx, `
-		INSERT INTO orders (box_plan_id, subscription_id, customer_id, order_type, stripe_invoice_id)
-		VALUES ($1, $2, $3, 'subscription', $4)
-	`, boxPlanID, localSubscriptionID, customerID, invoice.ID); err != nil {
+		INSERT INTO orders (box_plan_id, subscription_id, customer_id, order_type, stripe_invoice_id, amount_cents, currency,
+			shipping_name, shipping_line1, shipping_line2, shipping_postal_code, shipping_city, shipping_state, shipping_country)
+		SELECT $1, $2, $3, 'subscription', $4, $5, $6,
+			shipping_name, shipping_line1, shipping_line2, shipping_postal_code, shipping_city, shipping_state, shipping_country
+		FROM customers WHERE id = $3
+	`, boxPlanID, localSubscriptionID, customerID, invoice.ID, invoice.AmountPaid, nullIfEmpty(invoice.Currency)); err != nil {
 		return err
 	}
 

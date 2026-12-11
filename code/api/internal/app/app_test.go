@@ -48,10 +48,14 @@ func TestProtectedRoutesRequireAuth(t *testing.T) {
 	// construction, even if its own router forgets auth.Middleware (see
 	// aidd_docs/tasks/.../review.md, the fail-closed-by-accident finding).
 	protectedPaths := []string{
-		"/v1/shopify/status",
 		"/v1/infra/staging/status",
 		"/v1/example/me",
 		"/v1/analytics/posthog/overview?days=30",
+		"/v1/analytics/sales?days=30",
+		"/v1/orders",
+		"/v1/orders/1",
+		"/v1/customers",
+		"/v1/customers/1",
 		"/v1/leads",
 		"/v1/admins",
 		"/v1/box-plans",

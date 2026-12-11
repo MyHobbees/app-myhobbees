@@ -171,7 +171,7 @@ const credentialShareTTL = 24 * time.Hour
 //
 // This is deliberately scoped to the admins sub-router only, not the rest
 // of /v1: the plan's "no DB call per protected request" tradeoff is still
-// right for leads/analytics/shopify (high traffic, low stakes), but these
+// right for leads/analytics/orders (high traffic, low stakes), but these
 // 3 endpoints are rare and are exactly the ones that control who holds
 // super-admin, so the one extra query here is worth it.
 func requireLiveSuperAdmin(next http.Handler) http.Handler {
