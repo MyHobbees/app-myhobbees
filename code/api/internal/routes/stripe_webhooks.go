@@ -135,6 +135,8 @@ type checkoutSessionPayload struct {
 	} `json:"customer_details"`
 	PaymentIntent   string                 `json:"payment_intent"`
 	Subscription    string                 `json:"subscription"`
+	Invoice         string                 `json:"invoice"`
+	PaymentStatus   string                 `json:"payment_status"`
 	AmountTotal     *int64                 `json:"amount_total"`
 	Currency        string                 `json:"currency"`
 	Metadata        map[string]string      `json:"metadata"`
@@ -255,21 +257,34 @@ func handleCheckoutSessionCompleted(ctx context.Context, tx pgx.Tx, raw json.Raw
 			themePtr = &theme
 		}
 
-		_, err = tx.Exec(ctx, `
+		var localSubscriptionID int64
+		err = tx.QueryRow(ctx, `
 			INSERT INTO subscriptions (customer_id, subscription_plan_id, stripe_subscription_id, status, theme, current_level, current_period_end)
 			VALUES ($1, $2, $3, $4, $5, 1, to_timestamp($6))
-		`, customerID, subscriptionPlanID, sub.ID, sub.Status, themePtr, sub.Items.Data[0].CurrentPeriodEnd)
-		return err
+			RETURNING id
+		`, customerID, subscriptionPlanID, sub.ID, sub.Status, themePtr, sub.Items.Data[0].CurrentPeriodEnd).Scan(&localSubscriptionID)
+		if err != nil {
+			return err
+		}
+
+		if session.PaymentStatus != "paid" && session.PaymentStatus != "no_payment_required" {
+			return nil
+		}
+		if session.Invoice == "" {
+			return errors.New("checkout.session.completed: paid subscription session has no invoice")
+		}
+		return createSubscriptionOrder(ctx, tx, localSubscriptionID, customerID, themePtr, 1, session.Invoice, session.AmountTotal, session.Currency)
 	}
 
 	return nil
 }
 
 type invoicePayload struct {
-	ID         string `json:"id"`
-	AmountPaid *int64 `json:"amount_paid"`
-	Currency   string `json:"currency"`
-	Parent     *struct {
+	ID            string `json:"id"`
+	AmountPaid    *int64 `json:"amount_paid"`
+	Currency      string `json:"currency"`
+	BillingReason string `json:"billing_reason"`
+	Parent        *struct {
 		SubscriptionDetails *struct {
 			Subscription string `json:"subscription"`
 		} `json:"subscription_details"`
@@ -311,12 +326,19 @@ func handleInvoicePaid(ctx context.Context, tx pgx.Tx, raw json.RawMessage) erro
 	).Scan(&localSubscriptionID, &customerID, &theme, &currentLevel)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
-			log.Printf("invoice.paid: no local subscription for stripe_subscription_id=%s", subID)
+			log.Printf("invoice.paid: no local subscription for stripe_subscription_id=%s (billing_reason=%s)", subID, invoice.BillingReason)
 			return nil
 		}
 		return err
 	}
 
+	return createSubscriptionOrder(ctx, tx, localSubscriptionID, customerID, theme, currentLevel, invoice.ID, invoice.AmountPaid, invoice.Currency)
+}
+
+// --- Subscription order creation ---
+
+func createSubscriptionOrder(ctx context.Context, tx pgx.Tx, localSubscriptionID, customerID int64, theme *string, currentLevel int, invoiceID string, amountCents *int64, currency string) error {
+	var err error
 	var boxPlanID int64
 	if theme == nil {
 		err = tx.QueryRow(ctx,
@@ -330,20 +352,25 @@ func handleInvoicePaid(ctx context.Context, tx pgx.Tx, raw json.RawMessage) erro
 	}
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
-			log.Printf("invoice.paid: no active box_plan for subscription %d (theme=%v, level=%d)", localSubscriptionID, theme, currentLevel)
+			log.Printf("subscription order: no active box_plan for subscription %d (theme=%v, level=%d)", localSubscriptionID, theme, currentLevel)
 			return nil
 		}
 		return err
 	}
 
-	if _, err := tx.Exec(ctx, `
+	tag, err := tx.Exec(ctx, `
 		INSERT INTO orders (box_plan_id, subscription_id, customer_id, order_type, stripe_invoice_id, amount_cents, currency,
 			shipping_name, shipping_line1, shipping_line2, shipping_postal_code, shipping_city, shipping_state, shipping_country)
 		SELECT $1, $2, $3, 'subscription', $4, $5, $6,
 			shipping_name, shipping_line1, shipping_line2, shipping_postal_code, shipping_city, shipping_state, shipping_country
 		FROM customers WHERE id = $3
-	`, boxPlanID, localSubscriptionID, customerID, invoice.ID, invoice.AmountPaid, nullIfEmpty(invoice.Currency)); err != nil {
+		ON CONFLICT (stripe_invoice_id) DO NOTHING
+	`, boxPlanID, localSubscriptionID, customerID, invoiceID, amountCents, nullIfEmpty(currency))
+	if err != nil {
 		return err
+	}
+	if tag.RowsAffected() == 0 {
+		return nil
 	}
 
 	_, err = tx.Exec(ctx,
