@@ -171,6 +171,10 @@ variable "posthog_host" {
   default = "https://eu.posthog.com"
 }
 
+variable "www_shop_base_url" {
+  default = "https://www.myhobbees.fr"
+}
+
 variable "api_url" {
   default = "https://vf2adqr38k.execute-api.eu-west-3.amazonaws.com"
 }
