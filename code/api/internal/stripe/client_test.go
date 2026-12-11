@@ -15,6 +15,68 @@ func TestFromEnv_NotConfigured(t *testing.T) {
 	}
 }
 
+func TestFromEnv_APIBaseOverride(t *testing.T) {
+	t.Setenv("STRIPE_SECRET_KEY", "sk_test_abc")
+	t.Setenv("STRIPE_API_BASE", "http://localhost:1234/")
+	c, err := FromEnv()
+	if err != nil {
+		t.Fatalf("FromEnv: %v", err)
+	}
+	if c.baseURL != "http://localhost:1234" {
+		t.Fatalf("unexpected base url: %s", c.baseURL)
+	}
+	t.Setenv("STRIPE_API_BASE", "")
+	c, _ = FromEnv()
+	if c.baseURL != "https://api.stripe.com" {
+		t.Fatalf("unexpected default base url: %s", c.baseURL)
+	}
+}
+
+func TestClient_CatalogueCalls(t *testing.T) {
+	var got []string
+	var prices []url.Values
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_ = r.ParseForm()
+		got = append(got, r.Method+" "+r.URL.Path)
+		if r.URL.Path == "/v1/prices" {
+			prices = append(prices, r.PostForm)
+		}
+		_, _ = w.Write([]byte(`{"id":"obj_1"}`))
+	}))
+	defer srv.Close()
+	client := &Client{secretKey: "sk_test_abc", baseURL: srv.URL, http: srv.Client()}
+	ctx := context.Background()
+
+	if id, err := client.CreateProduct(ctx, "Box"); err != nil || id != "obj_1" {
+		t.Fatalf("CreateProduct: %q %v", id, err)
+	}
+	if err := client.UpdateProductName(ctx, "prod_1", "Box 2"); err != nil {
+		t.Fatalf("UpdateProductName: %v", err)
+	}
+	if _, err := client.CreatePrice(ctx, "prod_1", 2990, false); err != nil {
+		t.Fatalf("CreatePrice one-time: %v", err)
+	}
+	if _, err := client.CreatePrice(ctx, "prod_1", 3490, true); err != nil {
+		t.Fatalf("CreatePrice recurring: %v", err)
+	}
+	if err := client.ArchivePrice(ctx, "price_1"); err != nil {
+		t.Fatalf("ArchivePrice: %v", err)
+	}
+
+	want := []string{"POST /v1/products", "POST /v1/products/prod_1", "POST /v1/prices", "POST /v1/prices", "POST /v1/prices/price_1"}
+	if len(got) != len(want) {
+		t.Fatalf("calls: got %v want %v", got, want)
+	}
+	for i := range want {
+		if got[i] != want[i] {
+			t.Fatalf("call %d: got %s want %s", i, got[i], want[i])
+		}
+	}
+	if prices[0].Get("recurring[interval]") != "" || prices[1].Get("recurring[interval]") != "month" {
+		t.Fatalf("unexpected recurring params: %v", prices)
+	}
+}
+
 func TestClient_CreateCheckoutSession(t *testing.T) {
 	var gotMethod, gotPath, gotAuth, gotBody string
 

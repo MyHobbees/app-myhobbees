@@ -119,20 +119,48 @@ func createSubscriptionPlan(w http.ResponseWriter, req *http.Request) {
 		active = *body.Active
 	}
 
+	client, ok := stripeClientForPlans(w)
+	if !ok {
+		return
+	}
 	pool, err := db.Pool(req.Context())
 	if err != nil {
 		log.Printf("subscription-plans: db pool: %v", err)
 		httpjson.Error(w, http.StatusBadGateway, "Could not create subscription plan")
 		return
 	}
+	tx, err := pool.Begin(req.Context())
+	if err != nil {
+		log.Printf("subscription-plans: begin: %v", err)
+		httpjson.Error(w, http.StatusBadGateway, "Could not create subscription plan")
+		return
+	}
+	defer func() { _ = tx.Rollback(req.Context()) }()
 
-	plan, err := scanSubscriptionPlan(pool.QueryRow(req.Context(), `
+	name := strings.TrimSpace(body.Name)
+	plan, err := scanSubscriptionPlan(tx.QueryRow(req.Context(), `
 		INSERT INTO subscription_plans (name, frequency, price_cents, stripe_product_id, stripe_price_id, active)
 		VALUES ($1, $2, $3, '', '', $4)
 		RETURNING `+subscriptionPlanColumns,
-		strings.TrimSpace(body.Name), body.Frequency, *body.PriceCents, active))
+		name, body.Frequency, *body.PriceCents, active))
 	if err != nil {
 		log.Printf("subscription-plans: insert: %v", err)
+		httpjson.Error(w, http.StatusBadGateway, "Could not create subscription plan")
+		return
+	}
+
+	productID, priceID, _, err := syncPlanToStripe(req.Context(), client, subscriptionPlanKind, planStripeState{}, planStripeState{name: name, priceCents: *body.PriceCents})
+	if err != nil {
+		stripeSyncError(w, err)
+		return
+	}
+	if err := storePlanStripeIDs(req.Context(), tx, subscriptionPlanKind, plan.ID, productID, priceID); err != nil {
+		log.Printf("subscription-plans: store stripe ids: %v", err)
+		httpjson.Error(w, http.StatusBadGateway, "Could not create subscription plan")
+		return
+	}
+	if err := tx.Commit(req.Context()); err != nil {
+		log.Printf("subscription-plans: commit: %v", err)
 		httpjson.Error(w, http.StatusBadGateway, "Could not create subscription plan")
 		return
 	}
@@ -160,28 +188,64 @@ func updateSubscriptionPlan(w http.ResponseWriter, req *http.Request) {
 		return
 	}
 
+	client, ok := stripeClientForPlans(w)
+	if !ok {
+		return
+	}
 	pool, err := db.Pool(req.Context())
 	if err != nil {
 		log.Printf("subscription-plans: db pool: %v", err)
 		httpjson.Error(w, http.StatusBadGateway, "Could not update subscription plan")
 		return
 	}
+	tx, err := pool.Begin(req.Context())
+	if err != nil {
+		log.Printf("subscription-plans: begin: %v", err)
+		httpjson.Error(w, http.StatusBadGateway, "Could not update subscription plan")
+		return
+	}
+	defer func() { _ = tx.Rollback(req.Context()) }()
 
-	plan, err := scanSubscriptionPlan(pool.QueryRow(req.Context(), `
-		UPDATE subscription_plans
-		SET name = $2, frequency = $3, price_cents = $4, active = $5, updated_at = NOW()
-		WHERE id = $1
-		RETURNING `+subscriptionPlanColumns,
-		id, strings.TrimSpace(body.Name), body.Frequency, *body.PriceCents, *body.Active))
+	prev, err := selectPlanStripeState(req.Context(), tx, subscriptionPlanKind, id)
 	if errors.Is(err, pgx.ErrNoRows) {
 		httpjson.Error(w, http.StatusNotFound, "Subscription plan not found")
 		return
 	}
 	if err != nil {
+		log.Printf("subscription-plans: select: %v", err)
+		httpjson.Error(w, http.StatusBadGateway, "Could not update subscription plan")
+		return
+	}
+
+	name := strings.TrimSpace(body.Name)
+	plan, err := scanSubscriptionPlan(tx.QueryRow(req.Context(), `
+		UPDATE subscription_plans
+		SET name = $2, frequency = $3, price_cents = $4, active = $5, updated_at = NOW()
+		WHERE id = $1
+		RETURNING `+subscriptionPlanColumns,
+		id, name, body.Frequency, *body.PriceCents, *body.Active))
+	if err != nil {
 		log.Printf("subscription-plans: update: %v", err)
 		httpjson.Error(w, http.StatusBadGateway, "Could not update subscription plan")
 		return
 	}
+
+	productID, priceID, archive, err := syncPlanToStripe(req.Context(), client, subscriptionPlanKind, prev, planStripeState{name: name, priceCents: *body.PriceCents})
+	if err != nil {
+		stripeSyncError(w, err)
+		return
+	}
+	if err := storePlanStripeIDs(req.Context(), tx, subscriptionPlanKind, id, productID, priceID); err != nil {
+		log.Printf("subscription-plans: store stripe ids: %v", err)
+		httpjson.Error(w, http.StatusBadGateway, "Could not update subscription plan")
+		return
+	}
+	if err := tx.Commit(req.Context()); err != nil {
+		log.Printf("subscription-plans: commit: %v", err)
+		httpjson.Error(w, http.StatusBadGateway, "Could not update subscription plan")
+		return
+	}
+	archiveOldPrice(req.Context(), client, archive)
 
 	httpjson.OK(w, http.StatusOK, plan)
 }
