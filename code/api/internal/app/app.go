@@ -56,6 +56,12 @@ func New() *chi.Mux {
 		r.Mount("/auth", routes.Auth())
 		r.Post("/leads", routes.CreateLead)
 		r.Post("/credential-shares", routes.ConsumeCredentialShare)
+		// CreateCheckoutSession: a visitor who isn't logged in must be able
+		// to buy a box or subscribe through Stripe-hosted Checkout.
+		r.Post("/checkout/session", routes.CreateCheckoutSession)
+		// StripeWebhook: verified by Stripe-Signature against
+		// STRIPE_WEBHOOK_SECRET, not a JWT — Stripe itself is the caller.
+		r.Post("/webhooks/stripe", routes.StripeWebhook)
 		r.Get("/box-plans/public", routes.ListPublicBoxPlans)
 		r.Get("/subscription-plans/public", routes.ListPublicSubscriptionPlans)
 
