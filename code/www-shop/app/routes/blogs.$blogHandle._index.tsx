@@ -1,12 +1,16 @@
 import {Link, useLoaderData} from 'react-router';
 import type {Route} from './+types/blogs.$blogHandle._index';
+import {rootShareTags} from '~/lib/seo';
 import {Image, getPaginationVariables} from '@shopify/hydrogen';
 import type {ArticleItemFragment} from 'storefrontapi.generated';
 import {PaginatedResourceSection} from '~/components/PaginatedResourceSection';
 import {redirectIfHandleIsLocalized} from '~/lib/redirect';
 
-export const meta: Route.MetaFunction = ({data}) => {
-  return [{title: `${data?.blog.title ?? 'Journal'} | My Hobbees`}];
+export const meta: Route.MetaFunction = ({data, matches}) => {
+  return [
+    {title: `${data?.blog.title ?? 'Journal'} | My Hobbees`},
+    ...rootShareTags(matches),
+  ];
 };
 
 export async function loader(args: Route.LoaderArgs) {

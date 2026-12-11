@@ -129,7 +129,7 @@ export default function AboutPage() {
       <section className="about-closing" aria-label="Notre philosophie">
         <div className="page-width">
           <blockquote>
-            Pour créer, par besoin d’être parfait… Il suffit de prendre le
+            Pour créer, pas besoin d’être parfait… Il suffit de prendre le
             temps d’essayer !
           </blockquote>
         </div>
