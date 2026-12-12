@@ -202,9 +202,6 @@ func notifyPaymentFailed(ctx context.Context, pool *pgxpool.Pool, raw json.RawMe
 	svc := mail.Default(ctx)
 	sendOnce(ctx, pool, emailKindPaymentFailed, inv.ID, func(c context.Context) error {
 		d, err := loadSubscriptionMailData(c, pool, subID)
-		if errors.Is(err, pgx.ErrNoRows) {
-			return nil
-		}
 		if err != nil {
 			return err
 		}
