@@ -28,7 +28,7 @@ func (f *fakeVideoStorage) PresignUpload(_ context.Context, _, key string) (stri
 	return "https://fake-s3/" + key + "?sig=1", time.Now().Add(time.Minute), nil
 }
 
-func (f *fakeVideoStorage) CreateVideoMultipart(_ context.Context, _ string) (string, error) {
+func (f *fakeVideoStorage) CreateVideoMultipart(_ context.Context, _, _ string) (string, error) {
 	f.multipartIDs = append(f.multipartIDs, "upload-1")
 	return "upload-1", nil
 }
@@ -224,10 +224,17 @@ func TestVideoAssetsMultipartAndFail(t *testing.T) {
 	created := decodeBody(t, res)
 	upload := created["upload"].(map[string]any)
 	id := int64(created["asset"].(map[string]any)["id"].(float64))
-	if upload["mode"] != "multipart" || upload["uploadId"] != "upload-1" || len(upload["parts"].([]any)) != 3 {
+	if upload["mode"] != "multipart" || upload["uploadId"] != "upload-1" || upload["partCount"].(float64) != 3 {
 		t.Fatalf("expected 3-part multipart, got %v", upload)
 	}
 
+	partsURL := srv.URL + "/video-assets/" + itoa(id) + "/parts"
+	if res = doJSON(t, http.MethodPost, partsURL, token, map[string]any{"uploadId": "upload-1", "partNumber": 2}); res.StatusCode != http.StatusOK {
+		t.Fatalf("part url: expected 200, got %d", res.StatusCode)
+	}
+	if res = doJSON(t, http.MethodPost, partsURL, token, map[string]any{"uploadId": "upload-1", "partNumber": 0}); res.StatusCode != http.StatusBadRequest {
+		t.Fatalf("part 0: expected 400, got %d", res.StatusCode)
+	}
 	completeURL := srv.URL + "/video-assets/" + itoa(id) + "/complete"
 	res = doJSON(t, http.MethodPost, completeURL, token, map[string]any{"uploadId": "upload-1"})
 	if res.StatusCode != http.StatusBadRequest {

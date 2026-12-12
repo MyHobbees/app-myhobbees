@@ -36,7 +36,7 @@ var videoContentTypes = map[string][]string{
 
 type videoStorage interface {
 	PresignUpload(ctx context.Context, bucketKind, objectKey string) (string, time.Time, error)
-	CreateVideoMultipart(ctx context.Context, objectKey string) (string, error)
+	CreateVideoMultipart(ctx context.Context, objectKey, contentType string) (string, error)
 	PresignVideoPart(ctx context.Context, objectKey, uploadID string, partNumber int32) (string, time.Time, error)
 	CompleteVideoMultipart(ctx context.Context, objectKey, uploadID string, parts []media.CompletedPart) error
 	AbortVideoMultipart(ctx context.Context, objectKey, uploadID string) error
@@ -125,23 +125,19 @@ func newVideoObjectKey(filename string) (string, error) {
 	return fmt.Sprintf("videos/%s/%s", hex.EncodeToString(buf), sanitizeVideoFilename(filename)), nil
 }
 
-type multipartPartJSON struct {
-	PartNumber int32  `json:"partNumber"`
-	URL        string `json:"url"`
-}
-
 type videoUploadJSON struct {
-	Mode      string              `json:"mode"`
-	URL       string              `json:"url,omitempty"`
-	UploadID  string              `json:"uploadId,omitempty"`
-	PartSize  int64               `json:"partSize,omitempty"`
-	Parts     []multipartPartJSON `json:"parts,omitempty"`
-	ExpiresAt time.Time           `json:"expiresAt"`
+	Mode      string    `json:"mode"`
+	URL       string    `json:"url,omitempty"`
+	UploadID  string    `json:"uploadId,omitempty"`
+	PartSize  int64     `json:"partSize,omitempty"`
+	PartCount int32     `json:"partCount,omitempty"`
+	ExpiresAt time.Time `json:"expiresAt"`
 }
 
 func VideoAssets() chi.Router {
 	r := chi.NewRouter()
 	r.Post("/", createVideoAsset)
+	r.Post("/{id}/parts", presignVideoPart)
 	r.Post("/{id}/complete", completeVideoAsset)
 	r.Post("/{id}/fail", failVideoAsset)
 	r.Get("/{id}/preview-url", previewVideoAsset)
@@ -195,7 +191,7 @@ func createVideoAsset(w http.ResponseWriter, req *http.Request) {
 
 	upload := videoUploadJSON{Mode: "single"}
 	if body.SizeBytes > multipartThresholdBytes {
-		upload, err = prepareMultipart(req.Context(), storage, key, body.SizeBytes)
+		upload, err = prepareMultipart(req.Context(), storage, key, body.ContentType, body.SizeBytes)
 	} else {
 		upload.URL, upload.ExpiresAt, err = storage.PresignUpload(req.Context(), "video", key)
 	}
@@ -224,23 +220,13 @@ func createVideoAsset(w http.ResponseWriter, req *http.Request) {
 	httpjson.OK(w, http.StatusCreated, map[string]any{"asset": asset.videoAssetJSON, "upload": upload})
 }
 
-func prepareMultipart(ctx context.Context, storage videoStorage, key string, size int64) (videoUploadJSON, error) {
-	uploadID, err := storage.CreateVideoMultipart(ctx, key)
+func prepareMultipart(ctx context.Context, storage videoStorage, key, contentType string, size int64) (videoUploadJSON, error) {
+	uploadID, err := storage.CreateVideoMultipart(ctx, key, contentType)
 	if err != nil {
 		return videoUploadJSON{}, err
 	}
 	count := int32((size + multipartPartSizeBytes - 1) / multipartPartSizeBytes)
-	upload := videoUploadJSON{Mode: "multipart", UploadID: uploadID, PartSize: multipartPartSizeBytes}
-	for n := int32(1); n <= count; n++ {
-		url, expiresAt, err := storage.PresignVideoPart(ctx, key, uploadID, n)
-		if err != nil {
-			_ = storage.AbortVideoMultipart(ctx, key, uploadID)
-			return videoUploadJSON{}, err
-		}
-		upload.Parts = append(upload.Parts, multipartPartJSON{PartNumber: n, URL: url})
-		upload.ExpiresAt = expiresAt
-	}
-	return upload, nil
+	return videoUploadJSON{Mode: "multipart", UploadID: uploadID, PartSize: multipartPartSizeBytes, PartCount: count, ExpiresAt: time.Now().Add(72 * time.Hour)}, nil
 }
 
 func loadVideoAsset(w http.ResponseWriter, req *http.Request) (videoAssetRow, bool) {
@@ -296,6 +282,40 @@ func (b completeVideoAssetBody) validate() string {
 		prev = p.PartNumber
 	}
 	return ""
+}
+
+func presignVideoPart(w http.ResponseWriter, req *http.Request) {
+	var body struct {
+		UploadID   string `json:"uploadId"`
+		PartNumber int32  `json:"partNumber"`
+	}
+	if err := json.NewDecoder(req.Body).Decode(&body); err != nil || body.UploadID == "" {
+		httpjson.Error(w, http.StatusBadRequest, "Corps JSON invalide")
+		return
+	}
+	maxParts := int32((maxVideoSizeBytes + multipartPartSizeBytes - 1) / multipartPartSizeBytes)
+	if body.PartNumber < 1 || body.PartNumber > maxParts {
+		httpjson.Error(w, http.StatusBadRequest, "Numéro de partie invalide")
+		return
+	}
+	asset, ok := loadVideoAsset(w, req)
+	if !ok {
+		return
+	}
+	if asset.Status != "uploading" {
+		httpjson.Error(w, http.StatusConflict, "Cette vidéo n'est plus en cours d'envoi")
+		return
+	}
+	storage, ok := videoStorageOrError(w, req)
+	if !ok {
+		return
+	}
+	url, expiresAt, err := storage.PresignVideoPart(req.Context(), asset.key, body.UploadID, body.PartNumber)
+	if err != nil {
+		storageError(w, err, "presign part")
+		return
+	}
+	httpjson.OK(w, http.StatusOK, map[string]any{"url": url, "expiresAt": expiresAt})
 }
 
 func markVideoAssetFailed(ctx context.Context, id int64) error {
@@ -407,10 +427,11 @@ func failVideoAsset(w http.ResponseWriter, req *http.Request) {
 		asset.Status = "failed"
 	}
 	if body.UploadID != "" {
-		if storage, err := newVideoStorage(req.Context()); err == nil {
-			if err := storage.AbortVideoMultipart(req.Context(), asset.key, body.UploadID); err != nil {
-				log.Printf("video-assets: abort multipart: %v", err)
-			}
+		storage, err := newVideoStorage(req.Context())
+		if err != nil {
+			log.Printf("video-assets: storage for abort: %v", err)
+		} else if err := storage.AbortVideoMultipart(req.Context(), asset.key, body.UploadID); err != nil {
+			log.Printf("video-assets: abort multipart: %v", err)
 		}
 	}
 	httpjson.OK(w, http.StatusOK, asset.videoAssetJSON)

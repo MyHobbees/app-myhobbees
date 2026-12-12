@@ -9,6 +9,7 @@ import {
   completeVideoAsset,
   createVideoAsset,
   failVideoAsset,
+  getVideoPartUrl,
   getVideoPreviewUrl,
   putToPresignedUrl,
   type VideoAsset,
@@ -38,12 +39,42 @@ export function VideoUploader({
   const [previewError, setPreviewError] = useState<string | null>(null)
   const [asset, setAsset] = useState<VideoAsset | null>(null)
   const inputRef = useRef<HTMLInputElement>(null)
+  const pendingFinalize = useRef<{
+    id: number
+    multipart?: { uploadId: string; parts: VideoPart[] }
+  } | null>(null)
+
+  async function finalize(
+    id: number,
+    multipart?: { uploadId: string; parts: VideoPart[] },
+  ) {
+    setPhase('finalizing')
+    setError(null)
+    try {
+      const ready = await completeVideoAsset(id, multipart)
+      pendingFinalize.current = null
+      setAsset(ready)
+      setPhase('ready')
+      onReady?.(ready)
+      getVideoPreviewUrl(ready.id)
+        .then((preview) => setPreviewUrl(preview.url))
+        .catch((err) =>
+          setPreviewError(err instanceof Error ? err.message : 'Aperçu indisponible'),
+        )
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Erreur inconnue')
+      setPhase('error')
+    }
+  }
 
   async function upload(selected: File) {
     setPhase('uploading')
     setError(null)
     setProgress(0)
     let created: { asset: VideoAsset; uploadId?: string } | null = null
+    let multipart: { uploadId: string; parts: VideoPart[] } | undefined
+    let uploaded = false
+    pendingFinalize.current = null
     try {
       const res = await createVideoAsset({
         filename: selected.name,
@@ -57,28 +88,31 @@ export function VideoUploader({
       const onProgress = (loaded: number) =>
         setProgress(Math.min(100, Math.round((loaded / selected.size) * 100)))
 
-      let multipart: { uploadId: string; parts: VideoPart[] } | undefined
       if (res.upload.mode === 'single') {
         await putToPresignedUrl(res.upload.url, selected, onProgress)
       } else {
         const parts: VideoPart[] = []
-        const { partSize, uploadId } = res.upload
-        for (const part of res.upload.parts) {
-          const start = (part.partNumber - 1) * partSize
+        const { partSize, partCount, uploadId } = res.upload
+        for (let partNumber = 1; partNumber <= partCount; partNumber++) {
+          const start = (partNumber - 1) * partSize
+          const { url } = await getVideoPartUrl(res.asset.id, uploadId, partNumber)
           const { etag } = await putToPresignedUrl(
-            part.url,
+            url,
             selected.slice(start, start + partSize),
             (loaded) => onProgress(start + loaded),
           )
           if (!etag) throw new Error('ETag manquant dans la réponse du stockage')
-          parts.push({ partNumber: part.partNumber, etag })
+          parts.push({ partNumber, etag })
         }
         multipart = { uploadId, parts }
       }
 
+      uploaded = true
+      pendingFinalize.current = { id: res.asset.id, multipart }
       setProgress(100)
       setPhase('finalizing')
       const ready = await completeVideoAsset(res.asset.id, multipart)
+      pendingFinalize.current = null
       setAsset(ready)
       setPhase('ready')
       onReady?.(ready)
@@ -88,7 +122,7 @@ export function VideoUploader({
           setPreviewError(err instanceof Error ? err.message : 'Aperçu indisponible'),
         )
     } catch (err) {
-      if (created) {
+      if (created && !uploaded) {
         failVideoAsset(created.asset.id, created.uploadId).catch(() => undefined)
       }
       setError(err instanceof Error ? err.message : 'Erreur inconnue')
@@ -177,7 +211,10 @@ export function VideoUploader({
                 variant="outline"
                 size="sm"
                 className="mt-2"
-                onClick={() => void upload(file)}
+                onClick={() => {
+                  const pending = pendingFinalize.current
+                  void (pending ? finalize(pending.id, pending.multipart) : upload(file))
+                }}
               >
                 <RotateCcw />
                 Réessayer

@@ -11,6 +11,7 @@ vi.mock('@/lib/api', () => ({
   completeVideoAsset: vi.fn(),
   failVideoAsset: vi.fn(),
   getVideoPreviewUrl: vi.fn(),
+  getVideoPartUrl: vi.fn(),
   putToPresignedUrl: vi.fn(),
 }))
 
@@ -120,6 +121,23 @@ describe('VideoUploader', () => {
     expect(api.completeVideoAsset).toHaveBeenCalledWith(8, undefined)
   })
 
+  it('retries only the finalize step on the same asset when the response was lost', async () => {
+    const user = userEvent.setup()
+    vi.mocked(api.completeVideoAsset)
+      .mockRejectedValueOnce(new Error('Réseau coupé'))
+      .mockResolvedValueOnce(ready)
+    render(<VideoUploader />)
+
+    await user.upload(screen.getByLabelText(/fichier vidéo/i), mp4())
+    expect(await screen.findByText('Réseau coupé')).toBeInTheDocument()
+    expect(api.failVideoAsset).not.toHaveBeenCalled()
+    await user.click(screen.getByRole('button', { name: /réessayer/i }))
+
+    await waitFor(() => expect(screen.getByText(/vidéo prête/i)).toBeInTheDocument())
+    expect(api.createVideoAsset).toHaveBeenCalledTimes(1)
+    expect(api.completeVideoAsset).toHaveBeenCalledTimes(2)
+  })
+
   it('uploads multipart files part by part and completes with the collected ETags', async () => {
     const user = userEvent.setup()
     vi.mocked(api.createVideoAsset).mockResolvedValue({
@@ -128,13 +146,13 @@ describe('VideoUploader', () => {
         mode: 'multipart',
         uploadId: 'up-1',
         partSize: 6,
-        parts: [
-          { partNumber: 1, url: 'https://s3/p1' },
-          { partNumber: 2, url: 'https://s3/p2' },
-        ],
+        partCount: 2,
         expiresAt: '',
       },
     })
+    vi.mocked(api.getVideoPartUrl)
+      .mockResolvedValueOnce({ url: 'https://s3/p1', expiresAt: '' })
+      .mockResolvedValueOnce({ url: 'https://s3/p2', expiresAt: '' })
     vi.mocked(api.putToPresignedUrl)
       .mockResolvedValueOnce({ etag: '"e1"' })
       .mockResolvedValueOnce({ etag: '"e2"' })
@@ -143,6 +161,7 @@ describe('VideoUploader', () => {
     await user.upload(screen.getByLabelText(/fichier vidéo/i), mp4())
 
     await waitFor(() => expect(screen.getByText(/vidéo prête/i)).toBeInTheDocument())
+    expect(api.getVideoPartUrl).toHaveBeenNthCalledWith(2, 7, 'up-1', 2)
     expect(api.completeVideoAsset).toHaveBeenCalledWith(7, {
       uploadId: 'up-1',
       parts: [

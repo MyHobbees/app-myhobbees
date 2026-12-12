@@ -422,7 +422,7 @@ export type VideoUpload =
       mode: 'multipart'
       uploadId: string
       partSize: number
-      parts: { partNumber: number; url: string }[]
+      partCount: number
       expiresAt: string
     }
 
@@ -449,6 +449,13 @@ export function completeVideoAsset(
   })
 }
 
+export function getVideoPartUrl(id: number, uploadId: string, partNumber: number) {
+  return apiFetch<{ url: string; expiresAt: string }>(`/v1/video-assets/${id}/parts`, {
+    method: 'POST',
+    body: JSON.stringify({ uploadId, partNumber }),
+  })
+}
+
 export function failVideoAsset(id: number, uploadId?: string) {
   return apiFetch<VideoAsset>(`/v1/video-assets/${id}/fail`, {
     method: 'POST',
@@ -464,7 +471,6 @@ export function putToPresignedUrl(
   url: string,
   body: Blob,
   onProgress: (loaded: number) => void,
-  signal?: AbortSignal,
 ) {
   return new Promise<{ etag: string | null }>((resolve, reject) => {
     const xhr = new XMLHttpRequest()
@@ -478,8 +484,6 @@ export function putToPresignedUrl(
       }
     }
     xhr.onerror = () => reject(new Error('Connexion perdue pendant l’envoi'))
-    xhr.onabort = () => reject(new Error('Envoi annulé'))
-    signal?.addEventListener('abort', () => xhr.abort())
     xhr.send(body)
   })
 }

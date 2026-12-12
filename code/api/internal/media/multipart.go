@@ -28,13 +28,14 @@ func (c *Client) videoReady() error {
 	return nil
 }
 
-func (c *Client) CreateVideoMultipart(ctx context.Context, objectKey string) (string, error) {
+func (c *Client) CreateVideoMultipart(ctx context.Context, objectKey, contentType string) (string, error) {
 	if err := c.videoReady(); err != nil {
 		return "", err
 	}
 	out, err := c.s3.CreateMultipartUpload(ctx, &s3.CreateMultipartUploadInput{
-		Bucket: aws.String(c.videoBucket),
-		Key:    aws.String(objectKey),
+		Bucket:      aws.String(c.videoBucket),
+		Key:         aws.String(objectKey),
+		ContentType: aws.String(contentType),
 	})
 	if err != nil {
 		return "", err
