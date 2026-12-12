@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Pencil, Plus } from 'lucide-react'
+import { Link } from 'react-router'
 
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
@@ -319,6 +320,9 @@ export function BoxPlansPage() {
                         onClick={() => openSheet(plan)}
                       >
                         <Pencil />
+                      </Button>
+                      <Button variant="ghost" size="sm" asChild>
+                        <Link to={`/tutorials?box=${plan.id}`}>Tutos</Link>
                       </Button>
                       <Button
                         variant="ghost"

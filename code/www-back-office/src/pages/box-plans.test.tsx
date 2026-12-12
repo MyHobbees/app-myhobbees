@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { MemoryRouter } from 'react-router'
 
 import { BoxPlansPage } from './box-plans'
 import * as api from '@/lib/api'
@@ -33,7 +34,11 @@ beforeEach(() => {
 
 async function openForm() {
   const user = userEvent.setup()
-  render(<BoxPlansPage />)
+  render(
+    <MemoryRouter>
+      <BoxPlansPage />
+    </MemoryRouter>,
+  )
   await waitFor(() =>
     expect(screen.getByText('Tricot debutant')).toBeInTheDocument(),
   )
@@ -154,7 +159,11 @@ describe('BoxPlansPage', () => {
   it('deactivates a box plan from the list', async () => {
     const user = userEvent.setup()
     vi.mocked(api.updateBoxPlan).mockResolvedValue({ ...existing, active: false })
-    render(<BoxPlansPage />)
+    render(
+      <MemoryRouter>
+        <BoxPlansPage />
+      </MemoryRouter>,
+    )
     await waitFor(() =>
       expect(screen.getByText('Tricot debutant')).toBeInTheDocument(),
     )

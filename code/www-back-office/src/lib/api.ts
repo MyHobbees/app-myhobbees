@@ -606,3 +606,99 @@ export function putToPresignedUrl(
     xhr.send(body)
   })
 }
+
+export type VideoAssetListItem = {
+  id: number
+  status: VideoAssetStatus
+  filename: string
+  sizeBytes: number | null
+  createdAt: string
+}
+
+export function getVideoAssets(status?: VideoAssetStatus) {
+  const query = status ? `?status=${status}` : ''
+  return apiFetch<VideoAssetListItem[]>(`/v1/video-assets${query}`)
+}
+
+export type TutorialStep = {
+  id: number
+  position: number
+  title: string
+  description: string | null
+  videoStartSec: number | null
+}
+
+export type TutorialMaterial = {
+  id: number
+  position: number
+  label: string
+}
+
+export type Tutorial = {
+  id: number
+  boxPlanId: number
+  position: number
+  title: string
+  slug: string
+  description: string | null
+  durationSec: number | null
+  xp: number
+  videoAssetId: number | null
+  videoStatus: VideoAssetStatus | null
+  status: 'draft' | 'published'
+  publishedAt: string | null
+  steps: TutorialStep[]
+  materials: TutorialMaterial[]
+}
+
+export type TutorialInput = {
+  title: string
+  description: string | null
+  durationSec: number | null
+  xp: number
+  videoAssetId: number | null
+  steps: {
+    id?: number
+    title: string
+    description: string | null
+    videoStartSec: number | null
+  }[]
+  materials: { label: string }[]
+}
+
+export function getBoxTutorials(boxPlanId: number) {
+  return apiFetch<Tutorial[]>(`/v1/box-plans/${boxPlanId}/tutorials`)
+}
+
+export function createTutorial(boxPlanId: number, input: TutorialInput) {
+  return apiFetch<Tutorial>('/v1/tutorials', {
+    method: 'POST',
+    body: JSON.stringify({ ...input, boxPlanId }),
+  })
+}
+
+export function updateTutorial(id: number, input: TutorialInput) {
+  return apiFetch<Tutorial>(`/v1/tutorials/${id}`, {
+    method: 'PUT',
+    body: JSON.stringify(input),
+  })
+}
+
+export function deleteTutorial(id: number) {
+  return apiFetch<null>(`/v1/tutorials/${id}`, { method: 'DELETE' })
+}
+
+export function publishTutorial(id: number) {
+  return apiFetch<Tutorial>(`/v1/tutorials/${id}/publish`, { method: 'POST' })
+}
+
+export function unpublishTutorial(id: number) {
+  return apiFetch<Tutorial>(`/v1/tutorials/${id}/unpublish`, { method: 'POST' })
+}
+
+export function reorderBoxTutorials(boxPlanId: number, ids: number[]) {
+  return apiFetch<Tutorial[]>(`/v1/box-plans/${boxPlanId}/tutorials/order`, {
+    method: 'PUT',
+    body: JSON.stringify({ ids }),
+  })
+}

@@ -1,6 +1,7 @@
 import { useEffect, type ReactNode } from 'react'
 import {
   Boxes,
+  GraduationCap,
   CreditCard,
   Database,
   Flag,
@@ -84,6 +85,10 @@ const navGroups: { label: string; items: NavItem[] }[] = [
       { title: 'Inscriptions', url: '/leads', icon: Mail },
       { title: 'Analytics', url: '/analytics', icon: TrendingUp },
     ],
+  },
+  {
+    label: 'Contenu',
+    items: [{ title: 'Tutos', url: '/tutorials', icon: GraduationCap }],
   },
   {
     label: 'Communauté',

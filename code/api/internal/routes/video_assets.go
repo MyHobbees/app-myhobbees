@@ -136,6 +136,7 @@ type videoUploadJSON struct {
 
 func VideoAssets() chi.Router {
 	r := chi.NewRouter()
+	r.Get("/", listVideoAssets)
 	r.Post("/", createVideoAsset)
 	r.Post("/{id}/parts", presignVideoPart)
 	r.Post("/{id}/complete", completeVideoAsset)
@@ -456,4 +457,58 @@ func previewVideoAsset(w http.ResponseWriter, req *http.Request) {
 		return
 	}
 	httpjson.OK(w, http.StatusOK, map[string]any{"url": url, "expiresAt": expiresAt})
+}
+
+type videoAssetListItem struct {
+	ID        int64  `json:"id"`
+	Status    string `json:"status"`
+	Filename  string `json:"filename"`
+	SizeBytes *int64 `json:"sizeBytes"`
+	CreatedAt string `json:"createdAt"`
+}
+
+func listVideoAssets(w http.ResponseWriter, req *http.Request) {
+	status := req.URL.Query().Get("status")
+	if status != "" && status != "uploading" && status != "ready" && status != "failed" {
+		httpjson.Error(w, http.StatusBadRequest, "Statut invalide")
+		return
+	}
+	pool, err := db.Pool(req.Context())
+	if err != nil {
+		log.Printf("video-assets: db pool: %v", err)
+		httpjson.Error(w, http.StatusBadGateway, "Impossible de charger les vidéos")
+		return
+	}
+	rows, err := pool.Query(req.Context(), `
+		SELECT id, status, s3_key_source, size_bytes, created_at
+		FROM video_assets
+		WHERE ($1 = '' OR status = $1)
+		ORDER BY created_at DESC, id DESC
+		LIMIT 200`, status)
+	if err != nil {
+		log.Printf("video-assets: list: %v", err)
+		httpjson.Error(w, http.StatusBadGateway, "Impossible de charger les vidéos")
+		return
+	}
+	defer rows.Close()
+	out := []videoAssetListItem{}
+	for rows.Next() {
+		var item videoAssetListItem
+		var key string
+		var createdAt time.Time
+		if err := rows.Scan(&item.ID, &item.Status, &key, &item.SizeBytes, &createdAt); err != nil {
+			log.Printf("video-assets: scan: %v", err)
+			httpjson.Error(w, http.StatusBadGateway, "Impossible de charger les vidéos")
+			return
+		}
+		item.Filename = path.Base(key)
+		item.CreatedAt = createdAt.UTC().Format(time.RFC3339)
+		out = append(out, item)
+	}
+	if err := rows.Err(); err != nil {
+		log.Printf("video-assets: rows: %v", err)
+		httpjson.Error(w, http.StatusBadGateway, "Impossible de charger les vidéos")
+		return
+	}
+	httpjson.OK(w, http.StatusOK, out)
 }
