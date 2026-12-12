@@ -205,11 +205,11 @@ func GetTutorialDownload(w http.ResponseWriter, req *http.Request) {
 
 func writeSignError(w http.ResponseWriter, err error) {
 	if errors.Is(err, media.ErrNotConfigured) {
-		httpjson.Error(w, http.StatusBadGateway, "Signature vidéo non configurée")
+		httpjson.Error(w, http.StatusBadGateway, "Video signing not configured")
 		return
 	}
 	log.Printf("tutorial: sign video: %v", err)
-	httpjson.Error(w, http.StatusBadGateway, "Signature vidéo impossible")
+	httpjson.Error(w, http.StatusBadGateway, "Could not sign video URL")
 }
 
 func tutorialRequest(w http.ResponseWriter, req *http.Request) (int, int, querier, bool) {
@@ -217,11 +217,12 @@ func tutorialRequest(w http.ResponseWriter, req *http.Request) (int, int, querie
 	if !ok {
 		return 0, 0, nil, false
 	}
-	tutorialID, err := strconv.Atoi(chi.URLParam(req, "id"))
+	parsedID, err := strconv.ParseInt(chi.URLParam(req, "id"), 10, 32)
 	if err != nil {
 		httpjson.Error(w, http.StatusNotFound, "Tutorial not found")
 		return 0, 0, nil, false
 	}
+	tutorialID := int(parsedID)
 	pool, err := db.Pool(req.Context())
 	if err != nil {
 		log.Printf("tutorial: pool: %v", err)

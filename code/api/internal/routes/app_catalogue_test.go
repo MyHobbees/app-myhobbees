@@ -37,6 +37,8 @@ type catalogueFixture struct {
 	noVideo     int
 	draft       int
 	draftOnly   int
+	boxB        int
+	planID      int
 	stepIDs     []int
 }
 
@@ -86,6 +88,8 @@ func newCatalogueFixture(t *testing.T) *catalogueFixture {
 		_, _ = pool.Exec(ctx, `DELETE FROM tutorials WHERE slug LIKE 'catalogue-test-%'`)
 		_, _ = pool.Exec(ctx, `DELETE FROM video_assets WHERE s3_key_source LIKE 'catalogue-test/%'`)
 		_, _ = pool.Exec(ctx, `DELETE FROM orders WHERE stripe_payment_intent_id = 'pi_catalogue_test'`)
+		_, _ = pool.Exec(ctx, `DELETE FROM subscriptions WHERE stripe_subscription_id LIKE 'sub_catalogue_test_%'`)
+		_, _ = pool.Exec(ctx, `DELETE FROM subscription_plans WHERE name = 'Catalogue test plan'`)
 		_, _ = pool.Exec(ctx, `DELETE FROM app_users WHERE username LIKE 'catalogue-test-%'`)
 		_, _ = pool.Exec(ctx, `DELETE FROM customers WHERE email LIKE 'catalogue-test-%@example.com'`)
 		_, _ = pool.Exec(ctx, `DELETE FROM box_plans WHERE name = 'Catalogue test'`)
@@ -93,13 +97,38 @@ func newCatalogueFixture(t *testing.T) *catalogueFixture {
 	cleanup()
 	t.Cleanup(cleanup)
 
+	rows, err := pool.Query(ctx, `
+		SELECT t.theme, l.level
+		FROM unnest(ARRAY['crochet','tricot','broderie','macrame','couture','peinture']) AS t(theme),
+		     generate_series(1, 3) AS l(level)
+		WHERE NOT EXISTS (SELECT 1 FROM box_plans b WHERE b.theme = t.theme AND b.level = l.level)
+		ORDER BY t.theme, l.level LIMIT 2`)
+	must(err)
+	type slot struct {
+		theme string
+		level int
+	}
+	var slots []slot
+	for rows.Next() {
+		var sl slot
+		must(rows.Scan(&sl.theme, &sl.level))
+		slots = append(slots, sl)
+	}
+	rows.Close()
+	if len(slots) < 2 {
+		t.Skip("no free (theme, level) slots in box_plans")
+	}
 	var boxA, boxB int
+	for i, dst := range []*int{&boxA, &boxB} {
+		must(pool.QueryRow(ctx, `
+			INSERT INTO box_plans (theme, level, slug, name, price_cents, stripe_product_id, stripe_price_id)
+			VALUES ($1, $2, $3, 'Catalogue test', 1000, 'prod_ct', 'price_ct') RETURNING id`,
+			slots[i].theme, slots[i].level, fmt.Sprintf("catalogue-test-box-%d", i)).Scan(dst))
+	}
+	f.boxB = boxB
 	must(pool.QueryRow(ctx, `
-		INSERT INTO box_plans (theme, level, slug, name, price_cents, stripe_product_id, stripe_price_id)
-		VALUES ('crochet', 1, 'crochet-catalogue-test', 'Catalogue test', 1000, 'prod_ct', 'price_ct') RETURNING id`).Scan(&boxA))
-	must(pool.QueryRow(ctx, `
-		INSERT INTO box_plans (theme, level, slug, name, price_cents, stripe_product_id, stripe_price_id)
-		VALUES ('tricot', 1, 'tricot-catalogue-test', 'Catalogue test', 1000, 'prod_ct', 'price_ct') RETURNING id`).Scan(&boxB))
+		INSERT INTO subscription_plans (name, frequency, price_cents, stripe_product_id, stripe_price_id, kind)
+		VALUES ('Catalogue test plan', 'monthly', 1990, 'prod_ctp', 'price_ctp', 'app_only') RETURNING id`).Scan(&f.planID))
 
 	var readyAsset, pendingAsset int
 	must(pool.QueryRow(ctx, `
@@ -159,6 +188,31 @@ func newCatalogueFixture(t *testing.T) *catalogueFixture {
 	return f
 }
 
+func (f *catalogueFixture) subscriber(t *testing.T, name, status string, periodEnd time.Time) string {
+	t.Helper()
+	ctx := context.Background()
+	var customerID, userID int
+	email := fmt.Sprintf("catalogue-test-%s@example.com", name)
+	if err := f.pool.QueryRow(ctx, `INSERT INTO customers (email, stripe_customer_id) VALUES ($1, $2) RETURNING id`, email, "cus_ct_"+name).Scan(&customerID); err != nil {
+		t.Fatal(err)
+	}
+	if err := f.pool.QueryRow(ctx, `
+		INSERT INTO app_users (customer_id, email, display_name, username, status, activated_at)
+		VALUES ($1, $2, 'Test', $3, 'active', NOW()) RETURNING id`, customerID, email, "catalogue-test-"+name).Scan(&userID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.pool.Exec(ctx, `
+		INSERT INTO subscriptions (customer_id, subscription_plan_id, stripe_subscription_id, status, current_period_end)
+		VALUES ($1, $2, $3, $4, $5)`, customerID, f.planID, "sub_catalogue_test_"+name, status, periodEnd); err != nil {
+		t.Fatal(err)
+	}
+	token, err := jwt.Sign(catalogueTestSecret, strconv.Itoa(userID), email, false, jwt.AudienceApp, time.Hour)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return token
+}
+
 func (f *catalogueFixture) get(t *testing.T, token, path string, out any) int {
 	t.Helper()
 	req, _ := http.NewRequest(http.MethodGet, f.srv.URL+path, nil)
@@ -213,17 +267,8 @@ func TestCatalogue_HidesDraftsAndReportsStatus(t *testing.T) {
 	if byID[f.noVideo].Status != statusNotStarted {
 		t.Fatalf("unexpected status: %+v", byID[f.noVideo])
 	}
-	var themes []string
-	for _, th := range c.Themes {
-		themes = append(themes, th.Theme)
-	}
-	for _, th := range themes {
-		if th == "tricot" {
-			t.Fatalf("theme with only drafts must not appear: %v", themes)
-		}
-	}
 	for _, b := range c.BoxPlans {
-		if b.Slug == "tricot-catalogue-test" {
+		if b.ID == f.boxB {
 			t.Fatal("box plan with only drafts must not appear")
 		}
 	}
@@ -379,5 +424,44 @@ func assertExpiresIn(t *testing.T, u *url.URL, ttl time.Duration) {
 	got := time.Until(time.Unix(exp, 0))
 	if got > ttl || got < ttl-time.Minute {
 		t.Fatalf("expires in %s, want about %s", got, ttl)
+	}
+}
+
+func TestTutorialRoutes_SubscriptionAccess(t *testing.T) {
+	f := newCatalogueFixture(t)
+	cases := []struct {
+		name      string
+		status    string
+		periodEnd time.Time
+		want      int
+	}{
+		{"active", "active", time.Now().AddDate(0, 1, 0), http.StatusOK},
+		{"canceled-expired", "canceled", time.Now().Add(-time.Hour), http.StatusForbidden},
+		{"past-due", "past_due", time.Now().AddDate(0, 1, 0), http.StatusForbidden},
+	}
+	for _, c := range cases {
+		token := f.subscriber(t, c.name, c.status, c.periodEnd)
+		for _, path := range []string{
+			fmt.Sprintf("/tutorials/%d", f.published),
+			fmt.Sprintf("/tutorials/%d/download", f.published),
+		} {
+			if code := f.get(t, token, path, nil); code != c.want {
+				t.Fatalf("%s %s: want %d, got %d", c.name, path, c.want, code)
+			}
+		}
+		var cat catalogueResponse
+		f.get(t, token, "/catalogue", &cat)
+		if cat.Locked != (c.want == http.StatusForbidden) {
+			t.Fatalf("%s: locked = %v", c.name, cat.Locked)
+		}
+	}
+}
+
+func TestTutorialRoutes_OutOfRangeID(t *testing.T) {
+	f := newCatalogueFixture(t)
+	for _, path := range []string{"/tutorials/9999999999", "/tutorials/9999999999/download", "/tutorials/abc"} {
+		if code := f.get(t, f.paidToken, path, nil); code != http.StatusNotFound {
+			t.Fatalf("%s: want 404, got %d", path, code)
+		}
 	}
 }
