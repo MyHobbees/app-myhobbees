@@ -1,4 +1,6 @@
 import { useRouter } from 'expo-router';
+import { Flame } from 'lucide-react-native';
+import { useEffect } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 
@@ -14,28 +16,39 @@ import { ProgressRing } from '@/components/ui/progress-ring';
 import { SectionHeader } from '@/components/ui/section-header';
 import { Fonts, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import { tutorialsOfBox } from '@/lib/catalogue';
-import { badges, LEVEL_STEP } from '@/lib/mock/gamification';
+import { findTutorial, tutorialsOfBox } from '@/lib/catalogue';
 import { themeById } from '@/lib/theme-style';
 import { useCatalogue } from '@/stores/use-catalogue-store';
 import { useProfileStore } from '@/stores/use-profile-store';
-import {
-  boxCompletion,
-  levelForXp,
-  useProgressionStore,
-  xpIntoLevel,
-} from '@/stores/use-progression-store';
+import { boxCompletion, tutorialProgress, useProgressionStore } from '@/stores/use-progression-store';
 
 export default function HomeScreen() {
   const router = useRouter();
   const theme = useTheme();
   const firstName = useProfileStore((s) => s.firstName);
-  const xp = useProgressionStore((s) => s.xp);
-  const streakDays = useProgressionStore((s) => s.streakDays);
+  const progress = useProgressionStore((s) => s.progress);
+  const refresh = useProgressionStore((s) => s.refresh);
   const stepsDone = useProgressionStore((s) => s.stepsDone);
-  const unlockedBadgeIds = useProgressionStore((s) => s.unlockedBadgeIds);
+  const lastTutorialId = useProgressionStore((s) => s.lastTutorialId);
 
   const { data, status, error, load } = useCatalogue();
+
+  useEffect(() => {
+    refresh();
+  }, [refresh]);
+
+  const xp = progress?.points ?? 0;
+  const streakDays = progress?.streak ?? 0;
+  const inProgressIds = (data?.tutorials ?? [])
+    .filter((t) => t.status === 'in_progress' || tutorialProgress(stepsDone, String(t.id)) > 0)
+    .filter((t) => tutorialProgress(stepsDone, String(t.id)) < 1)
+    .map((t) => String(t.id));
+  const resumeId = lastTutorialId && inProgressIds.includes(lastTutorialId) ? lastTutorialId : inProgressIds[0];
+  const resumeTutorial = resumeId ? findTutorial(data, resumeId) : undefined;
+  const latestBadges = (progress?.badges ?? [])
+    .filter((b) => b.unlocked)
+    .sort((a, b) => (b.unlockedAt ?? '').localeCompare(a.unlockedAt ?? ''))
+    .slice(0, 3);
 
   const boxPlans = data?.boxPlans ?? [];
   const boxProgress = (id: number) => boxCompletion(stepsDone, id);
@@ -54,19 +67,27 @@ export default function HomeScreen() {
           <View style={styles.gamificationRow}>
             <View style={styles.gamificationLeft}>
               <ThemedText type="smallBold" style={styles.onPrimaryMuted}>
-                Niveau {levelForXp(xp)}
+                Niveau {progress?.level ?? 1}
               </ThemedText>
               <ThemedText type="subtitle" style={[styles.onPrimary, styles.rounded]}>
                 {xp} XP
               </ThemedText>
               <ProgressBar
-                progress={xpIntoLevel(xp) / LEVEL_STEP}
+                progress={progress ? progress.xpIntoLevel / (progress.xpIntoLevel + progress.xpToNextLevel) : 0}
                 color="#6D4D2E"
                 trackColor="rgba(109,77,46,0.18)"
               />
-              <ThemedText type="small" style={styles.onPrimaryMuted}>
-                🔥 {streakDays} jours d’affilée
-              </ThemedText>
+              <View style={styles.streakRow}>
+                <Flame size={15} color="rgba(109,77,46,0.8)" />
+                <ThemedText type="small" style={styles.onPrimaryMuted}>
+                  {streakDays} jours d’affilée
+                </ThemedText>
+              </View>
+              <View style={styles.weekRow}>
+                {(progress?.weeklyActivity ?? []).map((day) => (
+                  <View key={day.date} style={[styles.weekDot, day.active && styles.weekDotActive]} />
+                ))}
+              </View>
             </View>
             <ProgressRing
               progress={completion}
@@ -92,6 +113,13 @@ export default function HomeScreen() {
         currentBox &&
         currentTheme && (
           <>
+            {resumeTutorial && (
+              <Animated.View entering={FadeInDown.delay(40).duration(400)}>
+                <SectionHeader title="Reprendre" />
+                <TutorialCard tutorial={resumeTutorial} />
+              </Animated.View>
+            )}
+
             <Animated.View entering={FadeInDown.delay(80).duration(400)}>
               <SectionHeader title="Ma box du moment" />
               <GradientCard colors={currentTheme.gradient} onPress={() => router.push(`/box/${currentBox.id}`)}>
@@ -130,13 +158,13 @@ export default function HomeScreen() {
       <Animated.View entering={FadeInDown.delay(320).duration(400)}>
         <SectionHeader title="Mes badges" actionLabel="Tout voir" onAction={() => router.push('/profil')} />
         <View style={styles.badgeRow}>
-          {badges.slice(0, 3).map((badge) => (
-            <BadgeMedal
-              key={badge.id}
-              emoji={badge.emoji}
-              title={badge.title}
-              unlocked={unlockedBadgeIds.includes(badge.id)}
-            />
+          {latestBadges.length === 0 && (
+            <ThemedText type="small" themeColor="textSecondary">
+              Terminez un tutoriel pour débloquer votre premier badge.
+            </ThemedText>
+          )}
+          {latestBadges.map((badge) => (
+            <BadgeMedal key={badge.id} badgeId={badge.id} title={badge.title} unlocked />
           ))}
         </View>
       </Animated.View>
@@ -182,6 +210,24 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.four,
+  },
+  streakRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.one,
+  },
+  weekRow: {
+    flexDirection: 'row',
+    gap: Spacing.one,
+  },
+  weekDot: {
+    width: 14,
+    height: 14,
+    borderRadius: Radius.full,
+    backgroundColor: 'rgba(109,77,46,0.18)',
+  },
+  weekDotActive: {
+    backgroundColor: '#6D4D2E',
   },
   gamificationLeft: {
     flex: 1,

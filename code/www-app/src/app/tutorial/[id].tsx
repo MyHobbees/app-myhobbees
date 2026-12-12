@@ -4,6 +4,7 @@ import { ArrowLeft, Check, Download } from 'lucide-react-native';
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { CelebrationModal } from '@/components/celebration-modal';
 import { RatingModal } from '@/components/rating-modal';
 import { CatalogueError, CatalogueLoading, CatalogueLocked } from '@/components/catalogue-state';
 import { Screen } from '@/components/screen';
@@ -32,13 +33,16 @@ export default function TutorialScreen() {
 
   const stepsDone = useProgressionStore((s) => s.stepsDone[tutorialKey] ?? EMPTY_STEPS);
   const download = useProgressionStore((s) => s.downloads[tutorialKey]);
-  const toggleStep = useProgressionStore((s) => s.toggleStep);
+  const completeStep = useProgressionStore((s) => s.completeStep);
+  const celebration = useProgressionStore((s) => s.celebration);
+  const dismissCelebration = useProgressionStore((s) => s.dismissCelebration);
   const hydrateSteps = useProgressionStore((s) => s.hydrateSteps);
   const startDownload = useProgressionStore((s) => s.startDownload);
   const rateBox = useProgressionStore((s) => s.rateBox);
   const alreadyRated = useProgressionStore((s) => Boolean(box && s.ratings[String(box.id)]));
 
   const [ratingVisible, setRatingVisible] = useState(false);
+  const [stepError, setStepError] = useState<string | null>(null);
 
   const [attempt, setAttempt] = useState(0);
 
@@ -114,9 +118,20 @@ export default function TutorialScreen() {
   const boxTheme = themeById(box?.theme ?? '');
   const progress = tutorialProgress({ [tutorialKey]: stepsDone }, tutorialKey);
 
-  function onToggleStep(stepId: string) {
-    const justCompleted = toggleStep(tutorialKey, stepId);
-    if (justCompleted && !alreadyRated) {
+  async function onCompleteStep(stepId: string) {
+    setStepError(null);
+    try {
+      const result = await completeStep(tutorialKey, stepId);
+      if (result?.tutorialCompleted) void useCatalogueStore.getState().load();
+    } catch (error) {
+      setStepError(error instanceof Error ? error.message : 'Erreur');
+    }
+  }
+
+  function onCloseCelebration() {
+    const completed = celebration?.tutorialCompleted;
+    dismissCelebration();
+    if (completed && !alreadyRated) {
       setTimeout(() => setRatingVisible(true), 350);
     }
   }
@@ -208,12 +223,18 @@ export default function TutorialScreen() {
           </View>
         </View>
 
+        {stepError && (
+          <ThemedText type="small" style={{ color: theme.brandDeep }}>
+            {stepError}
+          </ThemedText>
+        )}
+
         {tutorial.steps.map((step, index) => {
           const done = stepsDone.includes(String(step.id));
           return (
             <Pressable
               key={step.id}
-              onPress={() => onToggleStep(String(step.id))}
+              onPress={() => onCompleteStep(String(step.id))}
               style={({ pressed }) => [
                 styles.step,
                 { backgroundColor: theme.backgroundElement },
@@ -253,6 +274,8 @@ export default function TutorialScreen() {
           ))}
         </View>
       )}
+
+      <CelebrationModal celebration={celebration} onClose={onCloseCelebration} />
 
       <RatingModal
         visible={ratingVisible}

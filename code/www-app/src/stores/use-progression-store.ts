@@ -1,8 +1,7 @@
 import { create } from 'zustand';
 
-import { findBoxPlan, findTutorial, tutorialsOfBox } from '@/lib/catalogue';
-import { levelForXp, xpIntoLevel } from '@/lib/mock/gamification';
-import { themeById } from '@/lib/theme-style';
+import { findTutorial, tutorialsOfBox } from '@/lib/catalogue';
+import { progressApi, type CompleteStepResult, type Progress } from '@/lib/progress-api';
 import { useCatalogueStore } from '@/stores/use-catalogue-store';
 
 function catalogueData() {
@@ -21,75 +20,82 @@ export type DownloadState = {
   progress: number;
 };
 
+export type Celebration = Pick<
+  CompleteStepResult,
+  'tutorialCompleted' | 'boxCompleted' | 'xpGained' | 'newBadges'
+>;
+
 type ProgressionState = {
+  progress: Progress | null;
   stepsDone: Record<string, string[]>;
-  xp: number;
-  streakDays: number;
-  unlockedBadgeIds: string[];
+  lastTutorialId: string | null;
+  celebration: Celebration | null;
   downloads: Record<string, DownloadState>;
   ratings: Record<string, { stars: number; comment: string }>;
+  refresh: () => Promise<void>;
   hydrateSteps: (tutorialId: string, stepIds: string[]) => void;
-  toggleStep: (tutorialId: string, stepId: string) => boolean;
+  completeStep: (tutorialId: string, stepId: string) => Promise<CompleteStepResult | null>;
+  dismissCelebration: () => void;
   startDownload: (tutorialId: string) => void;
   rateBox: (boxId: string, stars: number, comment: string) => void;
-  unlockBadge: (badgeId: string) => void;
 };
 
 export const useProgressionStore = create<ProgressionState>((set, get) => ({
+  progress: null,
   stepsDone: {},
-  xp: 1240,
-  streakDays: 12,
-  unlockedBadgeIds: ['premiere-creation', 'trois-tutos', 'serie-7'],
+  lastTutorialId: null,
+  celebration: null,
   downloads: {},
   ratings: {},
+
+  refresh: async () => {
+    try {
+      set({ progress: await progressApi.me() });
+    } catch {}
+  },
 
   hydrateSteps: (tutorialId, stepIds) => {
     if (get().stepsDone[tutorialId]) return;
     set((state) => ({ stepsDone: { ...state.stepsDone, [tutorialId]: stepIds } }));
   },
 
-  toggleStep: (tutorialId, stepId) => {
-    const tutorial = findTutorial(catalogueData(), tutorialId);
-    if (!tutorial) return false;
+  completeStep: async (tutorialId, stepId) => {
+    const before = get().stepsDone[tutorialId] ?? [];
+    if (before.includes(stepId)) return null;
 
-    const current = get().stepsDone[tutorialId] ?? [];
-    const wasComplete = current.length === tutorial.stepsCount;
-    const next = current.includes(stepId)
-      ? current.filter((id) => id !== stepId)
-      : [...current, stepId];
-    const isComplete = next.length === tutorial.stepsCount;
-    const justCompleted = isComplete && !wasComplete;
+    set((state) => ({
+      stepsDone: { ...state.stepsDone, [tutorialId]: [...before, stepId] },
+      lastTutorialId: tutorialId,
+    }));
 
-    set((state) => {
-      const stepsDone = { ...state.stepsDone, [tutorialId]: next };
-      let xp = state.xp;
-      let unlockedBadgeIds = state.unlockedBadgeIds;
+    let result: CompleteStepResult;
+    try {
+      result = await progressApi.completeStep(tutorialId, stepId);
+    } catch (error) {
+      set((state) => ({
+        stepsDone: {
+          ...state.stepsDone,
+          [tutorialId]: (state.stepsDone[tutorialId] ?? []).filter((id) => id !== stepId),
+        },
+      }));
+      throw error;
+    }
 
-      if (justCompleted) {
-        xp += tutorial.xp;
-        const completedIds = Object.keys(stepsDone).filter((id) => isTutorialComplete(stepsDone, id));
-
-        const toUnlock: string[] = [];
-        if (!unlockedBadgeIds.includes('premiere-creation')) toUnlock.push('premiere-creation');
-        if (completedIds.length >= 3 && !unlockedBadgeIds.includes('trois-tutos'))
-          toUnlock.push('trois-tutos');
-        const data = catalogueData();
-        const themeIds = new Set(
-          completedIds
-            .map((id) => findTutorial(data, id))
-            .filter(Boolean)
-            .map((t) => themeById(findBoxPlan(data, t!.boxPlanId)?.theme ?? '').id),
-        );
-        if (themeIds.size >= 3 && !unlockedBadgeIds.includes('exploratrice'))
-          toUnlock.push('exploratrice');
-        if (toUnlock.length > 0) unlockedBadgeIds = [...unlockedBadgeIds, ...toUnlock];
-      }
-
-      return { stepsDone, xp, unlockedBadgeIds };
-    });
-
-    return justCompleted;
+    if ((result.justCompleted && result.tutorialCompleted) || result.newBadges.length > 0) {
+      set({
+        celebration: {
+          tutorialCompleted: result.tutorialCompleted,
+          boxCompleted: result.boxCompleted,
+          xpGained: result.xpGained,
+          newBadges: result.newBadges,
+        },
+      });
+    }
+    await get().refresh();
+    return result;
   },
+
+  dismissCelebration: () => set({ celebration: null }),
 
   startDownload: (tutorialId) => {
     const existing = get().downloads[tutorialId];
@@ -122,20 +128,7 @@ export const useProgressionStore = create<ProgressionState>((set, get) => ({
   rateBox: (boxId, stars, comment) => {
     set((state) => ({
       ratings: { ...state.ratings, [boxId]: { stars, comment } },
-      xp: state.xp + 20,
-      unlockedBadgeIds:
-        stars === 5 && !state.unlockedBadgeIds.includes('perfectionniste')
-          ? [...state.unlockedBadgeIds, 'perfectionniste']
-          : state.unlockedBadgeIds,
     }));
-  },
-
-  unlockBadge: (badgeId) => {
-    set((state) =>
-      state.unlockedBadgeIds.includes(badgeId)
-        ? state
-        : { unlockedBadgeIds: [...state.unlockedBadgeIds, badgeId] },
-    );
   },
 }));
 
@@ -154,7 +147,9 @@ export function boxCompletion(stepsDone: Record<string, string[]>, boxId: string
 }
 
 export function completedTutorialsCount(stepsDone: Record<string, string[]>) {
-  return Object.keys(stepsDone).filter((id) => isTutorialComplete(stepsDone, id)).length;
+  const ids = new Set([
+    ...Object.keys(stepsDone),
+    ...(catalogueData()?.tutorials ?? []).map((t) => String(t.id)),
+  ]);
+  return [...ids].filter((id) => isTutorialComplete(stepsDone, id)).length;
 }
-
-export { levelForXp, xpIntoLevel };

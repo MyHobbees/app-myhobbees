@@ -1,4 +1,5 @@
 import { useRouter } from 'expo-router';
+import { Flame } from 'lucide-react-native';
 import { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
 
@@ -12,17 +13,13 @@ import { BadgeMedal } from '@/components/ui/badge-medal';
 import { SectionHeader } from '@/components/ui/section-header';
 import { Fonts, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import { badges } from '@/lib/mock/gamification';
 import { profileApi } from '@/lib/api';
 import { initialsOf, paletteColorFor } from '@/lib/avatar';
 import { presetAvatars } from '@/lib/mock/user';
 import { useAuthStore } from '@/stores/use-auth-store';
+import { useCatalogue } from '@/stores/use-catalogue-store';
 import { useProfileStore } from '@/stores/use-profile-store';
-import {
-  completedTutorialsCount,
-  levelForXp,
-  useProgressionStore,
-} from '@/stores/use-progression-store';
+import { completedTutorialsCount, useProgressionStore } from '@/stores/use-progression-store';
 
 export default function ProfileScreen() {
   const router = useRouter();
@@ -30,10 +27,17 @@ export default function ProfileScreen() {
   const profile = useProfileStore();
   const authUser = useAuthStore((s) => s.user);
   const setAvatarUri = useProfileStore((s) => s.setAvatarUri);
-  const xp = useProgressionStore((s) => s.xp);
-  const streakDays = useProgressionStore((s) => s.streakDays);
+  const progress = useProgressionStore((s) => s.progress);
+  const refresh = useProgressionStore((s) => s.refresh);
+  useCatalogue();
   const stepsDone = useProgressionStore((s) => s.stepsDone);
-  const unlockedBadgeIds = useProgressionStore((s) => s.unlockedBadgeIds);
+
+  useEffect(() => {
+    refresh();
+  }, [refresh]);
+
+  const xp = progress?.points ?? 0;
+  const streakDays = progress?.streak ?? 0;
 
   useEffect(() => {
     profileApi
@@ -45,7 +49,7 @@ export default function ProfileScreen() {
   const preset = presetAvatars.find((p) => p.id === profile.presetAvatarId);
   const stats = [
     { label: 'XP', value: String(xp) },
-    { label: 'Série', value: `${streakDays} j 🔥` },
+    { label: 'Série', value: `${streakDays} j`, icon: Flame },
     { label: 'Tutos terminés', value: String(completedTutorialsCount(stepsDone)) },
   ];
 
@@ -66,7 +70,7 @@ export default function ProfileScreen() {
         </ThemedText>
         <View style={[styles.levelChip, { backgroundColor: theme.brandSoft }]}>
           <ThemedText type="smallBold" style={{ color: theme.brand }}>
-            Niveau {levelForXp(xp)}
+            Niveau {progress?.level ?? 1}
           </ThemedText>
         </View>
         <ThemedText type="small" themeColor="textSecondary" style={styles.bio}>
@@ -77,9 +81,12 @@ export default function ProfileScreen() {
       <View style={styles.statsRow}>
         {stats.map((stat) => (
           <View key={stat.label} style={[styles.stat, { backgroundColor: theme.backgroundElement }]}>
-            <ThemedText type="smallBold" style={styles.statValue}>
-              {stat.value}
-            </ThemedText>
+            <View style={styles.statValueRow}>
+              <ThemedText type="smallBold" style={styles.statValue}>
+                {stat.value}
+              </ThemedText>
+              {stat.icon && <stat.icon size={16} color={theme.brand} />}
+            </View>
             <ThemedText type="small" themeColor="textSecondary">
               {stat.label}
             </ThemedText>
@@ -90,13 +97,13 @@ export default function ProfileScreen() {
       <View>
         <SectionHeader title="Mes badges" />
         <View style={styles.badgeGrid}>
-          {badges.map((badge) => (
+          {(progress?.badges ?? []).map((badge) => (
             <View key={badge.id} style={styles.badgeCell}>
               <BadgeMedal
-                emoji={badge.emoji}
+                badgeId={badge.id}
                 title={badge.title}
                 description={badge.description}
-                unlocked={unlockedBadgeIds.includes(badge.id)}
+                unlocked={badge.unlocked}
               />
             </View>
           ))}
@@ -140,6 +147,11 @@ const styles = StyleSheet.create({
     borderRadius: Radius.lg,
     paddingVertical: Spacing.three,
     gap: 2,
+  },
+  statValueRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.one,
   },
   statValue: {
     fontSize: 17,
