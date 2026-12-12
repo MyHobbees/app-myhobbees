@@ -31,7 +31,16 @@ export type CompleteStepResult = {
   newBadges: EarnedBadge[];
 };
 
+export type BoxRating = { stars: number; comment: string | null };
+
+export type RateBoxResult = BoxRating & { newBadges: EarnedBadge[] };
+
 export const progressApi = {
+  rateBox: (boxId: string | number, stars: number, comment: string) =>
+    apiRequest<RateBoxResult>(`/v1/app/box-plans/${encodeURIComponent(String(boxId))}/rating`, {
+      method: 'PUT',
+      body: JSON.stringify({ stars, comment }),
+    }),
   me: () => apiRequest<Progress>('/v1/app/me/progress'),
   completeStep: (tutorialId: string, stepId: string) =>
     apiRequest<CompleteStepResult>(

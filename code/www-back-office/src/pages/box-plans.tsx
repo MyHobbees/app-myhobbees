@@ -27,9 +27,11 @@ import {
   boxThemes,
   createBoxPlan,
   getBoxPlans,
+  getBoxRatings,
   updateBoxPlan,
   type BoxPlan,
   type BoxPlanInput,
+  type BoxRatingsSummary,
   type BoxTheme,
 } from '@/lib/api'
 import { formatCents, parsePriceCents } from '@/lib/format'
@@ -46,6 +48,93 @@ const themeLabels: Record<BoxTheme, string> = {
   peinture: 'Peinture',
 }
 
+function BoxRatingsSheet({
+  plan,
+  onClose,
+}: {
+  plan: BoxPlan | null
+  onClose: () => void
+}) {
+  const [summary, setSummary] = useState<BoxRatingsSummary | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const planId = plan?.id
+
+  useEffect(() => {
+    if (planId === undefined) return
+    let cancelled = false
+    getBoxRatings(planId)
+      .then((data) => {
+        if (!cancelled) setSummary(data)
+      })
+      .catch((err) => {
+        if (!cancelled)
+          setError(err instanceof Error ? err.message : 'Erreur inconnue')
+      })
+    return () => {
+      cancelled = true
+      setSummary(null)
+      setError(null)
+    }
+  }, [planId])
+
+  return (
+    <Sheet open={plan !== null} onOpenChange={(open) => !open && onClose()}>
+      <SheetContent>
+        <SheetHeader>
+          <SheetTitle>Avis : {plan?.name}</SheetTitle>
+          <SheetDescription>
+            Notes et commentaires laissés par les abonnés.
+          </SheetDescription>
+        </SheetHeader>
+        <div className="flex flex-1 flex-col gap-4 overflow-y-auto px-4 pb-4">
+          {error && (
+            <Alert variant="destructive">
+              <AlertDescription>{error}</AlertDescription>
+            </Alert>
+          )}
+          {!error && summary === null && <Skeleton className="h-20 w-full" />}
+          {summary && (
+            <>
+              <p className="text-sm">
+                <span className="text-2xl font-semibold">
+                  {summary.average === null
+                    ? '-'
+                    : summary.average.toFixed(1)}
+                </span>{' '}
+                / 5 · {summary.count} avis
+              </p>
+              <ul className="text-sm text-muted-foreground">
+                {(['5', '4', '3', '2', '1'] as const).map((stars) => (
+                  <li key={stars}>
+                    {stars} étoiles : {summary.distribution[stars]}
+                  </li>
+                ))}
+              </ul>
+              {summary.comments.length === 0 ? (
+                <p className="text-sm text-muted-foreground">
+                  Aucun commentaire
+                </p>
+              ) : (
+                <ul className="flex flex-col gap-3">
+                  {summary.comments.map((c, i) => (
+                    <li key={i} className="rounded-md border p-3 text-sm">
+                      <p className="font-medium">{c.stars} / 5</p>
+                      <p className="whitespace-pre-wrap">{c.comment}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {new Date(c.updated_at).toLocaleDateString('fr-FR')}
+                      </p>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </>
+          )}
+        </div>
+      </SheetContent>
+    </Sheet>
+  )
+}
+
 function sortPlans(plans: BoxPlan[]) {
   return [...plans].sort(
     (a, b) =>
@@ -58,6 +147,7 @@ export function BoxPlansPage() {
   const [plans, setPlans] = useState<BoxPlan[] | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [sheetOpen, setSheetOpen] = useState(false)
+  const [ratingsPlan, setRatingsPlan] = useState<BoxPlan | null>(null)
   const [editing, setEditing] = useState<BoxPlan | null>(null)
   const [theme, setTheme] = useState('')
   const [level, setLevel] = useState('')
@@ -280,6 +370,8 @@ export function BoxPlansPage() {
         </SheetContent>
       </Sheet>
 
+      <BoxRatingsSheet plan={ratingsPlan} onClose={() => setRatingsPlan(null)} />
+
       <div className="rounded-lg border">
         <Table>
           <TableHeader>
@@ -323,6 +415,13 @@ export function BoxPlansPage() {
                       </Button>
                       <Button variant="ghost" size="sm" asChild>
                         <Link to={`/tutorials?box=${plan.id}`}>Tutos</Link>
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => setRatingsPlan(plan)}
+                      >
+                        Avis
                       </Button>
                       <Button
                         variant="ghost"

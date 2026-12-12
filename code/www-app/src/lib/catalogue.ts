@@ -9,6 +9,7 @@ export type CatalogueBoxPlan = {
   slug: string;
   name: string;
   description: string | null;
+  myRating: { stars: number; comment: string | null } | null;
 };
 
 export type CatalogueTutorial = {
