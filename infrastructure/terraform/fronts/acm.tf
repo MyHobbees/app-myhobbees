@@ -47,3 +47,29 @@ resource "aws_acm_certificate_validation" "BackOffice" {
     create = "10m"
   }
 }
+
+resource "aws_acm_certificate" "App" {
+  provider          = aws.us_east_1
+  domain_name       = var.app_domain
+  validation_method = "DNS"
+
+  lifecycle {
+    create_before_destroy = true
+  }
+}
+
+output "app_cert_validation_name" {
+  value = tolist(aws_acm_certificate.App.domain_validation_options)[0].resource_record_name
+}
+
+output "app_cert_validation_value" {
+  value = tolist(aws_acm_certificate.App.domain_validation_options)[0].resource_record_value
+}
+
+output "app_cert_validation_type" {
+  value = tolist(aws_acm_certificate.App.domain_validation_options)[0].resource_record_type
+}
+
+output "app_cert_arn" {
+  value = aws_acm_certificate.App.arn
+}

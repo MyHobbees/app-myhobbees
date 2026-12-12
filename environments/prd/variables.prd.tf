@@ -34,6 +34,10 @@ variable "back_office_domain" {
   default = "back-office.myhobbees.fr"
 }
 
+variable "app_domain" {
+  default = "app.myhobbees.fr"
+}
+
 variable "app_endpoint" {
   default = "https://d11j0hqi56qruk.cloudfront.net"
 }
