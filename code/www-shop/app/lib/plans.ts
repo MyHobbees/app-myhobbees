@@ -1,10 +1,19 @@
 
-export const PLAN_THEMES = ['crochet', 'tricot', 'broderie', 'macrame'] as const;
+export const PLAN_THEMES = [
+  'crochet',
+  'couture',
+  'peinture',
+  'tricot',
+  'broderie',
+  'macrame',
+] as const;
 
 export type PlanTheme = (typeof PLAN_THEMES)[number];
 
 export const THEME_LABELS: Record<PlanTheme, string> = {
   crochet: 'Crochet',
+  couture: 'Couture',
+  peinture: 'Peinture',
   tricot: 'Tricot',
   broderie: 'Broderie',
   macrame: 'Macramé',
@@ -13,6 +22,12 @@ export const THEME_LABELS: Record<PlanTheme, string> = {
 export const SUBSCRIPTION_KINDS = ['box', 'box_app', 'app_only'] as const;
 
 export type SubscriptionKind = (typeof SUBSCRIPTION_KINDS)[number];
+
+export const SUBSCRIPTION_KIND_LABELS: Record<SubscriptionKind, string> = {
+  box: 'Box créative',
+  box_app: 'Box + App',
+  app_only: 'App seule',
+};
 
 export interface BoxPlan {
   description: string | null;
@@ -151,20 +166,11 @@ export function subscriptionPlanForKind(
   return plans.find((plan) => plan.kind === kind);
 }
 
-export function sortBoxPlans(plans: readonly BoxPlan[]): BoxPlan[] {
-  return [...plans].sort(
-    (a, b) =>
-      PLAN_THEMES.indexOf(a.theme) - PLAN_THEMES.indexOf(b.theme) ||
-      a.level - b.level ||
-      a.id - b.id,
-  );
-}
-
-export function boxPlanForTheme(
+export function boxPlansForTheme(
   plans: readonly BoxPlan[],
   theme: string,
-): BoxPlan | undefined {
+): BoxPlan[] {
   return plans
     .filter((plan) => plan.theme === theme)
-    .sort((a, b) => a.level - b.level)[0];
+    .sort((a, b) => a.level - b.level || a.id - b.id);
 }

@@ -7,7 +7,44 @@ export interface CartLine {
   quantity: number;
 }
 
+export interface Cart {
+  lines: CartLine[];
+  subscriptionPlanId: number | null;
+}
+
 export type AddToCartStatus = 'added' | 'full' | 'max';
+
+export type AddSubscriptionStatus = 'added' | 'replaced' | 'unchanged';
+
+export const EMPTY_CART: Cart = {lines: [], subscriptionPlanId: null};
+
+export function parseCart(raw: unknown): Cart {
+  if (Array.isArray(raw)) return {lines: parseCartLines(raw), subscriptionPlanId: null};
+  if (!raw || typeof raw !== 'object') return EMPTY_CART;
+  const {lines, subscription_plan_id: id} = raw as Record<string, unknown>;
+  return {
+    lines: parseCartLines(lines),
+    subscriptionPlanId:
+      typeof id === 'number' && Number.isInteger(id) && id > 0 ? id : null,
+  };
+}
+
+export function isCartEmpty(cart: Cart): boolean {
+  return cart.lines.length === 0 && cart.subscriptionPlanId === null;
+}
+
+export function addSubscriptionToCart(
+  cart: Cart,
+  subscriptionPlanId: number,
+): {cart: Cart; status: AddSubscriptionStatus} {
+  if (cart.subscriptionPlanId === subscriptionPlanId) {
+    return {cart, status: 'unchanged'};
+  }
+  return {
+    cart: {...cart, subscriptionPlanId},
+    status: cart.subscriptionPlanId === null ? 'added' : 'replaced',
+  };
+}
 
 export function parseCartLines(raw: unknown): CartLine[] {
   if (!Array.isArray(raw)) return [];
@@ -82,8 +119,11 @@ export function setCartQuantity(
   );
 }
 
-export function cartCount(lines: readonly CartLine[]): number {
-  return lines.reduce((sum, line) => sum + line.quantity, 0);
+export function cartCount(cart: Cart): number {
+  return (
+    cart.lines.reduce((sum, line) => sum + line.quantity, 0) +
+    (cart.subscriptionPlanId === null ? 0 : 1)
+  );
 }
 
 export function cartTotalCents(

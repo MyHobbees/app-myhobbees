@@ -3,7 +3,11 @@ import type {CartLine} from '~/lib/cart';
 import type {RootLoader} from '~/root';
 
 export type CheckoutRequest =
-  | {type: 'cart'; items: readonly CartLine[]}
+  | {
+      type: 'cart';
+      items: readonly CartLine[];
+      subscriptionPlanId?: number | null;
+    }
   | {type: 'subscription'; subscriptionPlanId: number};
 
 const CHECKOUT_TIMEOUT_MS = 10000;
@@ -44,7 +48,13 @@ export async function createCheckoutSession(
 
   const body =
     request.type === 'cart'
-      ? {type: request.type, items: request.items}
+      ? {
+          type: request.type,
+          items: request.items,
+          ...(request.subscriptionPlanId
+            ? {subscription_plan_id: request.subscriptionPlanId}
+            : {}),
+        }
       : {
           type: request.type,
           subscription_plan_id: request.subscriptionPlanId,
