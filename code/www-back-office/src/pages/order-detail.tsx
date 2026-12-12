@@ -3,12 +3,11 @@ import { Link, useParams } from 'react-router'
 import {
   ArrowLeft,
   CreditCard,
-  ExternalLink,
   Package as PackageIcon,
   Repeat,
-  Truck,
 } from 'lucide-react'
 
+import { LabelPanel } from '@/components/orders/label-panel'
 import {
   OrderStateBadge,
   FinancialBadge,
@@ -71,6 +70,7 @@ export function OrderDetailPage() {
       setOrder(await getOrder(id))
     } catch (err) {
       setActionError(err instanceof Error ? err.message : 'Erreur inconnue')
+      getOrder(id).then(setOrder, () => {})
     } finally {
       setActing(false)
     }
@@ -139,14 +139,6 @@ export function OrderDetailPage() {
           </span>
         </div>
         <div className="ml-auto flex items-center gap-2">
-          {!isFulfilled && !isPreparing && (
-            <Button
-              disabled={acting}
-              onClick={() => runAction(createOrderLabel)}
-            >
-              Créer l'étiquette
-            </Button>
-          )}
           {!isFulfilled && isPreparing && (
             <Button
               disabled={acting}
@@ -313,49 +305,14 @@ export function OrderDetailPage() {
                   Aucune adresse de livraison
                 </span>
               )}
-              {(order.labelUrl || order.fulfillments.length > 0) && (
-                <>
-                  <Separator />
-                  {order.fulfillments[0]?.trackingCompany && (
-                    <div className="flex items-center gap-2 text-muted-foreground">
-                      <Truck className="size-4" />
-                      {order.fulfillments[0].trackingCompany}
-                    </div>
-                  )}
-                  {order.fulfillments[0]?.trackingNumber && (
-                    <div className="flex justify-between">
-                      <span className="text-muted-foreground">N° de suivi</span>
-                      <span className="font-medium">
-                        {order.fulfillments[0].trackingNumber}
-                      </span>
-                    </div>
-                  )}
-                  {order.trackingUrl && (
-                    <a
-                      href={order.trackingUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="flex items-center gap-2 text-brand hover:underline"
-                    >
-                      <ExternalLink className="size-4" />
-                      Suivre le colis
-                    </a>
-                  )}
-                  {order.labelUrl && (
-                    <a
-                      href={order.labelUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="flex items-center gap-2 text-brand hover:underline"
-                    >
-                      <ExternalLink className="size-4" />
-                      Télécharger l'étiquette
-                    </a>
-                  )}
-                </>
-              )}
             </CardContent>
           </Card>
+
+          <LabelPanel
+            order={order}
+            acting={acting}
+            onCreate={() => runAction(createOrderLabel)}
+          />
 
           <Card>
             <CardHeader>

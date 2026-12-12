@@ -28,7 +28,7 @@ func openTestPool(t *testing.T) (context.Context, *poolHandle) {
 	}
 	var present bool
 	if err := pool.QueryRow(ctx, `SELECT to_regclass('push_subscriptions') IS NOT NULL`).Scan(&present); err != nil || !present {
-		t.Skip("push_subscriptions table missing, apply migration 028")
+		t.Skip("push_subscriptions table missing, apply migration 029")
 	}
 	return ctx, &poolHandle{pool: pool, unique: fmt.Sprintf("%d", time.Now().UnixNano())}
 }

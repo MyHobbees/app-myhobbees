@@ -88,7 +88,7 @@ func TestPushConfig(t *testing.T) {
 func TestPushSubscriptions_Lifecycle(t *testing.T) {
 	f := newNotificationsFixture(t)
 	if _, err := f.pool.Exec(context.Background(), `SELECT 1 FROM push_subscriptions LIMIT 0`); err != nil {
-		t.Skipf("push_subscriptions table missing, apply migration 028: %v", err)
+		t.Skipf("push_subscriptions table missing, apply migration 029: %v", err)
 	}
 	enablePush(t)
 	endpoint := "https://fcm.googleapis.com/fcm/send/route-" + f.unique()
@@ -128,7 +128,7 @@ func TestPushSubscriptions_Lifecycle(t *testing.T) {
 func TestPushSubscriptions_Rejections(t *testing.T) {
 	f := newNotificationsFixture(t)
 	if _, err := f.pool.Exec(context.Background(), `SELECT 1 FROM push_subscriptions LIMIT 0`); err != nil {
-		t.Skipf("push_subscriptions table missing, apply migration 028: %v", err)
+		t.Skipf("push_subscriptions table missing, apply migration 029: %v", err)
 	}
 	keys := pushTestKeys(t)
 	good := "https://fcm.googleapis.com/fcm/send/reject-" + f.unique()

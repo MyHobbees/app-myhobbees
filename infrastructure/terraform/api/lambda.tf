@@ -70,6 +70,7 @@ resource "aws_lambda_function" "Api" {
       BOXTAL_FROM_ADDRESS    = var.boxtal_from_address
       BOXTAL_PARCEL          = var.boxtal_parcel
       BOXTAL_AUTO_LABEL      = var.boxtal_auto_label
+      BOXTAL_WEBHOOK_SECRET  = var.boxtal_webhook_secret
 
       MAIL_ENABLED  = tostring(var.mail_enabled)
       MAIL_FROM     = var.mail_from
