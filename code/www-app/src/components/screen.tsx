@@ -9,23 +9,25 @@ import { DESKTOP_MAX_WIDTH } from '@/lib/layout';
 type ScreenProps = {
   children: React.ReactNode;
   withTabInset?: boolean;
+  background?: 'cream' | 'pink' | 'blue';
 };
 
-export function Screen({ children, withTabInset = true }: ScreenProps) {
+export function Screen({ children, withTabInset = true, background = 'cream' }: ScreenProps) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const desktop = useIsDesktop();
 
   const nativeInsets = withTabInset && Platform.OS === 'ios';
-  const paddingTop = desktop ? Spacing.four : nativeInsets ? Spacing.three : insets.top + Spacing.three;
+  const paddingTop = desktop ? 40 : nativeInsets ? Spacing.three : insets.top + Spacing.three;
   const paddingBottom = nativeInsets
     ? Spacing.five
     : (withTabInset ? BottomTabInset : 0) + insets.bottom + Spacing.five;
+  const backgroundColor = { cream: theme.background, pink: theme.surfacePink, blue: theme.surfaceBlue }[background];
 
   return (
     <ScrollView
-      style={{ backgroundColor: theme.background }}
-      contentContainerStyle={[styles.content, { paddingTop, paddingBottom }]}>
+      style={{ backgroundColor }}
+      contentContainerStyle={[styles.content, desktop && styles.contentDesktop, { paddingTop, paddingBottom }]}>
       <View style={[styles.inner, desktop && styles.innerDesktop]}>{children}</View>
     </ScrollView>
   );
@@ -36,12 +38,16 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     alignItems: 'center',
   },
+  contentDesktop: {
+    paddingHorizontal: 24,
+  },
   innerDesktop: {
     maxWidth: DESKTOP_MAX_WIDTH,
+    gap: 28,
   },
   inner: {
     width: '100%',
     maxWidth: MaxContentWidth,
-    gap: Spacing.four,
+    gap: Spacing.three,
   },
 });
