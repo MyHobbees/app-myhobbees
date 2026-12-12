@@ -1,8 +1,10 @@
 import { Image } from 'expo-image';
 import { useLocalSearchParams } from 'expo-router';
-import { Heart, Send, X } from 'lucide-react-native';
-import { useState } from 'react';
+import * as ImagePicker from 'expo-image-picker';
+import { Heart, ImagePlus, Send, X } from 'lucide-react-native';
+import { useEffect, useState } from 'react';
 import {
+  ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -18,52 +20,78 @@ import { AppInput } from '@/components/ui/app-input';
 import { Avatar } from '@/components/ui/avatar';
 import { MaxContentWidth, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import { themeById } from '@/lib/theme-style';
-import { presetAvatars } from '@/lib/mock/user';
+import { authorName, uploadForumImage } from '@/lib/forum-api';
+import { boxThemes } from '@/lib/theme-style';
 import { timeAgo } from '@/lib/utils';
 import { useForumStore } from '@/stores/use-forum-store';
-import { useProfileStore } from '@/stores/use-profile-store';
 
 export default function TopicScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id: rawId } = useLocalSearchParams<{ id: string }>();
+  const id = Number(rawId);
   const theme = useTheme();
   const insets = useSafeAreaInsets();
-  const topic = useForumStore((s) => s.topics.find((t) => t.id === id));
+  const topic = useForumStore((s) => s.topics[id]);
+  const comments = useForumStore((s) => s.comments[id]);
+  const loadTopic = useForumStore((s) => s.loadTopic);
   const toggleTopicLike = useForumStore((s) => s.toggleTopicLike);
   const toggleCommentLike = useForumStore((s) => s.toggleCommentLike);
   const addComment = useForumStore((s) => s.addComment);
-  const profile = useProfileStore();
 
   const [text, setText] = useState('');
-  const [replyTo, setReplyTo] = useState<{ commentId: string; author: string } | null>(null);
+  const [replyTo, setReplyTo] = useState<{ commentId: number; author: string } | null>(null);
+  const [photo, setPhoto] = useState<ImagePicker.ImagePickerAsset | null>(null);
+  const [progress, setProgress] = useState<number | null>(null);
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
-  if (!topic) {
+  useEffect(() => {
+    if (!Number.isInteger(id)) return;
+    loadTopic(id).catch((e: unknown) => setLoadError(e instanceof Error ? e.message : 'Erreur'));
+  }, [id, loadTopic]);
+
+  if (!topic || !comments) {
     return (
       <View style={styles.missing}>
-        <ThemedText type="small" themeColor="textSecondary">
-          Sujet introuvable.
-        </ThemedText>
+        {loadError ? (
+          <ThemedText type="small" themeColor="textSecondary">
+            {loadError}
+          </ThemedText>
+        ) : (
+          <ActivityIndicator color={theme.brand} />
+        )}
       </View>
     );
   }
 
-  const boxTheme = themeById(topic.boxTagId);
-  const preset = presetAvatars.find((p) => p.id === profile.presetAvatarId);
+  const name = authorName(topic.author);
+  const tagEmoji = boxThemes.find((t) => t.id === topic.tag?.theme)?.emoji;
 
-  function submit() {
-    if (!text.trim()) return;
-    addComment(
-      topic!.id,
-      text.trim(),
-      {
-        name: `${profile.firstName} ${profile.lastName[0]}.`,
-        avatarEmoji: preset?.emoji ?? '🙂',
-        avatarBackground: preset?.background ?? '#CD6581',
-      },
-      replyTo?.commentId,
-    );
-    setText('');
-    setReplyTo(null);
+  async function pickPhoto() {
+    const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.7 });
+    if (!result.canceled) setPhoto(result.assets[0]);
+  }
+
+  async function submit() {
+    if (!text.trim() || sending) return;
+    setSending(true);
+    setError(null);
+    try {
+      let imageKey: string | undefined;
+      if (photo) {
+        setProgress(0);
+        imageKey = await uploadForumImage(photo.uri, photo.mimeType, setProgress);
+      }
+      await addComment(id, { body: text.trim(), parentId: replyTo?.commentId, imageKey });
+      setText('');
+      setReplyTo(null);
+      setPhoto(null);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Envoi impossible');
+    } finally {
+      setSending(false);
+      setProgress(null);
+    }
   }
 
   return (
@@ -74,11 +102,12 @@ export default function TopicScreen() {
       <ScrollView contentContainerStyle={styles.scroll}>
         <View style={styles.inner}>
           <View style={styles.header}>
-            <Avatar emoji={topic.author.avatarEmoji} backgroundColor={topic.author.avatarBackground} size={40} />
+            <Avatar emoji={name.charAt(0).toUpperCase()} size={40} />
             <View style={styles.headerText}>
-              <ThemedText type="smallBold">{topic.author.name}</ThemedText>
+              <ThemedText type="smallBold">{name}</ThemedText>
               <ThemedText type="small" themeColor="textSecondary">
-                {timeAgo(topic.createdAt)} · {boxTheme.emoji} {boxTheme.name}
+                {timeAgo(topic.createdAt)}
+                {topic.tag ? ` · ${tagEmoji ? `${tagEmoji} ` : ''}${topic.tag.name}` : ''}
               </ThemedText>
             </View>
           </View>
@@ -88,16 +117,20 @@ export default function TopicScreen() {
           </ThemedText>
           <ThemedText type="small">{topic.body}</ThemedText>
 
-          {topic.imageUri && <Image source={{ uri: topic.imageUri }} style={styles.image} contentFit="cover" />}
+          {topic.images.map((image) =>
+            image.url ? (
+              <Image key={image.key} source={{ uri: image.url }} style={styles.image} contentFit="cover" />
+            ) : null,
+          )}
 
-          <Pressable onPress={() => toggleTopicLike(topic.id)} style={styles.likeRow} hitSlop={8}>
+          <Pressable onPress={() => toggleTopicLike(id)} style={styles.likeRow} hitSlop={8}>
             <Heart
               size={17}
               color={topic.likedByMe ? theme.brand : theme.textSecondary}
               fill={topic.likedByMe ? theme.brand : 'none'}
             />
             <ThemedText type="small" themeColor={topic.likedByMe ? 'brand' : 'textSecondary'}>
-              {topic.likes} j’aime
+              {topic.likesCount} j’aime
             </ThemedText>
           </Pressable>
 
@@ -108,24 +141,24 @@ export default function TopicScreen() {
           </ThemedText>
 
           <View style={styles.comments}>
-            {topic.comments.map((comment) => (
+            {comments.map((comment) => (
               <View key={comment.id} style={styles.commentGroup}>
                 <CommentRow
                   comment={comment}
-                  onLike={() => toggleCommentLike(topic.id, comment.id)}
-                  onReply={() => setReplyTo({ commentId: comment.id, author: comment.author.name })}
+                  onLike={() => toggleCommentLike(id, comment.id)}
+                  onReply={() => setReplyTo({ commentId: comment.id, author: authorName(comment.author) })}
                 />
                 {comment.replies.map((reply) => (
                   <CommentRow
                     key={reply.id}
                     comment={reply}
                     nested
-                    onLike={() => toggleCommentLike(topic.id, comment.id, reply.id)}
+                    onLike={() => toggleCommentLike(id, reply.id)}
                   />
                 ))}
               </View>
             ))}
-            {topic.comments.length === 0 && (
+            {comments.length === 0 && (
               <ThemedText type="small" themeColor="textSecondary">
                 Soyez la première personne à commenter !
               </ThemedText>
@@ -149,7 +182,28 @@ export default function TopicScreen() {
             </Pressable>
           </View>
         )}
+        {photo && (
+          <View style={styles.photoRow}>
+            <Image source={{ uri: photo.uri }} style={styles.thumb} contentFit="cover" />
+            {progress !== null && (
+              <ThemedText type="small" themeColor="textSecondary">
+                {Math.round(progress * 100)} %
+              </ThemedText>
+            )}
+            <Pressable onPress={() => setPhoto(null)} hitSlop={8} disabled={sending}>
+              <X size={14} color={theme.textSecondary} />
+            </Pressable>
+          </View>
+        )}
+        {error && (
+          <ThemedText type="small" style={{ color: theme.brand }}>
+            {error}
+          </ThemedText>
+        )}
         <View style={styles.inputRow}>
+          <Pressable onPress={pickPhoto} hitSlop={8} disabled={sending}>
+            <ImagePlus size={22} color={theme.textSecondary} />
+          </Pressable>
           <AppInput
             value={text}
             onChangeText={setText}
@@ -158,11 +212,11 @@ export default function TopicScreen() {
           />
           <Pressable
             onPress={submit}
-            disabled={!text.trim()}
+            disabled={!text.trim() || sending}
             style={({ pressed }) => [
               styles.send,
               { backgroundColor: theme.primary },
-              (!text.trim() || pressed) && styles.sendDisabled,
+              (!text.trim() || sending || pressed) && styles.sendDisabled,
             ]}>
             <Send size={17} color={theme.onPrimary} />
           </Pressable>
@@ -257,6 +311,16 @@ const styles = StyleSheet.create({
     borderRadius: Radius.full,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  photoRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.two,
+  },
+  thumb: {
+    width: 44,
+    height: 44,
+    borderRadius: Radius.md,
   },
   sendDisabled: {
     opacity: 0.5,

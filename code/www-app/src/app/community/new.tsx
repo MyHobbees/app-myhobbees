@@ -1,7 +1,7 @@
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
@@ -10,44 +10,68 @@ import { AppInput } from '@/components/ui/app-input';
 import { Chip } from '@/components/ui/chip';
 import { MaxContentWidth, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { uploadForumImage } from '@/lib/forum-api';
 import { boxThemes } from '@/lib/theme-style';
-import { presetAvatars } from '@/lib/mock/user';
 import { useForumStore } from '@/stores/use-forum-store';
-import { useProfileStore } from '@/stores/use-profile-store';
+
+const MAX_PHOTOS = 4;
 
 export default function NewTopicScreen() {
   const router = useRouter();
   const theme = useTheme();
-  const addTopic = useForumStore((s) => s.addTopic);
-  const profile = useProfileStore();
+  const createTopic = useForumStore((s) => s.createTopic);
+  const boxTags = useForumStore((s) => s.boxTags);
+  const loadBoxTags = useForumStore((s) => s.loadBoxTags);
 
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
-  const [imageUri, setImageUri] = useState<string | null>(null);
-  const [tagId, setTagId] = useState(boxThemes[0].id);
+  const [photos, setPhotos] = useState<ImagePicker.ImagePickerAsset[]>([]);
+  const [progress, setProgress] = useState<number[]>([]);
+  const [tagId, setTagId] = useState<number | null>(null);
+  const [publishing, setPublishing] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  async function pickImage() {
+  useEffect(() => {
+    loadBoxTags();
+  }, [loadBoxTags]);
+
+  async function pickImages() {
     const result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ['images'],
       quality: 0.7,
+      allowsMultipleSelection: true,
+      selectionLimit: MAX_PHOTOS - photos.length,
     });
     if (!result.canceled) {
-      setImageUri(result.assets[0].uri);
+      setPhotos((current) => [...current, ...result.assets].slice(0, MAX_PHOTOS));
     }
   }
 
-  function publish() {
-    const preset = presetAvatars.find((p) => p.id === profile.presetAvatarId);
-    addTopic({
-      title: title.trim(),
-      body: body.trim(),
-      imageUri: imageUri ?? undefined,
-      boxTagId: tagId,
-      authorName: `${profile.firstName} ${profile.lastName[0]}.`,
-      authorEmoji: preset?.emoji ?? '🙂',
-      authorBackground: preset?.background ?? '#CD6581',
-    });
-    router.back();
+  async function publish() {
+    if (publishing) return;
+    setPublishing(true);
+    setError(null);
+    setProgress(photos.map(() => 0));
+    try {
+      const imageKeys: string[] = [];
+      for (let index = 0; index < photos.length; index++) {
+        const photo = photos[index];
+        const key = await uploadForumImage(photo.uri, photo.mimeType, (ratio) =>
+          setProgress((current) => current.map((value, i) => (i === index ? ratio : value))),
+        );
+        imageKeys.push(key);
+      }
+      const topic = await createTopic({
+        title: title.trim(),
+        body: body.trim(),
+        imageKeys,
+        boxPlanId: tagId ?? undefined,
+      });
+      router.replace(`/community/topic/${topic.id}`);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Publication impossible');
+      setPublishing(false);
+    }
   }
 
   return (
@@ -59,6 +83,7 @@ export default function NewTopicScreen() {
           value={title}
           onChangeText={setTitle}
           placeholder="Titre de votre sujet"
+          maxLength={120}
           style={styles.titleInput}
         />
         <AppInput
@@ -66,40 +91,72 @@ export default function NewTopicScreen() {
           onChangeText={setBody}
           placeholder="Racontez votre création, posez votre question…"
           multiline
+          maxLength={5000}
           style={styles.bodyInput}
         />
 
-        {imageUri ? (
-          <View>
-            <Image source={{ uri: imageUri }} style={styles.preview} contentFit="cover" />
-            <Pressable
-              onPress={() => setImageUri(null)}
-              style={[styles.removeImage, { backgroundColor: theme.background }]}>
-              <ThemedText type="smallBold" style={{ color: theme.brand }}>
-                ✕
-              </ThemedText>
-            </Pressable>
-          </View>
-        ) : (
-          <AppButton label="📷 Ajouter une photo" variant="secondary" onPress={pickImage} style={styles.photoButton} />
+        <View style={styles.photos}>
+          {photos.map((photo, index) => (
+            <View key={photo.uri} style={styles.photoWrap}>
+              <Image source={{ uri: photo.uri }} style={styles.preview} contentFit="cover" />
+              {publishing ? (
+                <View style={[styles.progress, { backgroundColor: theme.background }]}>
+                  <ThemedText type="smallBold" style={{ color: theme.brand }}>
+                    {Math.round((progress[index] ?? 0) * 100)} %
+                  </ThemedText>
+                </View>
+              ) : (
+                <Pressable
+                  onPress={() => setPhotos((current) => current.filter((_, i) => i !== index))}
+                  style={[styles.removeImage, { backgroundColor: theme.background }]}>
+                  <ThemedText type="smallBold" style={{ color: theme.brand }}>
+                    ✕
+                  </ThemedText>
+                </Pressable>
+              )}
+            </View>
+          ))}
+        </View>
+        {photos.length < MAX_PHOTOS && (
+          <AppButton
+            label={`📷 Ajouter des photos (${photos.length}/${MAX_PHOTOS})`}
+            variant="secondary"
+            disabled={publishing}
+            onPress={pickImages}
+            style={styles.photoButton}
+          />
         )}
 
         <ThemedText type="smallBold" style={styles.tagTitle}>
           Passion concernée
         </ThemedText>
+        <ThemedText type="small" themeColor="textSecondary">
+          Par défaut, la box de votre dernier tuto terminé (ou de votre dernière box reçue).
+        </ThemedText>
         <View style={styles.tags}>
-          {boxThemes.map((boxTheme) => (
+          <Chip label="Automatique" selected={tagId === null} onPress={() => setTagId(null)} />
+          {boxTags.map((box) => (
             <Chip
-              key={boxTheme.id}
-              label={boxTheme.name}
-              emoji={boxTheme.emoji}
-              selected={tagId === boxTheme.id}
-              onPress={() => setTagId(boxTheme.id)}
+              key={box.id}
+              label={box.name}
+              emoji={boxThemes.find((t) => t.id === box.theme)?.emoji}
+              selected={tagId === box.id}
+              onPress={() => setTagId(box.id)}
             />
           ))}
         </View>
 
-        <AppButton label="Publier" disabled={!title.trim() || !body.trim()} onPress={publish} />
+        {error && (
+          <ThemedText type="small" style={{ color: theme.brand }}>
+            {error}
+          </ThemedText>
+        )}
+
+        <AppButton
+          label={publishing ? 'Publication…' : 'Publier'}
+          disabled={!title.trim() || !body.trim() || publishing}
+          onPress={publish}
+        />
       </View>
     </ScrollView>
   );
@@ -122,19 +179,36 @@ const styles = StyleSheet.create({
   bodyInput: {
     minHeight: 120,
   },
+  photos: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: Spacing.two,
+  },
+  photoWrap: {
+    width: 96,
+    height: 96,
+  },
   preview: {
-    height: 200,
+    width: 96,
+    height: 96,
     borderRadius: Radius.lg,
   },
   removeImage: {
     position: 'absolute',
-    top: Spacing.two,
-    right: Spacing.two,
-    width: 32,
-    height: 32,
+    top: Spacing.one,
+    right: Spacing.one,
+    width: 26,
+    height: 26,
     borderRadius: Radius.full,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  progress: {
+    position: 'absolute',
+    bottom: Spacing.one,
+    alignSelf: 'center',
+    borderRadius: Radius.full,
+    paddingHorizontal: Spacing.two,
   },
   photoButton: {
     alignSelf: 'flex-start',
