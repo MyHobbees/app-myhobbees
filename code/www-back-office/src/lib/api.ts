@@ -165,7 +165,7 @@ export type OrderSummary = {
   total: Money
   orderType: 'one_off' | 'subscription'
   subscriptionStatus?: string
-  box?: { name: string; theme: string; level: number }
+  box?: { name: string; theme: string; level: number; count: number }
   shippedAt?: string
   trackingCode?: string
   trackingUrl?: string

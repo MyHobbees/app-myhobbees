@@ -73,6 +73,14 @@ func TestOrders_SubscriptionOrderShowsPaymentFailedAndCanceled(t *testing.T) {
 	ctx := context.Background()
 
 	var orderID int64
+	var olderID int64
+	if err := pool.QueryRow(ctx, `
+		INSERT INTO orders (box_plan_id, subscription_id, customer_id, order_type, stripe_invoice_id, amount_cents, currency, created_at)
+		SELECT $1, s.id, s.customer_id, 'subscription', $2, 3990, 'eur', now() - interval '1 month' FROM subscriptions s WHERE s.id = $3
+		RETURNING id
+	`, planID, uniqueID("in_test"), subID).Scan(&olderID); err != nil {
+		t.Fatal(err)
+	}
 	if err := pool.QueryRow(ctx, `
 		INSERT INTO orders (box_plan_id, subscription_id, customer_id, order_type, stripe_invoice_id, amount_cents, currency)
 		SELECT $1, s.id, s.customer_id, 'subscription', $2, 3990, 'eur' FROM subscriptions s WHERE s.id = $3
@@ -91,6 +99,9 @@ func TestOrders_SubscriptionOrderShowsPaymentFailedAndCanceled(t *testing.T) {
 	if o := findOrder(t, "/", orderID); o == nil || o.FinancialStatus != "PAYMENT_FAILED" || o.SubscriptionStatus != "past_due" {
 		t.Fatalf("unexpected past_due order: %+v", o)
 	}
+	if o := findOrder(t, "/", olderID); o == nil || o.FinancialStatus != "PAID" || o.SubscriptionStatus != "past_due" {
+		t.Fatalf("older order of a past_due subscription must stay PAID: %+v", o)
+	}
 
 	if _, err := pool.Exec(ctx, `UPDATE subscriptions SET status = 'canceled' WHERE id = $1`, subID); err != nil {
 		t.Fatal(err)
@@ -103,5 +114,26 @@ func TestOrders_SubscriptionOrderShowsPaymentFailedAndCanceled(t *testing.T) {
 	var detail orderDetailJSON
 	if err := json.Unmarshal(rec.Body.Bytes(), &detail); err != nil || detail.SubscriptionStatus != "canceled" || detail.OrderType != "subscription" {
 		t.Fatalf("unexpected detail: %v %+v", err, detail)
+	}
+}
+
+func TestOrders_ListBoxCountForMultiBoxOrder(t *testing.T) {
+	pool := checkoutDBPool(t)
+	f := seedPaidOrder(t, pool, "one_off", true)
+	otherPlan := insertTestBoxPlan(t, pool, "tricot", 2)
+	if _, err := pool.Exec(context.Background(),
+		`INSERT INTO order_items (order_id, box_plan_id, quantity, unit_price_cents) SELECT id, box_plan_id, 1, 1000 FROM orders WHERE id = $1`, f.orderID,
+	); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(context.Background(),
+		`INSERT INTO order_items (order_id, box_plan_id, quantity, unit_price_cents) VALUES ($1, $2, 1, 1000)`, f.orderID, otherPlan,
+	); err != nil {
+		t.Fatal(err)
+	}
+
+	o := findOrder(t, "/", f.orderID)
+	if o == nil || o.Box == nil || o.Box.Count != 2 {
+		t.Fatalf("expected box count 2: %+v", o)
 	}
 }

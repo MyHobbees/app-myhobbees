@@ -105,6 +105,7 @@ type boxJSON struct {
 	Name  string `json:"name"`
 	Theme string `json:"theme"`
 	Level int    `json:"level"`
+	Count int    `json:"count"`
 }
 
 type orderRow struct {
@@ -124,6 +125,8 @@ type orderRow struct {
 	BoxName            string
 	BoxTheme           string
 	BoxLevel           int16
+	BoxCount           int64
+	LatestOfSub        bool
 }
 
 type addressJSON struct {
@@ -182,7 +185,9 @@ func listOrders(w http.ResponseWriter, req *http.Request) {
 	rows, err := pool.Query(req.Context(), `
 		SELECT o.id, o.created_at, o.order_type, o.label_url, o.tracking_code, o.tracking_url, o.shipped_at, o.amount_cents, o.currency,
 			c.name, c.shipping_name, c.email, s.status, bp.name, bp.theme, bp.level,
-			COALESCE((SELECT sum(quantity) FROM order_items WHERE order_id = o.id), 1)
+			COALESCE((SELECT sum(quantity) FROM order_items WHERE order_id = o.id), 1),
+			GREATEST((SELECT count(*) FROM order_items WHERE order_id = o.id), 1),
+			(o.subscription_id IS NOT NULL AND o.id = (SELECT id FROM orders WHERE subscription_id = o.subscription_id ORDER BY created_at DESC, id DESC LIMIT 1))
 		FROM orders o
 		JOIN customers c ON c.id = o.customer_id
 		JOIN box_plans bp ON bp.id = o.box_plan_id
@@ -203,7 +208,7 @@ func listOrders(w http.ResponseWriter, req *http.Request) {
 		var row orderRow
 		var itemsCount int64
 		if err := rows.Scan(&row.ID, &row.CreatedAt, &row.OrderType, &row.LabelURL, &row.TrackingCode, &row.TrackingURL, &row.ShippedAt, &row.Cents, &row.Currency,
-			&row.CustomerName, &row.ShippingName, &row.Email, &row.SubscriptionStatus, &row.BoxName, &row.BoxTheme, &row.BoxLevel, &itemsCount); err != nil {
+			&row.CustomerName, &row.ShippingName, &row.Email, &row.SubscriptionStatus, &row.BoxName, &row.BoxTheme, &row.BoxLevel, &itemsCount, &row.BoxCount, &row.LatestOfSub); err != nil {
 			log.Printf("orders: scan: %v", err)
 			httpjson.Error(w, http.StatusBadGateway, "Could not load orders")
 			return
@@ -232,8 +237,8 @@ func customerDisplayName(name, shippingName *string, email string) string {
 	}
 }
 
-func financialStatus(subscriptionStatus *string) string {
-	if subscriptionStatus != nil && (*subscriptionStatus == "past_due" || *subscriptionStatus == "unpaid") {
+func financialStatus(subscriptionStatus *string, latestOfSubscription bool) string {
+	if latestOfSubscription && subscriptionStatus != nil && (*subscriptionStatus == "past_due" || *subscriptionStatus == "unpaid") {
 		return "PAYMENT_FAILED"
 	}
 	return "PAID"
@@ -245,13 +250,13 @@ func buildOrderSummary(r orderRow) orderSummaryJSON {
 		Name:               orderName(r.ID),
 		ProcessedAt:        formatTime(r.CreatedAt),
 		Tags:               orderTags(r.OrderType, r.LabelURL, r.ShippedAt),
-		FinancialStatus:    financialStatus(r.SubscriptionStatus),
+		FinancialStatus:    financialStatus(r.SubscriptionStatus, r.LatestOfSub),
 		FulfillmentStatus:  fulfillmentStatus(r.ShippedAt),
 		ItemsCount:         1,
 		Total:              toMoney(r.Cents, r.Currency),
 		OrderType:          r.OrderType,
 		SubscriptionStatus: strOrEmpty(r.SubscriptionStatus),
-		Box:                &boxJSON{Name: r.BoxName, Theme: r.BoxTheme, Level: int(r.BoxLevel)},
+		Box:                &boxJSON{Name: r.BoxName, Theme: r.BoxTheme, Level: int(r.BoxLevel), Count: int(r.BoxCount)},
 		TrackingCode:       strOrEmpty(r.TrackingCode),
 		TrackingURL:        strOrEmpty(r.TrackingURL),
 		LabelURL:           strOrEmpty(r.LabelURL),
@@ -287,7 +292,9 @@ func getOrder(w http.ResponseWriter, req *http.Request) {
 		SELECT o.created_at, o.order_type, o.label_url, o.tracking_code, o.tracking_url, o.shipped_at, o.amount_cents, o.currency,
 			o.shipping_line1, o.shipping_line2, o.shipping_postal_code, o.shipping_city, o.shipping_country,
 			c.id, c.name, c.shipping_name, c.email, bp.name, bp.theme, bp.level, s.stripe_subscription_id, s.status,
-			(SELECT count(*) FROM orders WHERE customer_id = c.id)
+			(SELECT count(*) FROM orders WHERE customer_id = c.id),
+			GREATEST((SELECT count(*) FROM order_items WHERE order_id = o.id), 1),
+			(o.subscription_id IS NOT NULL AND o.id = (SELECT id FROM orders WHERE subscription_id = o.subscription_id ORDER BY created_at DESC, id DESC LIMIT 1))
 		FROM orders o
 		JOIN customers c ON c.id = o.customer_id
 		JOIN box_plans bp ON bp.id = o.box_plan_id
@@ -295,7 +302,7 @@ func getOrder(w http.ResponseWriter, req *http.Request) {
 		WHERE o.id = $1
 	`, id).Scan(&row.CreatedAt, &row.OrderType, &row.LabelURL, &row.TrackingCode, &row.TrackingURL, &row.ShippedAt, &row.Cents, &row.Currency,
 		&ship.Line1, &ship.Line2, &ship.Zip, &ship.City, &ship.Country,
-		&customerID, &row.CustomerName, &row.ShippingName, &row.Email, &row.BoxName, &row.BoxTheme, &row.BoxLevel, &stripeSubID, &row.SubscriptionStatus, &customerOrders)
+		&customerID, &row.CustomerName, &row.ShippingName, &row.Email, &row.BoxName, &row.BoxTheme, &row.BoxLevel, &stripeSubID, &row.SubscriptionStatus, &customerOrders, &row.BoxCount, &row.LatestOfSub)
 	row.ID = id
 	if errors.Is(err, pgx.ErrNoRows) {
 		httpjson.Error(w, http.StatusNotFound, "Commande introuvable")
@@ -306,9 +313,7 @@ func getOrder(w http.ResponseWriter, req *http.Request) {
 		httpjson.Error(w, http.StatusBadGateway, "Could not load order")
 		return
 	}
-	planName, currency, shippedAt, trackingCode := row.BoxName, row.Currency, row.ShippedAt, row.TrackingCode
-
-	total := toMoney(row.Cents, currency)
+	total := toMoney(row.Cents, row.Currency)
 	detail := orderDetailJSON{
 		orderSummaryJSON: buildOrderSummary(row),
 		PaymentGateways:  []string{"stripe"},
@@ -346,7 +351,7 @@ func getOrder(w http.ResponseWriter, req *http.Request) {
 			Title     string `json:"title"`
 			Quantity  int    `json:"quantity"`
 			UnitPrice money  `json:"unitPrice"`
-		}{Title: title, Quantity: int(quantity), UnitPrice: toMoney(&unitCents, currency)})
+		}{Title: title, Quantity: int(quantity), UnitPrice: toMoney(&unitCents, row.Currency)})
 		itemsCount += int(quantity)
 	}
 	if err := itemRows.Err(); err != nil {
@@ -359,7 +364,7 @@ func getOrder(w http.ResponseWriter, req *http.Request) {
 			Title     string `json:"title"`
 			Quantity  int    `json:"quantity"`
 			UnitPrice money  `json:"unitPrice"`
-		}{Title: planName, Quantity: 1, UnitPrice: total})
+		}{Title: row.BoxName, Quantity: 1, UnitPrice: total})
 	} else {
 		detail.ItemsCount = itemsCount
 	}
@@ -368,14 +373,14 @@ func getOrder(w http.ResponseWriter, req *http.Request) {
 		TrackingNumber  string `json:"trackingNumber,omitempty"`
 		TrackingCompany string `json:"trackingCompany,omitempty"`
 	}{}
-	if shippedAt != nil {
+	if row.ShippedAt != nil {
 		f := struct {
 			CreatedAt       string `json:"createdAt"`
 			TrackingNumber  string `json:"trackingNumber,omitempty"`
 			TrackingCompany string `json:"trackingCompany,omitempty"`
-		}{CreatedAt: formatTime(*shippedAt)}
-		if trackingCode != nil {
-			f.TrackingNumber = *trackingCode
+		}{CreatedAt: formatTime(*row.ShippedAt)}
+		if row.TrackingCode != nil {
+			f.TrackingNumber = *row.TrackingCode
 		}
 		detail.Fulfillments = append(detail.Fulfillments, f)
 	}

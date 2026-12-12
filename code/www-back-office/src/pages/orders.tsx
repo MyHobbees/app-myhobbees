@@ -100,11 +100,18 @@ export function OrdersPage() {
   const [actingOn, setActingOn] = useState<string | null>(null)
 
   useEffect(() => {
+    let current = true
     getOrders(type === 'all' ? undefined : type)
-      .then(setOrders)
-      .catch((err) =>
-        setError(err instanceof Error ? err.message : 'Erreur inconnue'),
-      )
+      .then((result) => {
+        if (current) setOrders(result)
+      })
+      .catch((err) => {
+        if (current)
+          setError(err instanceof Error ? err.message : 'Erreur inconnue')
+      })
+    return () => {
+      current = false
+    }
   }, [type])
 
   async function onPrepare(id: string) {
@@ -304,7 +311,9 @@ export function OrdersPage() {
           <DropdownMenuTrigger asChild>
             <Button variant="outline">
               <Repeat />
-              Type
+              {type === 'all'
+                ? 'Type'
+                : orderTypes.find((t) => t.key === type)?.label}
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="start">
@@ -399,6 +408,9 @@ export function OrdersPage() {
                       </TableCell>
                       <TableCell className="text-muted-foreground">
                         {order.box?.name ?? '—'}
+                        {order.box && order.box.count > 1 && (
+                          <span className="ml-1 text-xs">+{order.box.count - 1}</span>
+                        )}
                       </TableCell>
                       <TableCell>
                         <div className="flex flex-wrap gap-1.5">

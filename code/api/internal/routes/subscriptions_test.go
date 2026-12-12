@@ -72,3 +72,10 @@ func TestSubscriptions_ReflectsPastDueAndCanceled(t *testing.T) {
 		t.Fatal("status filter dropped the canceled subscription")
 	}
 }
+
+func TestSubscriptions_InvalidStatusFilter(t *testing.T) {
+	checkoutDBPool(t)
+	if rec := serve(Subscriptions(), http.MethodGet, "/?status=bogus"); rec.Code != http.StatusBadRequest {
+		t.Fatalf("expected 400 for invalid status, got %d", rec.Code)
+	}
+}

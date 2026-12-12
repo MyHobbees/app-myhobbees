@@ -24,7 +24,7 @@ function order(overrides: Partial<api.OrderSummary>): api.OrderSummary {
     itemsCount: 1,
     total: { amount: '39.90', currency: 'EUR' },
     orderType: 'one_off',
-    box: { name: 'Box Crochet N1', theme: 'crochet', level: 1 },
+    box: { name: 'Box Crochet N1', theme: 'crochet', level: 1, count: 1 },
     ...overrides,
   }
 }
@@ -98,5 +98,36 @@ describe('OrdersPage', () => {
     await user.click(await screen.findByRole('menuitem', { name: 'Abonnement' }))
 
     expect(api.getOrders).toHaveBeenLastCalledWith('subscription')
+    expect(screen.getByRole('button', { name: 'Abonnement' })).toBeInTheDocument()
+  })
+
+  it('shows the first box name with a +N count for a multi-box order', async () => {
+    vi.mocked(api.getOrders).mockResolvedValue([
+      order({ box: { name: 'Box Crochet N1', theme: 'crochet', level: 1, count: 3 } }),
+    ])
+    renderPage()
+
+    const row = (await screen.findByText('alice@test.fr')).closest('tr')!
+    expect(within(row).getByText('+2')).toBeInTheDocument()
+  })
+
+  it('ignores a stale response when the type changes quickly', async () => {
+    const user = userEvent.setup()
+    let resolveFirst: (value: api.OrderSummary[]) => void = () => {}
+    vi.mocked(api.getOrders)
+      .mockReset()
+      .mockImplementationOnce(() => new Promise((resolve) => (resolveFirst = resolve)))
+      .mockResolvedValueOnce([rows[1]])
+    renderPage()
+
+    await user.click(screen.getByRole('button', { name: /^type$/i }))
+    await user.click(await screen.findByRole('menuitem', { name: 'Abonnement' }))
+    await screen.findByText('bob@test.fr')
+
+    resolveFirst([rows[0]])
+    await Promise.resolve()
+
+    expect(screen.queryByText('alice@test.fr')).not.toBeInTheDocument()
+    expect(screen.getByText('bob@test.fr')).toBeInTheDocument()
   })
 })

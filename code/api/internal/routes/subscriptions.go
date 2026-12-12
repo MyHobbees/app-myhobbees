@@ -30,6 +30,11 @@ type subscriptionJSON struct {
 	} `json:"plan"`
 }
 
+var subscriptionStatuses = map[string]bool{
+	"active": true, "trialing": true, "past_due": true, "unpaid": true,
+	"canceled": true, "incomplete": true, "incomplete_expired": true, "paused": true,
+}
+
 // Subscriptions is only ever mounted inside app.go's protected /v1 group.
 func Subscriptions() chi.Router {
 	r := chi.NewRouter()
@@ -45,6 +50,12 @@ func listSubscriptions(w http.ResponseWriter, req *http.Request) {
 		return
 	}
 
+	status := req.URL.Query().Get("status")
+	if status != "" && !subscriptionStatuses[status] {
+		httpjson.Error(w, http.StatusBadRequest, "Invalid status")
+		return
+	}
+
 	rows, err := pool.Query(req.Context(), `
 		SELECT s.id, s.status, s.theme, s.current_level, s.current_period_end, s.created_at,
 			c.name, c.shipping_name, c.email, sp.name, sp.kind
@@ -54,7 +65,7 @@ func listSubscriptions(w http.ResponseWriter, req *http.Request) {
 		WHERE ($1 = '' OR s.status = $1)
 		ORDER BY s.created_at DESC, s.id DESC
 		LIMIT 200
-	`, req.URL.Query().Get("status"))
+	`, status)
 	if err != nil {
 		log.Printf("subscriptions: query: %v", err)
 		httpjson.Error(w, http.StatusBadGateway, "Could not load subscriptions")
@@ -65,18 +76,18 @@ func listSubscriptions(w http.ResponseWriter, req *http.Request) {
 	subscriptions := make([]subscriptionJSON, 0)
 	for rows.Next() {
 		var id int64
-		var status, email, planName, planKind string
+		var subStatus, email, planName, planKind string
 		var theme, name, shippingName *string
 		var level int16
 		var periodEnd, createdAt time.Time
-		if err := rows.Scan(&id, &status, &theme, &level, &periodEnd, &createdAt, &name, &shippingName, &email, &planName, &planKind); err != nil {
+		if err := rows.Scan(&id, &subStatus, &theme, &level, &periodEnd, &createdAt, &name, &shippingName, &email, &planName, &planKind); err != nil {
 			log.Printf("subscriptions: scan: %v", err)
 			httpjson.Error(w, http.StatusBadGateway, "Could not load subscriptions")
 			return
 		}
 		s := subscriptionJSON{
 			ID:               strconv.FormatInt(id, 10),
-			Status:           status,
+			Status:           subStatus,
 			Mode:             "discovery",
 			Theme:            theme,
 			CurrentPeriodEnd: formatTime(periodEnd),
