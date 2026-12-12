@@ -16,6 +16,7 @@ import (
 	"github.com/myhobbees/api/internal/db"
 	"github.com/myhobbees/api/internal/httpjson"
 	"github.com/myhobbees/api/internal/stripe"
+	"github.com/myhobbees/api/internal/subscription"
 )
 
 // StripeWebhook is mounted directly inside app.go's public section: it is
@@ -353,7 +354,7 @@ func handleCheckoutSessionCompleted(ctx context.Context, tx pgx.Tx, raw json.Raw
 			}
 		}
 
-		if err := createSubscriptionOrder(ctx, tx, localSubscriptionID, customerID, kind, nil, 1, session.Invoice, subscriptionAmount, subscriptionTax, session.Currency); err != nil {
+		if err := createSubscriptionOrder(ctx, tx, localSubscriptionID, customerID, kind, nil, 1, nil, session.Invoice, subscriptionAmount, subscriptionTax, session.Currency); err != nil {
 			return err
 		}
 		if len(boxes) == 0 {
@@ -451,15 +452,16 @@ func handleInvoicePaid(ctx context.Context, tx pgx.Tx, raw json.RawMessage) erro
 	var customerID int64
 	var theme *string
 	var currentLevel int
+	var override *int
 	var kind string
 	err = tx.QueryRow(ctx, `
-		SELECT s.id, s.customer_id, s.theme, s.current_level, sp.kind
+		SELECT s.id, s.customer_id, s.theme, s.current_level, s.next_level_override, sp.kind
 		FROM subscriptions s
 		JOIN subscription_plans sp ON sp.id = s.subscription_plan_id
 		WHERE s.stripe_subscription_id = $1
 		FOR UPDATE OF s`,
 		subID,
-	).Scan(&localSubscriptionID, &customerID, &theme, &currentLevel, &kind)
+	).Scan(&localSubscriptionID, &customerID, &theme, &currentLevel, &override, &kind)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			log.Printf("invoice.paid: no local subscription for stripe_subscription_id=%s (billing_reason=%s)", subID, invoice.BillingReason)
@@ -474,18 +476,23 @@ func handleInvoicePaid(ctx context.Context, tx pgx.Tx, raw json.RawMessage) erro
 		}
 	}
 
-	return createSubscriptionOrder(ctx, tx, localSubscriptionID, customerID, kind, theme, currentLevel, invoice.ID, invoice.AmountPaid, invoice.taxCents(), invoice.Currency)
+	if invoice.BillingReason == "subscription_create" {
+		override = nil
+	}
+
+	return createSubscriptionOrder(ctx, tx, localSubscriptionID, customerID, kind, theme, currentLevel, override, invoice.ID, invoice.AmountPaid, invoice.taxCents(), invoice.Currency)
 }
 
 // --- Subscription order creation ---
 
-func createSubscriptionOrder(ctx context.Context, tx pgx.Tx, localSubscriptionID, customerID int64, kind string, theme *string, currentLevel int, invoiceID string, amountCents, taxCents *int64, currency string) error {
+func createSubscriptionOrder(ctx context.Context, tx pgx.Tx, localSubscriptionID, customerID int64, kind string, theme *string, currentLevel int, override *int, invoiceID string, amountCents, taxCents *int64, currency string) error {
 	if kind == "app_only" {
 		return nil
 	}
 
 	var err error
 	var boxPlanID int64
+	boxLevel, advanceChain := subscription.RenewalBoxLevel(currentLevel, override)
 	if theme == nil {
 		err = tx.QueryRow(ctx,
 			`SELECT id FROM box_plans WHERE active = true ORDER BY random() LIMIT 1`,
@@ -493,12 +500,12 @@ func createSubscriptionOrder(ctx context.Context, tx pgx.Tx, localSubscriptionID
 	} else {
 		err = tx.QueryRow(ctx,
 			`SELECT id FROM box_plans WHERE active = true AND theme = $1 AND level = $2`,
-			*theme, currentLevel,
+			*theme, boxLevel,
 		).Scan(&boxPlanID)
 	}
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
-			log.Printf("subscription order: no active box_plan for subscription %d (theme=%v, level=%d)", localSubscriptionID, theme, currentLevel)
+			log.Printf("subscription order: no active box_plan for subscription %d (theme=%v, level=%d)", localSubscriptionID, theme, boxLevel)
 			return nil
 		}
 		return err
@@ -521,6 +528,13 @@ func createSubscriptionOrder(ctx context.Context, tx pgx.Tx, localSubscriptionID
 
 	if theme == nil {
 		return nil
+	}
+	if !advanceChain {
+		_, err = tx.Exec(ctx,
+			`UPDATE subscriptions SET next_level_override = NULL, updated_at = now() WHERE id = $1`,
+			localSubscriptionID,
+		)
+		return err
 	}
 	_, err = tx.Exec(ctx,
 		`UPDATE subscriptions SET current_level = LEAST(current_level + 1, 3), updated_at = now() WHERE id = $1`,
