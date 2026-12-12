@@ -28,6 +28,7 @@ flowchart LR
 
 - `zustand` stores (`src/stores/use-profile-store.ts`, `use-progression-store.ts`) hold profile and progression (XP, badges, downloads, ratings) in memory only, with no `persist` middleware — state resets on app restart
 - The community tab, topic and new-topic screens call `/v1/app/forum` through `src/lib/forum-api.ts` and `src/stores/use-forum-store.ts` (cursor-paginated feeds, optimistic likes with rollback, photo uploads through pre-signed PUT with progress)
+- The notifications screen (modal), the bell badge and the profile toggles call `/v1/app/notifications` and `/v1/app/me/notification-preferences` through `src/lib/notifications-api.ts` and `src/stores/use-notifications-store.ts` (cursor pagination, optimistic read and preference changes with rollback, cleared on logout); the notifications mock is gone
 - Everything else still comes from static fixtures in `src/lib/mock/`
 
 ## Build and release
