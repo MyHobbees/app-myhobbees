@@ -189,6 +189,8 @@ export type OrderSummary = {
 }
 
 export type OrderDetail = OrderSummary & {
+  labelStatus?: 'none' | 'pending' | 'created'
+  labelError?: string
   contractId?: string
   paymentGateways: string[]
   customerId?: string

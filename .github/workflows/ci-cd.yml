@@ -98,6 +98,7 @@ jobs:
           TF_STG__BOXTAL_FROM_ADDRESS: ${{ secrets.TF_STG__BOXTAL_FROM_ADDRESS }}
           TF_STG__BOXTAL_PARCEL: ${{ secrets.TF_STG__BOXTAL_PARCEL }}
           TF_STG__BOXTAL_AUTO_LABEL: ${{ secrets.TF_STG__BOXTAL_AUTO_LABEL }}
+          TF_STG__BOXTAL_WEBHOOK_SECRET: ${{ secrets.TF_STG__BOXTAL_WEBHOOK_SECRET }}
           TF_STG__MAIL_ENABLED: ${{ secrets.TF_STG__MAIL_ENABLED }}
           TF_STG__MAIL_FROM: ${{ secrets.TF_STG__MAIL_FROM }}
           TF_STG__MAIL_REPLY_TO: ${{ secrets.TF_STG__MAIL_REPLY_TO }}
@@ -286,6 +287,7 @@ jobs:
           TF_PRD__BOXTAL_FROM_ADDRESS: ${{ secrets.TF_PRD__BOXTAL_FROM_ADDRESS }}
           TF_PRD__BOXTAL_PARCEL: ${{ secrets.TF_PRD__BOXTAL_PARCEL }}
           TF_PRD__BOXTAL_AUTO_LABEL: ${{ secrets.TF_PRD__BOXTAL_AUTO_LABEL }}
+          TF_PRD__BOXTAL_WEBHOOK_SECRET: ${{ secrets.TF_PRD__BOXTAL_WEBHOOK_SECRET }}
           TF_PRD__MAIL_ENABLED: ${{ secrets.TF_PRD__MAIL_ENABLED }}
           TF_PRD__MAIL_FROM: ${{ secrets.TF_PRD__MAIL_FROM }}
           TF_PRD__MAIL_REPLY_TO: ${{ secrets.TF_PRD__MAIL_REPLY_TO }}

@@ -143,6 +143,8 @@ type addressJSON struct {
 
 type orderDetailJSON struct {
 	orderSummaryJSON
+	LabelStatus     string       `json:"labelStatus"`
+	LabelError      string       `json:"labelError,omitempty"`
 	ContractID      string       `json:"contractId,omitempty"`
 	PaymentGateways []string     `json:"paymentGateways"`
 	CustomerID      string       `json:"customerId,omitempty"`
@@ -290,12 +292,13 @@ func getOrder(w http.ResponseWriter, req *http.Request) {
 
 	var row orderRow
 	var customerID int64
-	var stripeSubID *string
+	var stripeSubID, shippingOrderID, storedLabelError *string
 	var ship addressRow
 	var customerOrders int
 	err = pool.QueryRow(req.Context(), `
 		SELECT o.created_at, o.order_type, o.label_url, o.tracking_code, o.tracking_url, o.shipped_at, o.amount_cents, o.currency, o.tax_cents,
 			o.shipping_line1, o.shipping_line2, o.shipping_postal_code, o.shipping_city, o.shipping_country, o.shipping_phone,
+			o.shipping_order_id, o.label_error,
 			c.id, c.name, c.shipping_name, c.email, bp.name, bp.theme, bp.level, s.stripe_subscription_id, s.status,
 			(SELECT count(*) FROM orders WHERE customer_id = c.id),
 			GREATEST((SELECT count(*) FROM order_items WHERE order_id = o.id), 1),
@@ -307,6 +310,7 @@ func getOrder(w http.ResponseWriter, req *http.Request) {
 		WHERE o.id = $1
 	`, id).Scan(&row.CreatedAt, &row.OrderType, &row.LabelURL, &row.TrackingCode, &row.TrackingURL, &row.ShippedAt, &row.Cents, &row.Currency, &row.TaxCents,
 		&ship.Line1, &ship.Line2, &ship.Zip, &ship.City, &ship.Country, &ship.Phone,
+		&shippingOrderID, &storedLabelError,
 		&customerID, &row.CustomerName, &row.ShippingName, &row.Email, &row.BoxName, &row.BoxTheme, &row.BoxLevel, &stripeSubID, &row.SubscriptionStatus, &customerOrders, &row.BoxCount, &row.LatestOfSub)
 	row.ID = id
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -321,6 +325,8 @@ func getOrder(w http.ResponseWriter, req *http.Request) {
 	total := toMoney(row.Cents, row.Currency)
 	detail := orderDetailJSON{
 		orderSummaryJSON: buildOrderSummary(row),
+		LabelStatus:      labelStatus(row.LabelURL, shippingOrderID),
+		LabelError:       pendingLabelError(row.LabelURL, shippingOrderID, ship, storedLabelError),
 		PaymentGateways:  []string{"stripe"},
 		CustomerID:       strconv.FormatInt(customerID, 10),
 		CustomerOrders:   customerOrders,
@@ -391,6 +397,30 @@ func getOrder(w http.ResponseWriter, req *http.Request) {
 		detail.Fulfillments = append(detail.Fulfillments, f)
 	}
 	httpjson.OK(w, http.StatusOK, detail)
+}
+
+func labelStatus(labelURL, shippingOrderID *string) string {
+	switch {
+	case labelURL != nil:
+		return "created"
+	case shippingOrderID != nil:
+		return "pending"
+	default:
+		return "none"
+	}
+}
+
+func pendingLabelError(labelURL, shippingOrderID *string, ship addressRow, stored *string) string {
+	if labelURL != nil || shippingOrderID != nil {
+		return ""
+	}
+	switch {
+	case ship.Line1 == nil || ship.Zip == nil || ship.City == nil || ship.Country == nil:
+		return reasonAddressMissing
+	case strings.TrimSpace(strOrEmpty(ship.Phone)) == "":
+		return reasonPhoneMissing
+	}
+	return strOrEmpty(stored)
 }
 
 type addressRow struct {
@@ -538,6 +568,7 @@ type labelError struct {
 	Status  int
 	Message string
 	Err     error
+	Reason  string
 }
 
 func (e *labelError) Error() string {
@@ -552,6 +583,18 @@ func (e *labelError) Unwrap() error { return e.Err }
 func labelFailure(status int, message string, err error) *labelError {
 	return &labelError{Status: status, Message: message, Err: err}
 }
+
+func labelBlocked(status int, message, reason string, err error) *labelError {
+	return &labelError{Status: status, Message: message, Err: err, Reason: reason}
+}
+
+const (
+	reasonAddressMissing  = "Adresse de livraison manquante"
+	reasonPhoneMissing    = "Téléphone du destinataire manquant"
+	reasonBoxtalMissing   = "Boxtal non configuré"
+	reasonBoxtalError     = "Boxtal a refusé ou n'a pas répondu, réessayez"
+	reasonBoxtalCancelled = "Commande Boxtal annulée, relancez la création de l'étiquette"
+)
 
 func createOrderLabel(w http.ResponseWriter, req *http.Request) {
 	id, ok := parseID(w, req)
@@ -582,6 +625,30 @@ func createOrderLabel(w http.ResponseWriter, req *http.Request) {
 }
 
 func purchaseOrderLabel(ctx context.Context, id int64) (labelResult, error) {
+	res, err := runLabelPurchase(ctx, id)
+	var le *labelError
+	if errors.As(err, &le) {
+		recordLabelError(id, le.Reason)
+	}
+	return res, err
+}
+
+func recordLabelError(id int64, reason string) {
+	if reason == "" {
+		return
+	}
+	pool, err := db.Pool(context.Background())
+	if err != nil {
+		return
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 4*time.Second)
+	defer cancel()
+	if _, err := pool.Exec(ctx, `UPDATE orders SET label_error = $1 WHERE id = $2 AND label_url IS NULL`, reason, id); err != nil {
+		log.Printf("orders: record label error for order %d: %v", id, err)
+	}
+}
+
+func runLabelPurchase(ctx context.Context, id int64) (labelResult, error) {
 	pool, err := db.Pool(ctx)
 	if err != nil {
 		return labelResult{}, labelFailure(http.StatusBadGateway, "Could not create label", fmt.Errorf("db pool: %w", err))
@@ -606,16 +673,16 @@ func purchaseOrderLabel(ctx context.Context, id int64) (labelResult, error) {
 		return labelResult{}, labelFailure(http.StatusConflict, "Étiquette déjà créée", nil)
 	}
 	if shippingOrderID == nil && (line1 == nil || zip == nil || city == nil || country == nil) {
-		return labelResult{}, labelFailure(http.StatusConflict, "Adresse de livraison manquante", nil)
+		return labelResult{}, labelBlocked(http.StatusConflict, reasonAddressMissing, reasonAddressMissing, nil)
 	}
 	if shippingOrderID == nil && strings.TrimSpace(strOrEmpty(phone)) == "" {
-		return labelResult{}, labelFailure(http.StatusConflict, "Téléphone du destinataire manquant", nil)
+		return labelResult{}, labelBlocked(http.StatusConflict, reasonPhoneMissing, reasonPhoneMissing, nil)
 	}
 
 	client, err := newBoxtalClient()
 	if err != nil {
 		if errors.Is(err, boxtal.ErrNotConfigured) {
-			return labelResult{}, labelFailure(http.StatusConflict, "Boxtal non configuré", nil)
+			return labelResult{}, labelBlocked(http.StatusConflict, reasonBoxtalMissing, reasonBoxtalMissing, nil)
 		}
 		return labelResult{}, labelFailure(http.StatusBadGateway, "Could not create label", fmt.Errorf("boxtal client: %w", err))
 	}
@@ -643,12 +710,12 @@ func purchaseOrderLabel(ctx context.Context, id int64) (labelResult, error) {
 			ExternalID:    "order-" + strconv.FormatInt(id, 10),
 		})
 		if err != nil {
-			return labelResult{}, labelFailure(http.StatusBadGateway, "Could not create label", fmt.Errorf("boxtal order: %w", err))
+			return labelResult{}, labelBlocked(http.StatusBadGateway, "Could not create label", reasonBoxtalError, fmt.Errorf("boxtal order: %w", err))
 		}
 		shippingID = created.ID
 
 		tag, err := pool.Exec(ctx, `
-			UPDATE orders SET shipping_order_id = $1 WHERE id = $2 AND shipping_order_id IS NULL
+			UPDATE orders SET shipping_order_id = $1, label_error = NULL WHERE id = $2 AND shipping_order_id IS NULL
 		`, shippingID, id)
 		if err != nil {
 			cancelBoxtalOrder(client, id, shippingID)
@@ -668,16 +735,16 @@ func purchaseOrderLabel(ctx context.Context, id int64) (labelResult, error) {
 			`, id, shippingID); err != nil {
 				return labelResult{}, labelFailure(http.StatusBadGateway, "Could not create label", fmt.Errorf("reset cancelled boxtal order %s: %w", shippingID, err))
 			}
-			return labelResult{}, labelFailure(http.StatusConflict, "Commande Boxtal annulée, relancez la création de l'étiquette", nil)
+			return labelResult{}, labelBlocked(http.StatusConflict, reasonBoxtalCancelled, reasonBoxtalCancelled, nil)
 		}
 		return labelResult{}, labelFailure(http.StatusConflict, "Étiquette en cours de génération, réessayez dans quelques instants", nil)
 	}
 	if err != nil {
-		return labelResult{}, labelFailure(http.StatusBadGateway, "Could not create label", fmt.Errorf("boxtal label (boxtal %s): %w", shippingID, err))
+		return labelResult{}, labelBlocked(http.StatusBadGateway, "Could not create label", reasonBoxtalError, fmt.Errorf("boxtal label (boxtal %s): %w", shippingID, err))
 	}
 
 	tag, err := pool.Exec(ctx, `
-		UPDATE orders SET tracking_code = $1, tracking_url = $2, label_url = $3
+		UPDATE orders SET tracking_code = $1, tracking_url = $2, label_url = $3, label_error = NULL
 		WHERE id = $4 AND label_url IS NULL
 	`, nullIfEmpty(tracking.TrackingNumber), nullIfEmpty(tracking.PackageTrackingURL), label, id)
 	if err != nil {
@@ -735,7 +802,8 @@ func markOrderShipped(w http.ResponseWriter, req *http.Request) {
 		httpjson.Error(w, http.StatusBadGateway, "Could not update order")
 		return
 	}
-	if err := markShipped(req.Context(), pool, id); err != nil {
+	newlyShipped, err := markShipped(req.Context(), pool, id)
+	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			httpjson.Error(w, http.StatusNotFound, "Commande introuvable")
 			return
@@ -744,7 +812,7 @@ func markOrderShipped(w http.ResponseWriter, req *http.Request) {
 		httpjson.Error(w, http.StatusBadGateway, "Could not update order")
 		return
 	}
-	sendOrderShippedEmail(req.Context(), pool, id)
+	afterOrderShipped(req.Context(), pool, id, newlyShipped)
 	httpjson.OK(w, http.StatusOK, map[string]bool{"ok": true})
 }
 
@@ -752,9 +820,13 @@ type execer interface {
 	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
 }
 
-func markShipped(ctx context.Context, q execer, id int64) error {
-	var out int64
-	return q.QueryRow(ctx,
-		`UPDATE orders SET shipped_at = COALESCE(shipped_at, now()) WHERE id = $1 RETURNING id`, id,
-	).Scan(&out)
+func markShipped(ctx context.Context, q execer, id int64) (bool, error) {
+	var newly bool
+	err := q.QueryRow(ctx, `
+		UPDATE orders o SET shipped_at = COALESCE(o.shipped_at, now())
+		FROM (SELECT id, shipped_at IS NULL AS was_pending FROM orders WHERE id = $1 FOR UPDATE) prev
+		WHERE o.id = prev.id
+		RETURNING prev.was_pending
+	`, id).Scan(&newly)
+	return newly, err
 }
