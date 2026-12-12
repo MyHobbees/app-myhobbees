@@ -1,6 +1,6 @@
 import {createCookie} from 'react-router';
 import {cartCookieSecret} from '~/lib/env';
-import {parseCartLines, type CartLine} from '~/lib/cart';
+import {EMPTY_CART, parseCart, type Cart} from '~/lib/cart';
 
 const cartCookie = createCookie('mh_cart', {
   httpOnly: true,
@@ -11,19 +11,22 @@ const cartCookie = createCookie('mh_cart', {
   secure: process.env.NODE_ENV === 'production',
 });
 
-export async function readCart(request: Request): Promise<CartLine[]> {
+export async function readCart(request: Request): Promise<Cart> {
   try {
     const value: unknown = await cartCookie.parse(request.headers.get('Cookie'));
-    return parseCartLines(value);
+    return parseCart(value);
   } catch {
-    return [];
+    return EMPTY_CART;
   }
 }
 
-export function serializeCart(lines: readonly CartLine[]): Promise<string> {
-  return cartCookie.serialize(lines);
+export function serializeCart(cart: Cart): Promise<string> {
+  return cartCookie.serialize({
+    lines: cart.lines,
+    subscription_plan_id: cart.subscriptionPlanId,
+  });
 }
 
 export function clearCartCookie(): Promise<string> {
-  return cartCookie.serialize([], {maxAge: 0, expires: new Date(0)});
+  return cartCookie.serialize(EMPTY_CART, {maxAge: 0, expires: new Date(0)});
 }

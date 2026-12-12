@@ -2,7 +2,7 @@ import {Link} from 'react-router';
 import {CircleCheck, Check, Info, RefreshCw, Package} from 'lucide-react';
 import type {LucideIcon} from 'lucide-react';
 import appLogo from '~/assets/app-logo.webp';
-import {CheckoutButton} from '~/components/CheckoutButton';
+import {AddSubscriptionButton} from '~/components/AddSubscriptionButton';
 import {BoxIllustration} from '~/components/BoxIllustration';
 import {FaqSection} from '~/components/FaqSection';
 import {GeneratedImageNote} from '~/components/GeneratedImageNote';
@@ -13,7 +13,7 @@ import {capture} from '~/lib/posthog';
 import {formatPrice, type OfferPurchase} from '~/lib/plans';
 import type {SubscriptionOffer} from '~/lib/subscriptionOffers';
 
-const SUBSCRIBE_CTA_LABEL = 'S’abonner';
+const SUBSCRIBE_CTA_LABEL = 'Ajouter au panier';
 
 const PROMISES: readonly {
   description: string;
@@ -41,7 +41,7 @@ const PROMISES: readonly {
  * Shared presentation for a subscription formula. Each offer route renders it
  * with its own `SubscriptionOffer` data (see app/lib/subscriptionOffers.ts).
  * When the route finds a purchasable plan it passes `purchase`, and the price
- * and CTAs switch from the "notify me" links to Stripe Checkout.
+ * and CTAs switch from the "notify me" links to the cart.
  */
 export function SubscriptionOfferPage({
   offer,
@@ -315,12 +315,12 @@ function OfferCta({
   }
 
   return (
-    <CheckoutButton
+    <AddSubscriptionButton
       className="button button-primary offer-cta"
       onClick={() => capture('offer_click', {offer: offer.slug, checkout: true})}
       subscriptionPlanId={purchase.planId}
     >
       {SUBSCRIBE_CTA_LABEL}
-    </CheckoutButton>
+    </AddSubscriptionButton>
   );
 }
