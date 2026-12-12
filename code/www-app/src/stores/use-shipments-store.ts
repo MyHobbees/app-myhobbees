@@ -31,18 +31,17 @@ export const useShipmentsStore = create<ShipmentsState>((set, get) => ({
     }
   },
   changeNextBoxLevel: async (level) => {
+    const refresh = async () => set({ data: await shipmentsApi.get(), status: 'ready', error: null });
     try {
       await shipmentsApi.setNextBoxLevel(level);
     } catch (error) {
-      if (error instanceof ApiError && error.status === 409) {
-        try {
-          set({ data: await shipmentsApi.get(), status: 'ready', error: null });
-        } catch {}
+      if (error instanceof ApiError && (error.status === 404 || error.status === 409)) {
+        await refresh().catch(() => {});
       }
       return nextBoxErrorMessage(error);
     }
     try {
-      set({ data: await shipmentsApi.get(), status: 'ready', error: null });
+      await refresh();
     } catch {
       return 'Choix enregistré, mais l’affichage n’a pas pu être actualisé.';
     }

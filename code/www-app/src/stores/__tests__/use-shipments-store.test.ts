@@ -89,8 +89,18 @@ describe('shipments store', () => {
       locked.nextShipment.canChange = false;
       mocked.mockResolvedValueOnce(locked);
 
-      await useShipmentsStore.getState().changeNextBoxLevel(3);
+      expect(await useShipmentsStore.getState().changeNextBoxLevel(3)).toContain('délai');
       expect(useShipmentsStore.getState().data?.nextShipment?.canChange).toBe(false);
+    });
+
+    it('refreshes after a 404 so an ended subscription hides the selector', async () => {
+      mocked.mockResolvedValueOnce(withBox(1));
+      await useShipmentsStore.getState().load();
+      mockedSet.mockRejectedValue(new ApiError(404, 'No active subscription'));
+      mocked.mockResolvedValueOnce(empty);
+
+      expect(await useShipmentsStore.getState().changeNextBoxLevel(3)).toContain('Aucun abonnement');
+      expect(useShipmentsStore.getState().data?.nextShipment).toBeNull();
     });
 
     it('does not refresh after a non-409 failure', async () => {
