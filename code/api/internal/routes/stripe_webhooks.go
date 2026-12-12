@@ -372,6 +372,7 @@ type invoicePayload struct {
 			Subscription string `json:"subscription"`
 		} `json:"subscription_details"`
 	} `json:"parent"`
+	NextPaymentAttempt *int64 `json:"next_payment_attempt"`
 }
 
 func invoiceSubscriptionID(raw json.RawMessage) (string, error) {

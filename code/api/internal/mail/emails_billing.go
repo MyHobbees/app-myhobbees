@@ -11,6 +11,7 @@ type PaymentFailed struct {
 	PlanName    string
 	AmountCents *int64
 	Currency    string
+	WillRetry   bool
 }
 
 type SubscriptionCanceled struct {
@@ -21,6 +22,10 @@ type SubscriptionCanceled struct {
 }
 
 func paymentFailedContent(p PaymentFailed) content {
+	paragraph := "Le prélèvement de ton abonnement MyHobbees n'a pas pu être effectué, et nous ne retenterons pas le paiement. Sans mise à jour de ton moyen de paiement, ton abonnement ne pourra pas continuer."
+	if p.WillRetry {
+		paragraph = "Le prélèvement de ton abonnement MyHobbees n'a pas pu être effectué. Vérifie que ton moyen de paiement est à jour : nous retenterons automatiquement le paiement dans les prochains jours."
+	}
 	var lines []line
 	if p.PlanName != "" {
 		lines = append(lines, line{Label: "Abonnement", Value: p.PlanName})
@@ -33,7 +38,7 @@ func paymentFailedContent(p PaymentFailed) content {
 		Preheader:  "Ton dernier paiement n'a pas abouti.",
 		Title:      "Ton paiement n'a pas abouti",
 		Greeting:   greeting(p.Name),
-		Paragraphs: []string{"Le prélèvement de ton abonnement MyHobbees n'a pas pu être effectué. Vérifie que ton moyen de paiement est à jour : nous retenterons automatiquement le paiement dans les prochains jours."},
+		Paragraphs: []string{paragraph},
 		Lines:      lines,
 		Closing:    []string{"Une question ? Réponds simplement à cet email.", "L'équipe MyHobbees"},
 	}

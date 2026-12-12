@@ -109,14 +109,14 @@ func TestAccountAtPayment_FirstPurchaseCreatesPendingUserAndSendsOneEmail(t *tes
 
 	var activations []mail.Message
 	for _, m := range sc.fake.Sent() {
-		if strings.Contains(m.Subject, "Active ton compte") {
+		if strings.Contains(m.Subject, "Ton accès à l'app MyHobbees") {
 			activations = append(activations, m)
 		}
 	}
 	if len(activations) != 1 {
 		t.Fatalf("expected 1 activation email, got %d", len(activations))
 	}
-	if !strings.Contains(activations[0].Text, "https://app.test/activate?token=") {
+	if !strings.Contains(activations[0].Text, "https://app.test/activer?token=") {
 		t.Fatalf("activation link missing: %s", activations[0].Text)
 	}
 	var tokens int
@@ -139,7 +139,7 @@ func TestAccountAtPayment_SecondPurchaseNeitherDuplicatesNorResends(t *testing.T
 	}
 	var activations int
 	for _, m := range sc.fake.Sent() {
-		if strings.Contains(m.Subject, "Active ton compte") {
+		if strings.Contains(m.Subject, "Ton accès à l'app MyHobbees") {
 			activations++
 		}
 	}
@@ -187,7 +187,7 @@ func TestAccountAtPayment_MailFailureKeepsOrderAndAccountThenRetriesOnNextPurcha
 	}
 	var activations int
 	for _, m := range sc.fake.Sent() {
-		if strings.Contains(m.Subject, "Active ton compte") {
+		if strings.Contains(m.Subject, "Ton accès à l'app MyHobbees") {
 			activations++
 		}
 	}
@@ -238,7 +238,7 @@ func TestAccountAtPayment_SubscriptionKinds(t *testing.T) {
 			}
 			activations := 0
 			for _, m := range fake.Sent() {
-				if strings.Contains(m.Subject, "Active ton compte") {
+				if strings.Contains(m.Subject, "Ton accès à l'app MyHobbees") {
 					activations++
 				}
 			}
