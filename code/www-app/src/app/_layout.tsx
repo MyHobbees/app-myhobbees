@@ -1,12 +1,13 @@
 import { Fredoka_500Medium, Fredoka_600SemiBold } from '@expo-google-fonts/fredoka';
 import { Hind_400Regular, Hind_500Medium, Hind_700Bold } from '@expo-google-fonts/hind';
 import { useFonts } from 'expo-font';
-import { DarkTheme, DefaultTheme, ThemeProvider, Stack } from 'expo-router';
+import { DarkTheme, DefaultTheme, Redirect, Stack, ThemeProvider, usePathname, useSegments } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
 import { useColorScheme } from 'react-native';
 
 import { Colors } from '@/constants/theme';
+import { useAuthHydrated, useAuthStore } from '@/stores/use-auth-store';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -27,12 +28,22 @@ export default function RootLayout() {
     }
   }, [fontsLoaded]);
 
-  if (!fontsLoaded) {
+  const hydrated = useAuthHydrated();
+  const token = useAuthStore((s) => s.token);
+  const segments = useSegments();
+  const pathname = usePathname();
+
+  if (!fontsLoaded || !hydrated) {
     return null;
   }
 
+  const needsLogin = !token && segments[0] !== '(auth)';
+
   return (
     <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
+      {needsLogin ? (
+        <Redirect href={{ pathname: '/connexion', params: pathname && pathname !== '/' ? { next: pathname } : {} }} />
+      ) : null}
       <Stack
         screenOptions={{
           headerTintColor: theme.brand,
@@ -41,6 +52,7 @@ export default function RootLayout() {
           headerTitleStyle: { color: theme.text },
           contentStyle: { backgroundColor: theme.background },
         }}>
+        <Stack.Screen name="(auth)" options={{ headerShown: false }} />
         <Stack.Screen name="(tabs)" options={{ headerShown: false, title: 'Accueil' }} />
         <Stack.Screen name="tutorial/[id]" options={{ headerShown: false }} />
         <Stack.Screen name="box/[id]" options={{ headerShown: false }} />
