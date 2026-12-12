@@ -150,6 +150,21 @@ variable "easypost_parcel" {
   default = ""
 }
 
+variable "mail_enabled" {
+  type    = bool
+  default = false
+}
+
+variable "mail_from" {
+  type    = string
+  default = ""
+}
+
+variable "mail_reply_to" {
+  type    = string
+  default = ""
+}
+
 variable "credential_share_secret" {
   type      = string
   sensitive = true
@@ -172,6 +187,10 @@ variable "posthog_host" {
 }
 
 variable "www_shop_base_url" {
+  default = "https://www.myhobbees.fr"
+}
+
+variable "www_app_base_url" {
   default = "https://www.myhobbees.fr"
 }
 

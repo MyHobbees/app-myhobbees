@@ -101,6 +101,10 @@ func AppMiddleware(next http.Handler) http.Handler {
 			return
 		}
 
+		if !appUserAllowed(w, r, claims.Subject) {
+			return
+		}
+
 		principal := AppPrincipal{UserID: claims.Subject, Email: claims.Email}
 		next.ServeHTTP(w, r.WithContext(
 			context.WithValue(r.Context(), appPrincipalKey, principal),

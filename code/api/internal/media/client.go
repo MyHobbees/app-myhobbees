@@ -132,6 +132,25 @@ func (c *Client) PresignUpload(ctx context.Context, bucketKind string, objectKey
 	return req.URL, time.Now().Add(presignUploadTTL), nil
 }
 
+func (c *Client) PresignImageUpload(ctx context.Context, objectKey, contentType string, size int64) (string, time.Time, error) {
+	if c.imageBucket == "" || c.s3 == nil {
+		return "", time.Time{}, ErrNotConfigured
+	}
+
+	presignClient := s3.NewPresignClient(c.s3)
+	req, err := presignClient.PresignPutObject(ctx, &s3.PutObjectInput{
+		Bucket:        aws.String(c.imageBucket),
+		Key:           aws.String(objectKey),
+		ContentType:   aws.String(contentType),
+		ContentLength: aws.Int64(size),
+	}, s3.WithPresignExpires(presignUploadTTL))
+	if err != nil {
+		return "", time.Time{}, err
+	}
+
+	return req.URL, time.Now().Add(presignUploadTTL), nil
+}
+
 // SignVideoURL returns a CloudFront-signed URL for objectKey in the video
 // CDN, valid for ttl, using the "canned" CloudFront policy (one resource,
 // one expiry — no IP/start-time restriction).

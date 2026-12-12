@@ -67,9 +67,14 @@ resource "aws_lambda_function" "Api" {
       EASYPOST_FROM_ADDRESS  = var.easypost_from_address
       EASYPOST_PARCEL        = var.easypost_parcel
 
+      MAIL_ENABLED  = tostring(var.mail_enabled)
+      MAIL_FROM     = var.mail_from
+      MAIL_REPLY_TO = var.mail_reply_to
+
       CREDENTIAL_SHARE_SECRET = var.credential_share_secret
 
       WWW_SHOP_BASE_URL = var.www_shop_base_url
+      APP_BASE_URL      = var.www_app_base_url
 
       POSTHOG_PERSONAL_API_KEY = var.posthog_personal_api_key
       POSTHOG_PROJECT_ID       = var.posthog_project_id

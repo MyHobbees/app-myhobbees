@@ -38,6 +38,18 @@ const financialMap: Record<string, { label: string; style: keyof typeof styles }
   PARTIALLY_REFUNDED: { label: 'Remboursée', style: 'destructive' },
   VOIDED: { label: 'Annulée', style: 'destructive' },
   EXPIRED: { label: 'Expirée', style: 'destructive' },
+  PAYMENT_FAILED: { label: 'Paiement échoué', style: 'destructive' },
+}
+
+const subscriptionMap: Record<string, { label: string; style: keyof typeof styles }> = {
+  active: { label: 'Actif', style: 'green' },
+  trialing: { label: 'Essai', style: 'blue' },
+  past_due: { label: 'Paiement échoué', style: 'destructive' },
+  unpaid: { label: 'Paiement échoué', style: 'destructive' },
+  canceled: { label: 'Annulé', style: 'destructive' },
+  incomplete: { label: 'Incomplet', style: 'amber' },
+  incomplete_expired: { label: 'Expiré', style: 'muted' },
+  paused: { label: 'En pause', style: 'amber' },
 }
 
 function mappedBadge(
@@ -54,6 +66,10 @@ export function FulfillmentBadge({ status }: { status: string }) {
 
 export function FinancialBadge({ status }: { status: string }) {
   return mappedBadge(financialMap, status)
+}
+
+export function SubscriptionStatusBadge({ status }: { status: string }) {
+  return mappedBadge(subscriptionMap, status)
 }
 
 export function OrderStateBadge({

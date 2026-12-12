@@ -110,6 +110,8 @@ func StripeWebhook(w http.ResponseWriter, req *http.Request) {
 		return
 	}
 
+	notifyAfterWebhookCommit(ctx, pool, envelope.Type, envelope.Data.Object)
+
 	httpjson.OK(w, http.StatusOK, map[string]bool{"ok": true})
 }
 
@@ -138,6 +140,7 @@ type checkoutSessionPayload struct {
 	Invoice         string                 `json:"invoice"`
 	PaymentStatus   string                 `json:"payment_status"`
 	AmountTotal     *int64                 `json:"amount_total"`
+	AmountSubtotal  *int64                 `json:"amount_subtotal"`
 	Currency        string                 `json:"currency"`
 	Metadata        map[string]string      `json:"metadata"`
 	ShippingDetails *stripeShippingDetails `json:"shipping_details"`
@@ -294,15 +297,20 @@ func handleCheckoutSessionCompleted(ctx context.Context, tx pgx.Tx, raw json.Raw
 		}
 
 		subscriptionAmount := session.AmountTotal
-		var boxesTotal int64
+		var boxesTotal, boxesPaid int64
 		for _, item := range boxes {
 			boxesTotal += int64(item.Quantity) * int64(item.UnitCents)
 		}
+		boxesPaid = boxesTotal
 		if boxesTotal > 0 && subscriptionAmount != nil {
-			remainder := *subscriptionAmount - boxesTotal
-			if remainder < 0 {
-				remainder = 0
+			total := *subscriptionAmount
+			if session.AmountSubtotal != nil && *session.AmountSubtotal > 0 {
+				boxesPaid = (boxesTotal*total + *session.AmountSubtotal/2) / *session.AmountSubtotal
 			}
+			if boxesPaid > total {
+				boxesPaid = total
+			}
+			remainder := total - boxesPaid
 			subscriptionAmount = &remainder
 		}
 
@@ -312,7 +320,7 @@ func handleCheckoutSessionCompleted(ctx context.Context, tx pgx.Tx, raw json.Raw
 		if len(boxes) == 0 {
 			return nil
 		}
-		return createCartBoxOrder(ctx, tx, customerID, session.ID, boxes, boxesTotal, session.Currency, ship)
+		return createCartBoxOrder(ctx, tx, customerID, session.ID, boxes, boxesPaid, session.Currency, ship)
 	}
 
 	return nil
