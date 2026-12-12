@@ -163,6 +163,13 @@ export type OrderSummary = {
   customer?: { name: string; email?: string }
   itemsCount: number
   total: Money
+  orderType: 'one_off' | 'subscription'
+  subscriptionStatus?: string
+  box?: { name: string; theme: string; level: number; count: number }
+  shippedAt?: string
+  trackingCode?: string
+  trackingUrl?: string
+  labelUrl?: string
 }
 
 export type OrderDetail = OrderSummary & {
@@ -189,9 +196,6 @@ export type OrderDetail = OrderSummary & {
     trackingNumber?: string
     trackingCompany?: string
   }[]
-  orderType: string
-  labelUrl?: string
-  trackingUrl?: string
 }
 
 export type DayPoint = {
@@ -222,8 +226,26 @@ export function getAnalytics(days: number) {
   return apiFetch<Analytics>(`/v1/analytics/sales?days=${days}`)
 }
 
-export function getOrders() {
-  return apiFetch<OrderSummary[]>('/v1/orders')
+export function getOrders(type?: OrderSummary['orderType']) {
+  return apiFetch<OrderSummary[]>(type ? `/v1/orders?type=${type}` : '/v1/orders')
+}
+
+export type Subscription = {
+  id: string
+  status: string
+  mode: 'discovery' | 'theme'
+  theme: string | null
+  currentLevel: number | null
+  currentPeriodEnd: string
+  createdAt: string
+  customer: { name: string; email: string }
+  plan: { name: string; kind: 'box' | 'box_app' | 'app_only' }
+}
+
+export function getSubscriptions(status?: string) {
+  return apiFetch<Subscription[]>(
+    status ? `/v1/subscriptions?status=${encodeURIComponent(status)}` : '/v1/subscriptions',
+  )
 }
 
 export function getOrder(id: string) {
