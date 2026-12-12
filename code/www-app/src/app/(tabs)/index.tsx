@@ -5,6 +5,7 @@ import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 
 import { CatalogueError, CatalogueLoading, CatalogueLocked } from '@/components/catalogue-state';
+import { NextBoxCard } from '@/components/next-box-card';
 import { ScreenHeader } from '@/components/screen-header';
 import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
@@ -104,6 +105,8 @@ export default function HomeScreen() {
           </View>
         </GradientCard>
       </Animated.View>
+
+      <NextBoxCard />
 
       {!data ? (
         status === 'error' ? <CatalogueError message={error} onRetry={load} /> : <CatalogueLoading />
