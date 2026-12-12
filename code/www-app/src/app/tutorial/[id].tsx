@@ -35,6 +35,7 @@ export default function TutorialScreen() {
   const theme = useTheme();
   const desktop = useIsDesktop();
   const catalogueData = useCatalogueStore((s) => s.data);
+  const allStepsDone = useProgressionStore((s) => s.stepsDone);
   const tutorialKey = id ?? '';
   const [tutorial, setTutorial] = useState<TutorialDetail | null>(null);
   const [failure, setFailure] = useState<ApiError | null>(null);
@@ -170,7 +171,7 @@ export default function TutorialScreen() {
   const boxTutorials = tutorialsOfBox(catalogueData, tutorial.boxPlanId);
   const position = Math.max(1, boxTutorials.findIndex((t) => t.id === tutorial.id) + 1);
   const firstOpenStep = tutorial.steps.find((step) => !stepsDone.includes(String(step.id)));
-  const boxDone = boxTutorials.filter((t) => t.id !== tutorial.id && t.status === 'completed').length;
+  const boxDone = boxTutorials.filter((t) => t.id !== tutorial.id && tutorialProgress(allStepsDone, String(t.id)) >= 1).length;
 
   async function onCompleteStep(stepId: string) {
     setStepError(null);
@@ -214,7 +215,7 @@ export default function TutorialScreen() {
           <ThemedText type="smallBold" style={styles.topTitle} numberOfLines={1}>
             {box?.name ?? boxTheme.name}
           </ThemedText>
-          {boxTutorials.length > 0 && <Badge label={`Étape ${position} sur ${boxTutorials.length}`} tone="blue" />}
+          {boxTutorials.length > 0 && <Badge label={`Tuto ${position} sur ${boxTutorials.length}`} tone="blue" />}
         </>
       )}
     </View>
@@ -248,7 +249,7 @@ export default function TutorialScreen() {
       </ThemedText>
       {tutorial.description || duration ? (
         <ThemedText type={desktop ? 'default' : 'small'}>
-          {[tutorial.description, duration].filter(Boolean).join(desktop ? ' · ' : ' ')}
+          {[tutorial.description, duration].filter(Boolean).join(' · ')}
         </ThemedText>
       ) : null}
     </View>
@@ -331,6 +332,12 @@ export default function TutorialScreen() {
         <ThemedText type="small" style={{ color: theme.brandDeep }}>
           {stepError}
         </ThemedText>
+      )}
+      {firstOpenStep && (
+        <AppButton
+          label={tutorial.steps.length > 0 && stepsDone.length === tutorial.steps.length - 1 ? 'Valider l’étape finale' : 'Valider l’étape'}
+          onPress={() => onCompleteStep(String(firstOpenStep.id))}
+        />
       )}
       <View>
         {tutorial.steps.map((step, index) => {

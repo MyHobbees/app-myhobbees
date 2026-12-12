@@ -28,6 +28,7 @@ export function IconButton({ icon: Icon, label, onPress, tone = 'yellow', count 
     cream: { rest: theme.background, hover: theme.surfaceYellow },
     pink: { rest: theme.surfacePink, hover: theme.surfaceYellow },
   }[tone];
+  const iconColor = tone === 'yellow' || tone === 'blue' ? Palette.ink : theme.text;
 
   return (
     <Pressable
@@ -42,7 +43,7 @@ export function IconButton({ icon: Icon, label, onPress, tone = 'yellow', count 
         disabled && styles.disabled,
         style,
       ]}>
-      <Icon size={Control.iconSize} color={Palette.ink} />
+      <Icon size={Control.iconSize} color={iconColor} />
       {count > 0 && (
         <View style={styles.badge}>
           <Text style={styles.badgeText}>{formatCount(count)}</Text>

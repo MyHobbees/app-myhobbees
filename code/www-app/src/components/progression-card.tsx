@@ -7,16 +7,15 @@ import { Card } from '@/components/ui/card';
 import { ProgressBar } from '@/components/ui/progress-bar';
 import { Control, Palette, Radius } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import { weekdayInitial } from '@/lib/format';
+import { percent, weekdayInitial } from '@/lib/format';
 import type { Progress } from '@/lib/progress-api';
 
 type ProgressionCardProps = {
   progress: Progress | null;
   today: string;
-  hint?: string;
 };
 
-export function ProgressionCard({ progress, today, hint }: ProgressionCardProps) {
+export function ProgressionCard({ progress, today }: ProgressionCardProps) {
   const theme = useTheme();
   const streak = progress?.streak ?? 0;
   const levelSpan = (progress?.xpIntoLevel ?? 0) + (progress?.xpToNextLevel ?? 0);
@@ -36,7 +35,10 @@ export function ProgressionCard({ progress, today, hint }: ProgressionCardProps)
         </View>
         <Badge label={`${progress?.xpIntoLevel ?? 0} / ${levelSpan} pts`} tone="blue" />
       </View>
-      <View accessibilityRole="progressbar" accessibilityLabel="Points vers le niveau suivant">
+      <View
+        accessibilityRole="progressbar"
+        accessibilityLabel="Points vers le niveau suivant"
+        accessibilityValue={{ min: 0, max: 100, now: percent(ratio) }}>
         <ProgressBar progress={ratio} height={10} trackColor={Palette.white} />
       </View>
       <View style={styles.week}>
@@ -48,11 +50,12 @@ export function ProgressionCard({ progress, today, hint }: ProgressionCardProps)
               { backgroundColor: day.active ? theme.primary : Palette.white },
               !day.active && day.date === today && styles.today,
             ]}>
-            <ThemedText type="caption">{weekdayInitial(day.date)}</ThemedText>
+            <ThemedText type="caption" style={{ color: Palette.ink }}>
+              {weekdayInitial(day.date)}
+            </ThemedText>
           </View>
         ))}
       </View>
-      {hint ? <ThemedText type="small">{hint}</ThemedText> : null}
     </Card>
   );
 }

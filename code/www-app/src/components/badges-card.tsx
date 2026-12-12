@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { ThemedText } from '@/components/themed-text';
 import { BadgeIcon } from '@/components/ui/badge-medal';
 import { Card } from '@/components/ui/card';
+import { SectionHeader } from '@/components/ui/section-header';
 import { Palette, Radius } from '@/constants/theme';
 import { useIsDesktop } from '@/hooks/use-is-desktop';
 import { useTheme } from '@/hooks/use-theme';
@@ -49,10 +50,7 @@ export function BadgesCard({ badges }: { badges: ApiBadge[] }) {
 
   return (
     <View style={styles.section}>
-      <View style={styles.sectionHeader}>
-        <ThemedText type="h5">Tes badges</ThemedText>
-        {link}
-      </View>
+      <SectionHeader title="Tes badges" actionLabel="Tout voir" onAction={() => router.push('/profil')} />
       {badges.length === 0 ? (
         <ThemedText type="small">Termine un tuto pour débloquer ton premier badge.</ThemedText>
       ) : (
@@ -75,12 +73,7 @@ export function BadgesCard({ badges }: { badges: ApiBadge[] }) {
 
 const styles = StyleSheet.create({
   section: {
-    gap: 10,
-  },
-  sectionHeader: {
-    flexDirection: 'row',
-    alignItems: 'baseline',
-    justifyContent: 'space-between',
+    gap: 0,
   },
   tiles: {
     flexDirection: 'row',

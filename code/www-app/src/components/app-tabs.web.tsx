@@ -76,9 +76,9 @@ export function MobileTabButton({ children, isFocused, icon: Icon, ...props }: M
   const theme = useTheme();
 
   return (
-    <Pressable {...props} accessibilityRole="link" style={styles.mobileTab}>
+    <Pressable {...props} accessibilityRole="link" accessibilityState={{ selected: Boolean(isFocused) }} style={styles.mobileTab}>
       <View style={[styles.mobileTabPill, isFocused && { backgroundColor: theme.primary }]}>
-        <Icon size={Control.iconSize} color={Palette.ink} />
+        <Icon size={Control.iconSize} color={isFocused ? Palette.ink : theme.text} />
       </View>
       <ThemedText type={isFocused ? 'captionBold' : 'caption'}>{children}</ThemedText>
     </Pressable>
@@ -104,6 +104,7 @@ function DesktopTabLink({ children, isFocused, ...props }: TabTriggerSlotProps) 
     <Pressable
       {...props}
       accessibilityRole="link"
+      accessibilityState={{ selected: Boolean(isFocused) }}
       style={({ pressed, hovered }: PressState) => [
         styles.desktopLink,
         isFocused && { backgroundColor: theme.brandSoft },
@@ -119,7 +120,7 @@ function DesktopTabLink({ children, isFocused, ...props }: TabTriggerSlotProps) 
   );
 }
 
-function DesktopProfileButton({ isFocused: _focused, ...props }: TabTriggerSlotProps) {
+function DesktopProfileButton({ isFocused, ...props }: TabTriggerSlotProps) {
   const theme = useTheme();
 
   return (
@@ -127,9 +128,11 @@ function DesktopProfileButton({ isFocused: _focused, ...props }: TabTriggerSlotP
       {...props}
       accessibilityRole="link"
       accessibilityLabel="Mon profil"
+      accessibilityState={{ selected: Boolean(isFocused) }}
       style={({ pressed, hovered }: PressState) => [
         styles.profileButton,
         { backgroundColor: hovered || pressed ? theme.primaryHover : theme.primary },
+        isFocused && { borderColor: Palette.ink },
       ]}>
       <User size={Control.iconSize} color={Palette.ink} />
     </Pressable>
@@ -214,6 +217,8 @@ const styles = StyleSheet.create({
     width: Control.height,
     height: Control.height,
     borderRadius: Radius.sm,
+    borderWidth: 2,
+    borderColor: 'transparent',
     alignItems: 'center',
     justifyContent: 'center',
   },
