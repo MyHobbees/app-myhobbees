@@ -15,6 +15,7 @@ import { LoginPage } from '@/pages/login'
 import { OrderDetailPage } from '@/pages/order-detail'
 import { OrdersPage } from '@/pages/orders'
 import { StagingDbPage } from '@/pages/staging-db'
+import { SubscriptionsPage } from '@/pages/subscriptions'
 import { SubscriptionPlansPage } from '@/pages/subscription-plans'
 
 export const router = createBrowserRouter([
@@ -29,6 +30,7 @@ export const router = createBrowserRouter([
       { index: true, element: <DashboardPage /> },
       { path: 'orders', element: <OrdersPage /> },
       { path: 'orders/:id', element: <OrderDetailPage /> },
+      { path: 'subscriptions', element: <SubscriptionsPage /> },
       { path: 'box-plans', element: <BoxPlansPage /> },
       { path: 'subscription-plans', element: <SubscriptionPlansPage /> },
       { path: 'customers', element: <CustomersPage /> },

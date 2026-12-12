@@ -75,6 +75,7 @@ func New() *chi.Mux {
 			r.Use(auth.Middleware)
 			r.Mount("/example", routes.Example())
 			r.Mount("/orders", routes.Orders())
+			r.Mount("/subscriptions", routes.Subscriptions())
 			r.Mount("/customers", routes.Customers())
 			r.Mount("/analytics", routes.Analytics())
 			r.Mount("/box-plans", routes.BoxPlans())
