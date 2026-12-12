@@ -63,9 +63,12 @@ resource "aws_lambda_function" "Api" {
       STRIPE_SECRET_KEY      = var.stripe_secret_key
       STRIPE_WEBHOOK_SECRET  = var.stripe_webhook_secret
       STRIPE_PUBLISHABLE_KEY = var.stripe_publishable_key
-      EASYPOST_API_KEY       = var.easypost_api_key
-      EASYPOST_FROM_ADDRESS  = var.easypost_from_address
-      EASYPOST_PARCEL        = var.easypost_parcel
+      BOXTAL_ACCESS_KEY      = var.boxtal_access_key
+      BOXTAL_SECRET_KEY      = var.boxtal_secret_key
+      BOXTAL_ENV             = var.boxtal_env
+      BOXTAL_OFFER_CODE      = var.boxtal_offer_code
+      BOXTAL_FROM_ADDRESS    = var.boxtal_from_address
+      BOXTAL_PARCEL          = var.boxtal_parcel
 
       MAIL_ENABLED  = tostring(var.mail_enabled)
       MAIL_FROM     = var.mail_from

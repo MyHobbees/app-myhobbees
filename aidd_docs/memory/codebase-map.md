@@ -13,7 +13,7 @@ flowchart TD
 
 ## Areas
 
-- `code/api`: Go API, chi router, Stripe and EasyPost integrations, auth, Postgres access
+- `code/api`: Go API, chi router, Stripe and Boxtal integrations, auth, Postgres access
 - `code/www-app`: Expo Router mobile app, mock-data driven, zustand stores
 - `code/www-back-office`: Vite + React admin for orders/box plans/subscription plan/customers/dashboard/video upload (`VideoUploader`, page `/videos`)
 - `code/www-shop`: React Router 7 storefront (no cart, no customer accounts, Stripe Checkout through the API), deploys independently of the other apps

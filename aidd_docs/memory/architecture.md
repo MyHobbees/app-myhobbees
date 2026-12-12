@@ -14,7 +14,7 @@ flowchart LR
     App[www-app] -.mock data, not wired yet.-> API
     BackOffice[www-back-office] -->|/v1| API[Go API]
     API -->|Checkout, webhooks| Stripe[(Stripe)]
-    API -->|labels| EasyPost[(EasyPost)]
+    API -->|labels| Boxtal[(Boxtal)]
     API --> DB[(Postgres)]
 ```
 

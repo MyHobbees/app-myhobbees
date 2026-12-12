@@ -22,7 +22,7 @@ const (
 	maxLineQuantity = 10
 )
 
-// EasyPost needs a shipping address, so Checkout must collect one.
+// Boxtal needs a shipping address, so Checkout must collect one.
 var checkoutShippingCountries = []string{"FR", "BE", "LU", "CH"}
 
 const (

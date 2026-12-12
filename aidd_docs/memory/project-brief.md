@@ -23,4 +23,4 @@
 - Storefront (`www-shop`) selling subscription offers and one-off products
 - Mobile app (`www-app`) with tutorials, XP/streaks/badges, and a community discussion space
 - Back-office (`www-back-office`) for staff to manage orders, shipping labels, plans, customers, and sales
-- Go API bridging the storefront/back-office/app to Stripe, EasyPost and the Postgres database
+- Go API bridging the storefront/back-office/app to Stripe, Boxtal and the Postgres database
