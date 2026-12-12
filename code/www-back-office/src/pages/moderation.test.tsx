@@ -25,7 +25,22 @@ const topic: api.ModerationContent = {
   body: 'Regardez ça',
   status: 'visible',
   createdAt: '2026-12-01T10:00:00Z',
+  restorable: false,
   author,
+}
+
+const otherAuthor = { id: 9, username: 'tom', displayName: 'Tom', suspendedUntil: null }
+
+const otherComment: api.ModerationContent = {
+  targetType: 'comment',
+  targetId: 30,
+  topicId: 12,
+  title: null,
+  body: 'Réponse de Tom',
+  status: 'hidden',
+  createdAt: '2026-12-01T12:00:00Z',
+  restorable: true,
+  author: otherAuthor,
 }
 
 const report: api.ModerationReportGroup = {
@@ -132,6 +147,67 @@ describe('ModerationPage', () => {
         days: 7,
       }),
     )
+  })
+
+  it('acts on and displays the member whose thread item is selected', async () => {
+    const user = userEvent.setup()
+    const suspendedTom = {
+      ...otherAuthor,
+      suspendedUntil: '2099-01-01T00:00:00Z',
+    }
+    vi.mocked(api.getModerationTopic).mockResolvedValue({
+      topic,
+      comments: [{ ...otherComment, author: suspendedTom }],
+    })
+    vi.mocked(api.getModerationUser).mockImplementation(async (id) => ({
+      user: {
+        ...(id === 9 ? suspendedTom : author),
+        email: 'x@test.fr',
+        createdAt: '2026-11-01T00:00:00Z',
+      },
+      content: [],
+      reports: [],
+      sanctions: [],
+    }))
+    vi.mocked(api.applyModerationAction).mockResolvedValue(historyEntry)
+    render(<ModerationPage />)
+
+    await user.click(await screen.findByText('Mon tricot'))
+    await user.type(await screen.findByLabelText(/^motif$/i), 'Retour')
+    expect(
+      await screen.findByRole('button', { name: /suspendre l'auteur/i }),
+    ).toBeInTheDocument()
+
+    await user.click(await screen.findByText('Réponse de Tom'))
+    await waitFor(() => expect(api.getModerationUser).toHaveBeenCalledWith(9))
+    expect(await screen.findByText(/Tom \(@tom\)/)).toBeInTheDocument()
+    expect(screen.queryByText(/Léa \(@lea\)/)).not.toBeInTheDocument()
+
+    await user.click(await screen.findByRole('button', { name: /lever la suspension/i }))
+    await waitFor(() =>
+      expect(api.applyModerationAction).toHaveBeenCalledWith({
+        action: 'unsuspend',
+        targetType: 'user',
+        targetId: 9,
+        reason: 'Retour',
+      }),
+    )
+  })
+
+  it('offers restore only for content the API reports as restorable', async () => {
+    const user = userEvent.setup()
+    vi.mocked(api.getModerationTopic).mockResolvedValue({
+      topic,
+      comments: [otherComment],
+    })
+    render(<ModerationPage />)
+
+    await user.click(await screen.findByText('Mon tricot'))
+    await screen.findByText('Réponse de Tom')
+    expect(screen.queryByRole('button', { name: /rétablir/i })).not.toBeInTheDocument()
+
+    await user.click(screen.getByText('Réponse de Tom'))
+    expect(await screen.findByRole('button', { name: /rétablir/i })).toBeInTheDocument()
   })
 
   it('shows the server error when an action fails', async () => {

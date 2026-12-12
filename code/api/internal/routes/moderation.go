@@ -6,7 +6,6 @@ import (
 	"errors"
 	"log"
 	"net/http"
-	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -25,6 +24,7 @@ const (
 	moderationMaxSuspendDays = 365
 	moderationMaxReasonLen   = 500
 	moderationListLimit      = 50
+	moderationReportsLimit   = 200
 )
 
 type moderationAuthor struct {
@@ -42,6 +42,7 @@ type moderationContent struct {
 	Body       string           `json:"body"`
 	Status     string           `json:"status"`
 	CreatedAt  time.Time        `json:"createdAt"`
+	Restorable bool             `json:"restorable"`
 	Author     moderationAuthor `json:"author"`
 }
 
@@ -69,9 +70,15 @@ type moderationActionJSON struct {
 	CreatedAt  time.Time `json:"createdAt"`
 }
 
-const moderationContentSelect = `
-	SELECT x.target_type, x.target_id, x.topic_id, x.title, x.body, x.status, x.created_at,
-	       u.id, u.username, u.display_name, u.suspended_until
+const moderationContentColumns = `
+	x.target_type, x.target_id, x.topic_id, x.title, x.body, x.status, x.created_at,
+	x.status <> 'visible' AND COALESCE((
+		SELECT m.action FROM moderation_actions m
+		WHERE m.target_type = x.target_type AND m.target_id = x.target_id AND m.action IN ('hide', 'delete', 'restore')
+		ORDER BY m.id DESC LIMIT 1), 'restore') <> 'restore',
+	u.id, u.username, u.display_name, u.suspended_until`
+
+const moderationContentFrom = `
 	FROM (
 		SELECT 'topic' AS target_type, id AS target_id, id AS topic_id, title, body, status, created_at, author_id FROM forum_topics
 		UNION ALL
@@ -79,8 +86,10 @@ const moderationContentSelect = `
 	) x
 	JOIN app_users u ON u.id = x.author_id`
 
+const moderationContentSelect = `SELECT ` + moderationContentColumns + moderationContentFrom
+
 func (c *moderationContent) scanDest() []any {
-	return []any{&c.TargetType, &c.TargetID, &c.TopicID, &c.Title, &c.Body, &c.Status, &c.CreatedAt,
+	return []any{&c.TargetType, &c.TargetID, &c.TopicID, &c.Title, &c.Body, &c.Status, &c.CreatedAt, &c.Restorable,
 		&c.Author.ID, &c.Author.Username, &c.Author.DisplayName, &c.Author.SuspendedUntil}
 }
 
@@ -147,68 +156,52 @@ func listModerationReports(w http.ResponseWriter, req *http.Request) {
 	ctx := req.Context()
 
 	rows, err := pool.Query(ctx, `
-		SELECT target_type, target_id, reason, COUNT(*), MIN(created_at), MAX(created_at)
-		FROM forum_reports
-		WHERE status = $1
-		GROUP BY target_type, target_id, reason`, status)
+		WITH g AS (
+			SELECT target_type, target_id, COUNT(*) AS n, MIN(created_at) AS first_at, MAX(created_at) AS last_at, ARRAY_AGG(reason) AS reasons
+			FROM forum_reports
+			WHERE status = $1
+			GROUP BY target_type, target_id
+		)
+		SELECT `+moderationContentColumns+`, g.n, g.first_at, g.last_at, g.reasons `+moderationContentFrom+`
+		JOIN g ON g.target_type = x.target_type AND g.target_id = x.target_id
+		ORDER BY g.last_at DESC, x.target_id DESC
+		LIMIT $2`, status, moderationReportsLimit)
 	if err != nil {
 		moderationServerError(w, "list reports", err)
 		return
 	}
-	type key struct {
-		t string
-		i int
-	}
-	groups := map[key]*moderationReportGroup{}
-	var order []key
+	defer rows.Close()
+	items := []moderationReportGroup{}
 	for rows.Next() {
-		var t, reason string
-		var id, n int
-		var first, last time.Time
-		if err := rows.Scan(&t, &id, &reason, &n, &first, &last); err != nil {
-			rows.Close()
+		var g moderationReportGroup
+		var reasons []string
+		if err := rows.Scan(append(g.scanDest(), &g.ReportCount, &g.FirstReportedAt, &g.LastReportedAt, &reasons)...); err != nil {
 			moderationServerError(w, "scan reports", err)
 			return
 		}
-		k := key{t, id}
-		g := groups[k]
-		if g == nil {
-			g = &moderationReportGroup{Reasons: []moderationReasonCount{}, FirstReportedAt: first, LastReportedAt: last}
-			groups[k] = g
-			order = append(order, k)
+		g.Reasons = []moderationReasonCount{}
+		index := map[string]int{}
+		for _, reason := range reasons {
+			if i, seen := index[reason]; seen {
+				g.Reasons[i].Count++
+				continue
+			}
+			index[reason] = len(g.Reasons)
+			g.Reasons = append(g.Reasons, moderationReasonCount{Reason: reason, Count: 1})
 		}
-		g.ReportCount += n
-		g.Reasons = append(g.Reasons, moderationReasonCount{Reason: reason, Count: n})
-		if first.Before(g.FirstReportedAt) {
-			g.FirstReportedAt = first
-		}
-		if last.After(g.LastReportedAt) {
-			g.LastReportedAt = last
-		}
+		items = append(items, g)
 	}
-	rows.Close()
 	if err := rows.Err(); err != nil {
 		moderationServerError(w, "list reports", err)
 		return
 	}
 
-	items := make([]*moderationReportGroup, 0, len(order))
-	for _, k := range order {
-		g := groups[k]
-		row := pool.QueryRow(ctx, moderationContentSelect+` WHERE x.target_type = $1 AND x.target_id = $2`, k.t, k.i)
-		if err := row.Scan(g.scanDest()...); err != nil {
-			if errors.Is(err, pgx.ErrNoRows) {
-				continue
-			}
-			moderationServerError(w, "load reported content", err)
-			return
-		}
-		items = append(items, g)
-	}
-	sort.Slice(items, func(i, j int) bool { return items[i].LastReportedAt.After(items[j].LastReportedAt) })
-
 	var openCount int
-	if err := pool.QueryRow(ctx, `SELECT COUNT(DISTINCT (target_type, target_id)) FROM forum_reports WHERE status = 'open'`).Scan(&openCount); err != nil {
+	err = pool.QueryRow(ctx, `
+		SELECT COUNT(*) FROM (SELECT DISTINCT target_type, target_id FROM forum_reports WHERE status = 'open') r
+		WHERE (r.target_type = 'topic' AND EXISTS (SELECT 1 FROM forum_topics WHERE id = r.target_id))
+		   OR (r.target_type = 'comment' AND EXISTS (SELECT 1 FROM forum_comments WHERE id = r.target_id))`).Scan(&openCount)
+	if err != nil {
 		moderationServerError(w, "count open reports", err)
 		return
 	}
@@ -546,7 +539,16 @@ func runModerationAction(ctx context.Context, tx pgx.Tx, adminID int, b moderati
 		tag, err := tx.Exec(ctx, `UPDATE app_users SET suspended_until = NOW() + make_interval(days => $2), updated_at = NOW() WHERE id = $1`, b.TargetID, b.Days)
 		return affected(tag, err, "Membre introuvable")
 	case "unsuspend":
-		tag, err := tx.Exec(ctx, `UPDATE app_users SET suspended_until = NULL, updated_at = NOW() WHERE id = $1`, b.TargetID)
+		tag, err := tx.Exec(ctx, `UPDATE app_users SET suspended_until = NULL, updated_at = NOW() WHERE id = $1 AND suspended_until > NOW()`, b.TargetID)
+		if err == nil && tag.RowsAffected() == 0 {
+			var exists bool
+			if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM app_users WHERE id = $1)`, b.TargetID).Scan(&exists); err != nil {
+				return 0, "", err
+			}
+			if exists {
+				return http.StatusConflict, "Le membre n'est pas suspendu", nil
+			}
+		}
 		return affected(tag, err, "Membre introuvable")
 	case "dismiss_reports":
 		tag, err := tx.Exec(ctx, `
@@ -587,8 +589,24 @@ func setModerationStatus(ctx context.Context, tx pgx.Tx, adminID int, b moderati
 	}
 
 	next := map[string]string{"hide": "hidden", "delete": "deleted", "restore": "visible"}[b.Action]
-	if current == next || (b.Action == "hide" && current != "visible") {
+	if current == next {
 		return http.StatusConflict, "Contenu déjà dans cet état", nil
+	}
+	if b.Action == "hide" && current != "visible" {
+		return http.StatusConflict, "Seul un contenu visible peut être masqué", nil
+	}
+	if b.Action == "restore" {
+		var last string
+		err := tx.QueryRow(ctx, `
+			SELECT action FROM moderation_actions
+			WHERE target_type = $1 AND target_id = $2 AND action IN ('hide', 'delete', 'restore')
+			ORDER BY id DESC LIMIT 1`, b.TargetType, b.TargetID).Scan(&last)
+		if errors.Is(err, pgx.ErrNoRows) || (err == nil && last == "restore") {
+			return http.StatusConflict, "Contenu non modéré, rétablissement impossible", nil
+		}
+		if err != nil {
+			return 0, "", err
+		}
 	}
 
 	extra := ""
@@ -618,6 +636,14 @@ func setModerationStatus(ctx context.Context, tx pgx.Tx, adminID int, b moderati
 			UPDATE forum_reports SET status = 'actioned', handled_by = $3, handled_at = NOW()
 			WHERE target_type = $1 AND target_id = $2 AND status = 'open'`, b.TargetType, b.TargetID, adminID); err != nil {
 			return 0, "", err
+		}
+		if b.TargetType == "topic" {
+			if _, err := tx.Exec(ctx, `
+				UPDATE forum_reports SET status = 'actioned', handled_by = $2, handled_at = NOW()
+				WHERE target_type = 'comment' AND status = 'open'
+				  AND target_id IN (SELECT id FROM forum_comments WHERE topic_id = $1)`, b.TargetID, adminID); err != nil {
+				return 0, "", err
+			}
 		}
 	}
 	return http.StatusOK, "", nil

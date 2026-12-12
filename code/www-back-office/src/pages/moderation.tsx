@@ -169,14 +169,12 @@ function ContentSheet({
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
+  const [reloadKey, setReloadKey] = useState(0)
+
   const load = useCallback(async (content: ModerationContent) => {
     try {
-      const [t, h] = await Promise.all([
-        getModerationTopic(content.topicId),
-        getModerationUser(content.author.id),
-      ])
+      const t = await getModerationTopic(content.topicId)
       setThread(t)
-      setHistory(h)
       const all = [t.topic, ...t.comments]
       setSelected(
         all.find(
@@ -197,6 +195,24 @@ function ContentSheet({
     if (target) void load(target)
   }, [target, load])
 
+  const selectedAuthorId = selected?.author.id
+
+  useEffect(() => {
+    if (selectedAuthorId === undefined) return
+    let cancelled = false
+    setHistory(null)
+    getModerationUser(selectedAuthorId)
+      .then((h) => {
+        if (!cancelled) setHistory(h)
+      })
+      .catch((err) => {
+        if (!cancelled) setError(errorMessage(err))
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [selectedAuthorId, reloadKey])
+
   async function run(
     action: ModerationActionType,
     targetType: 'topic' | 'comment' | 'user',
@@ -215,7 +231,8 @@ function ContentSheet({
       })
       setReason('')
       onChanged()
-      await load(target)
+      setReloadKey((k) => k + 1)
+      await load(selected ?? target)
     } catch (err) {
       setError(errorMessage(err))
     } finally {
@@ -224,7 +241,7 @@ function ContentSheet({
   }
 
   const content = selected
-  const author = history?.user ?? content?.author
+  const author = content?.author
   const suspended =
     author?.suspendedUntil != null && new Date(author.suspendedUntil) > new Date()
   const disabled = busy || reason.trim() === ''
@@ -307,7 +324,7 @@ function ContentSheet({
                     Supprimer
                   </Button>
                 )}
-                {content.status !== 'visible' && (
+                {content.restorable && (
                   <Button
                     variant="outline"
                     disabled={disabled}
@@ -360,7 +377,7 @@ function ContentSheet({
             </section>
           )}
 
-          {history && (
+          {history && history.user.id === author?.id && (
             <section className="flex flex-col gap-2">
               <h3 className="text-sm font-semibold">Historique du membre</h3>
               <p className="text-sm text-muted-foreground">

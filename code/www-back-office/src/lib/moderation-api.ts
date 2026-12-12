@@ -15,6 +15,7 @@ export type ModerationContent = {
   body: string
   status: 'visible' | 'hidden' | 'deleted'
   createdAt: string
+  restorable: boolean
   author: ModerationAuthor
 }
 
