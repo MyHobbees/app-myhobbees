@@ -24,22 +24,11 @@ func mailContext(ctx context.Context) (context.Context, context.CancelFunc) {
 }
 
 func claimEmail(ctx context.Context, pool *pgxpool.Pool, kind string, orderID int64) (bool, error) {
-	tag, err := pool.Exec(ctx,
-		`INSERT INTO email_log (kind, ref) VALUES ($1, $2) ON CONFLICT (kind, ref) DO NOTHING`,
-		kind, strconv.FormatInt(orderID, 10),
-	)
-	if err != nil {
-		return false, err
-	}
-	return tag.RowsAffected() == 1, nil
+	return claimEmailRef(ctx, pool, kind, strconv.FormatInt(orderID, 10))
 }
 
 func releaseEmail(pool *pgxpool.Pool, kind string, orderID int64) {
-	ctx, cancel := mailContext(context.Background())
-	defer cancel()
-	if _, err := pool.Exec(ctx, `DELETE FROM email_log WHERE kind = $1 AND ref = $2`, kind, strconv.FormatInt(orderID, 10)); err != nil {
-		log.Printf("mail: release %s for order %d: %v", kind, orderID, err)
-	}
+	releaseEmailRef(pool, kind, strconv.FormatInt(orderID, 10))
 }
 
 type orderMailData struct {
@@ -182,6 +171,8 @@ func notifyAfterWebhookCommit(ctx context.Context, pool *pgxpool.Pool, eventType
 	if !mail.Default(ctx).Enabled() {
 		return
 	}
+	notifyAccountEmails(ctx, pool, eventType, raw)
+
 	var paymentIntent, checkoutSession, invoice any
 	switch eventType {
 	case "checkout.session.completed", "checkout.session.async_payment_succeeded":

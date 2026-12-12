@@ -124,7 +124,7 @@ func SendAppActivationEmail(ctx context.Context, pool AppUserDB, appUserID int64
 	if err != nil {
 		return err
 	}
-	return svc.SendAccountActivation(ctx, mail.AccountActivation{To: email, Name: name, URL: appLink("/activate", token)})
+	return svc.SendAccountActivation(ctx, mail.AccountActivation{To: email, Name: name, URL: appLink("/activer", token), Welcome: true})
 }
 
 func appLink(path, token string) string {
@@ -383,11 +383,12 @@ func appPasswordResetRequest(w http.ResponseWriter, req *http.Request) {
 		id          int64
 		displayName string
 		address     string
+		status      string
 	)
 	err = pool.QueryRow(ctx, `
-		SELECT id, display_name, email FROM app_users
-		WHERE LOWER(email) = $1 AND status = 'active'
-	`, email).Scan(&id, &displayName, &address)
+		SELECT id, display_name, email, status FROM app_users
+		WHERE LOWER(email) = $1 AND status IN ('active', 'pending_activation')
+	`, email).Scan(&id, &displayName, &address, &status)
 	if err != nil {
 		if !errors.Is(err, pgx.ErrNoRows) {
 			log.Printf("app auth: reset lookup: %v", err)
@@ -404,19 +405,29 @@ func appPasswordResetRequest(w http.ResponseWriter, req *http.Request) {
 		return
 	}
 
+	purpose := appTokenPurposePasswordReset
+	if status == appUserStatusPending {
+		purpose = appTokenPurposeActivation
+	}
 	var recent bool
 	if err := pool.QueryRow(ctx, `
 		SELECT EXISTS (
 			SELECT 1 FROM app_user_tokens
-			WHERE app_user_id = $1 AND purpose = 'password_reset'
+			WHERE app_user_id = $1 AND purpose = $3
 			AND created_at > NOW() - $2 * INTERVAL '1 second'
 		)
-	`, id, int64(appResetCooldown.Seconds())).Scan(&recent); err != nil {
+	`, id, int64(appResetCooldown.Seconds()), purpose).Scan(&recent); err != nil {
 		log.Printf("app auth: reset cooldown: %v", err)
 		respond()
 		return
 	}
 	if recent {
+		respond()
+		return
+	}
+
+	if status == appUserStatusPending {
+		reissueAppActivation(ctx, mailCtx, pool, svc, id, displayName, address)
 		respond()
 		return
 	}

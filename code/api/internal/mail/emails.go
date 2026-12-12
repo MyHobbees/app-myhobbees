@@ -52,9 +52,10 @@ type OrderShipped struct {
 }
 
 type AccountActivation struct {
-	To   string
-	Name string
-	URL  string
+	To      string
+	Name    string
+	URL     string
+	Welcome bool
 }
 
 type PasswordReset struct {
@@ -131,6 +132,19 @@ func orderShippedContent(o OrderShipped) content {
 }
 
 func accountActivationContent(a AccountActivation) content {
+	if a.Welcome {
+		return content{
+			Subject:    "Ton accès à l'app MyHobbees",
+			Preheader:  "Active ton compte pour accéder à l'app.",
+			Title:      "Ton accès à l'app MyHobbees",
+			Greeting:   greeting(a.Name),
+			Paragraphs: []string{"Merci pour ton achat ! Ton accès à l'app est prêt : clique sur le bouton ci-dessous pour choisir ton mot de passe et activer ton compte. Ce lien est personnel et valable 7 jours."},
+			Lines:      []line{{Label: "Ton e-mail de connexion", Value: a.To}},
+			CTALabel:   "Activer mon compte",
+			CTAURL:     a.URL,
+			Closing:    []string{"Si tu n'as pas fait d'achat chez MyHobbees, tu peux ignorer cet email.", "L'équipe MyHobbees"},
+		}
+	}
 	return content{
 		Subject:    "Active ton compte MyHobbees",
 		Preheader:  "Un clic pour activer ton compte.",

@@ -121,6 +121,10 @@ func Evaluate(f Facts, now time.Time) Access {
 
 // --- Data access ---
 
+const sameBuyerCustomers = `
+	SELECT c.id FROM customers c
+	WHERE c.id = $1 OR LOWER(c.email) = (SELECT LOWER(email) FROM customers WHERE id = $1)`
+
 func LoadFacts(ctx context.Context, q Querier, appUserID int64) (Facts, error) {
 	var (
 		f          Facts
@@ -135,7 +139,7 @@ func LoadFacts(ctx context.Context, q Querier, appUserID int64) (Facts, error) {
 		return f, err
 	}
 
-	rows, err := q.Query(ctx, `SELECT status, current_period_end FROM subscriptions WHERE customer_id = $1`, customerID)
+	rows, err := q.Query(ctx, `SELECT status, current_period_end FROM subscriptions WHERE customer_id IN (`+sameBuyerCustomers+`)`, customerID)
 	if err != nil {
 		return f, err
 	}
@@ -153,7 +157,7 @@ func LoadFacts(ctx context.Context, q Querier, appUserID int64) (Facts, error) {
 
 	err = q.QueryRow(ctx, `
 		SELECT EXISTS (
-			SELECT 1 FROM orders WHERE customer_id = $1 AND order_type = 'one_off'
+			SELECT 1 FROM orders WHERE customer_id IN (`+sameBuyerCustomers+`) AND order_type = 'one_off'
 		)
 	`, customerID).Scan(&f.HasPaidOneOff)
 	return f, err
