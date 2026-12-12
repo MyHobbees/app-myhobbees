@@ -37,16 +37,6 @@ func Catalog() []Badge {
 	return out
 }
 
-func ByID(id string) (Badge, bool) {
-	for _, r := range rules {
-		if r.ID == id {
-			return r.Badge, true
-		}
-	}
-	return Badge{}, false
-}
-
-// Earned returns the badges whose rule is met and that are not yet unlocked.
 func Earned(s Stats, unlocked map[string]bool) []Badge {
 	var out []Badge
 	for _, r := range rules {

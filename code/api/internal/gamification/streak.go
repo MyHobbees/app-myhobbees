@@ -12,7 +12,7 @@ func mustLoadParis() *time.Location {
 	return loc
 }
 
-// --- Days are calendar dates in Europe/Paris, carried as UTC midnight. ---
+// --- Days ---
 
 func DayOf(t time.Time) time.Time {
 	y, m, d := t.In(paris).Date()
@@ -28,8 +28,6 @@ func activeSet(days []time.Time) map[time.Time]bool {
 	return active
 }
 
-// Streak counts consecutive active days ending today, or ending yesterday
-// when today has no activity yet. A full day without activity breaks it.
 func Streak(days []time.Time, today time.Time) int {
 	active := activeSet(days)
 	cursor := DayOf(today)
@@ -49,7 +47,6 @@ type WeekDay struct {
 	Active bool   `json:"active"`
 }
 
-// Week returns the 7 days ending today, oldest first.
 func Week(days []time.Time, today time.Time) []WeekDay {
 	active := activeSet(days)
 	end := DayOf(today)

@@ -165,7 +165,7 @@ func TestCompleteStep_FlowAndIdempotence(t *testing.T) {
 	}
 
 	r = f.complete(t, t1, f.steps[t1][1])
-	if !r.TutorialCompleted || r.BoxCompleted || r.XPGained != 100 {
+	if !r.JustCompleted || !r.TutorialCompleted || r.BoxCompleted || r.XPGained != 100 {
 		t.Fatalf("last step must complete tutorial with 100 xp, box still open: %+v", r)
 	}
 	if ids := badgeIDs(r); len(ids) != 1 || ids[0] != "premiere-creation" {
@@ -173,7 +173,7 @@ func TestCompleteStep_FlowAndIdempotence(t *testing.T) {
 	}
 
 	r = f.complete(t, t1, f.steps[t1][1])
-	if !r.TutorialCompleted || r.XPGained != 0 || len(r.NewBadges) != 0 {
+	if r.JustCompleted || !r.TutorialCompleted || r.XPGained != 0 || len(r.NewBadges) != 0 {
 		t.Fatalf("replay after completion must not re-award: %+v", r)
 	}
 

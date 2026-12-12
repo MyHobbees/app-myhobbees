@@ -138,14 +138,8 @@ func TestEarned(t *testing.T) {
 	}
 }
 
-func TestCatalogAndByID(t *testing.T) {
+func TestCatalog(t *testing.T) {
 	if len(Catalog()) != 6 {
 		t.Fatalf("expected 6 badges, got %d", len(Catalog()))
-	}
-	if _, ok := ByID("serie-7"); !ok {
-		t.Error("serie-7 missing")
-	}
-	if _, ok := ByID("nope"); ok {
-		t.Error("unexpected badge")
 	}
 }

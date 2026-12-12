@@ -20,6 +20,7 @@ import (
 var errProgressNotFound = errors.New("tutorial or step not found")
 
 type completeStepResponse struct {
+	JustCompleted     bool                 `json:"justCompleted"`
 	TutorialCompleted bool                 `json:"tutorialCompleted"`
 	BoxCompleted      bool                 `json:"boxCompleted"`
 	XPGained          int                  `json:"xpGained"`
@@ -112,7 +113,6 @@ type querier interface {
 }
 
 type txBeginner interface {
-	querier
 	Begin(ctx context.Context) (pgx.Tx, error)
 }
 
@@ -192,6 +192,7 @@ func completeStep(ctx context.Context, pool txBeginner, userID, tutorialID, step
 				return resp, err
 			}
 			completedAt = &now
+			resp.JustCompleted = true
 			tag, err := tx.Exec(ctx, `
 				INSERT INTO xp_events (app_user_id, source, source_id, amount)
 				VALUES ($1, 'tutorial_completed', $2, $3)
