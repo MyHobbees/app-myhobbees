@@ -20,6 +20,19 @@ export const boxThemes: BoxTheme[] = [
   { id: 'aquarelle', name: 'Aquarelle', emoji: '🖌️', gradient: ['#6FB8CF', '#7D6FB3'] },
 ];
 
-export function themeById(id: string): BoxTheme {
-  return boxThemes.find((t) => t.id === id) ?? boxThemes[0];
+const fallbackStyle = { emoji: '🐝', gradient: ['#F9C74F', '#C79A2A'] } as const;
+
+export function slugify(value: string): string {
+  return value
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+}
+
+export function themeById(theme: string): BoxTheme {
+  const slug = slugify(theme);
+  const known = boxThemes.find((t) => t.id === slug || slugify(t.name) === slug);
+  return known ?? { id: slug, name: theme, ...fallbackStyle };
 }
