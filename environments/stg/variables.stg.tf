@@ -187,12 +187,12 @@ variable "github_actions_token" {
 
 variable "media_video_cdn_domain" {
   type    = string
-  default = ""
+  default = "d1dxyd3mk4fti5.cloudfront.net"
 }
 
 variable "media_image_cdn_domain" {
   type    = string
-  default = ""
+  default = "d16t5ngnwu161t.cloudfront.net"
 }
 
 variable "cloudfront_video_key_id" {
