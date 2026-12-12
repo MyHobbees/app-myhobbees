@@ -501,6 +501,7 @@ func markOrderShipped(w http.ResponseWriter, req *http.Request) {
 		httpjson.Error(w, http.StatusBadGateway, "Could not update order")
 		return
 	}
+	sendOrderShippedEmail(req.Context(), pool, id)
 	httpjson.OK(w, http.StatusOK, map[string]bool{"ok": true})
 }
 
