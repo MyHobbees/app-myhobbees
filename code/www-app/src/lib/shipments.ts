@@ -26,6 +26,8 @@ export type ShipmentsResponse = {
 
 export const shipmentsApi = {
   get: () => apiRequest<ShipmentsResponse>('/v1/app/me/shipments'),
+  setNextBoxLevel: (level: number) =>
+    apiRequest<unknown>('/v1/app/me/subscription/next-box', { method: 'PUT', body: { level } }),
 };
 
 export function formatShipmentDate(iso: string): string {

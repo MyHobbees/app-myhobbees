@@ -1,64 +1,86 @@
-import { useState } from 'react';
-import { Alert, Pressable, StyleSheet, View } from 'react-native';
+import { useCallback, useRef, useState } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
+import { AppButton } from '@/components/ui/app-button';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import {
   DifficultyDescriptions,
   DifficultyLabels,
+  difficultyOptions,
+  difficultyToLevel,
+  selectorState,
   type Difficulty,
-} from '@/lib/mock/gamification';
-import { useProfileStore } from '@/stores/use-profile-store';
-
-const options: Difficulty[] = ['decouverte', 'niveau1', 'approfondissement'];
-const CHANGE_DEADLINE_MS = 7 * 24 * 60 * 60 * 1000;
-
-function formatDate(date: Date) {
-  return date.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' });
-}
+} from '@/lib/difficulty';
+import { useShipments } from '@/stores/use-shipments-store';
 
 export function DifficultySelector() {
   const theme = useTheme();
-  const difficulty = useProfileStore((s) => s.difficulty);
-  const setDifficulty = useProfileStore((s) => s.setDifficulty);
-  const subscriptionTheme = useProfileStore((s) => s.subscriptionTheme);
-  const nextShipmentDate = useProfileStore((s) => s.nextShipmentDate);
-
+  const { data, status, error, load, changeNextBoxLevel } = useShipments();
   const [now] = useState(() => Date.now());
+  const inFlight = useRef(false);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
 
-  if (!subscriptionTheme) return null;
+  const choose = useCallback(
+    async (option: Difficulty) => {
+      if (inFlight.current) return;
+      inFlight.current = true;
+      setSaving(true);
+      setSaveError(null);
+      const failure = await changeNextBoxLevel(difficultyToLevel(option));
+      setSaveError(failure);
+      setSaving(false);
+      inFlight.current = false;
+    },
+    [changeNextBoxLevel],
+  );
 
-  const shipment = new Date(nextShipmentDate);
-  const deadline = new Date(shipment.getTime() - CHANGE_DEADLINE_MS);
-  const locked = now >= deadline.getTime();
-  const reopenDate = new Date(shipment.getTime() + 24 * 60 * 60 * 1000);
-
-  const choose = (option: Difficulty) => {
-    if (locked || option === difficulty) return;
-    Alert.alert(
-      'Changer la difficulté ?',
-      `Votre prochaine box sera en « ${DifficultyLabels[option]} ». Vous pouvez modifier ce choix jusqu’au ${formatDate(deadline)}.`,
-      [
-        { text: 'Annuler', style: 'cancel' },
-        { text: 'Confirmer', onPress: () => setDifficulty(option) },
-      ],
+  if (!data) {
+    if (status === 'error') {
+      return (
+        <View style={styles.container}>
+          <ThemedText type="small" themeColor="textSecondary">
+            {error ?? 'Chargement impossible'}
+          </ThemedText>
+          <AppButton label="Réessayer" small variant="secondary" onPress={load} />
+        </View>
+      );
+    }
+    return (
+      <ThemedText type="small" themeColor="textSecondary">
+        Chargement…
+      </ThemedText>
     );
-  };
+  }
+
+  const state = selectorState(data.nextShipment, now);
+  if (state.kind === 'unavailable') {
+    return (
+      <ThemedText type="small" themeColor="textSecondary">
+        {state.message}
+      </ThemedText>
+    );
+  }
+
+  const disabled = state.kind === 'locked' || saving;
 
   return (
     <View style={styles.container}>
-      {options.map((option) => {
-        const selected = option === difficulty;
+      {difficultyOptions.map((option) => {
+        const selected = option === state.selected;
         return (
           <Pressable
             key={option}
-            disabled={locked}
-            onPress={() => choose(option)}
+            disabled={disabled}
+            accessibilityRole="radio"
+            accessibilityState={{ checked: selected, disabled }}
+            onPress={() => !selected && void choose(option)}
             style={[
               styles.option,
               { backgroundColor: theme.backgroundElement },
-              locked && { opacity: 0.5 },
+              disabled && { opacity: 0.5 },
               selected && { borderColor: theme.brand, borderWidth: 1.5, backgroundColor: theme.brandSoft },
             ]}>
             <View style={[styles.radio, { borderColor: selected ? theme.brand : theme.textSecondary }]}>
@@ -75,10 +97,13 @@ export function DifficultySelector() {
           </Pressable>
         );
       })}
+      {saveError && (
+        <ThemedText type="small" style={{ color: theme.brandDeep }}>
+          {saveError}
+        </ThemedText>
+      )}
       <ThemedText type="small" themeColor="textSecondary" style={styles.note}>
-        {locked
-          ? `Choix verrouillé, votre box part le ${formatDate(shipment)}. Il rouvrira après cet envoi, vers le ${formatDate(reopenDate)}.`
-          : `S’applique à votre prochaine box uniquement. Modifiable jusqu’au ${formatDate(deadline)}.`}
+        {state.message}
       </ThemedText>
     </View>
   );
