@@ -3,6 +3,8 @@ import { createBrowserRouter } from 'react-router'
 import { ProtectedRoute } from '@/components/layout/protected-route'
 import { AdminsPage } from '@/pages/admins'
 import { AnalyticsPage } from '@/pages/analytics'
+import { AppUserDetailPage } from '@/pages/app-user-detail'
+import { AppUsersPage } from '@/pages/app-users'
 import { BoxPlansPage } from '@/pages/box-plans'
 import { CheckoutSwitchPage } from '@/pages/checkout-switch'
 import { CredentialSharePage } from '@/pages/credential-share'
@@ -33,6 +35,8 @@ export const router = createBrowserRouter([
       { path: 'subscription-plans', element: <SubscriptionPlansPage /> },
       { path: 'customers', element: <CustomersPage /> },
       { path: 'customers/:id', element: <CustomerDetailPage /> },
+      { path: 'app-users', element: <AppUsersPage /> },
+      { path: 'app-users/:id', element: <AppUserDetailPage /> },
       { path: 'leads', element: <LeadsPage /> },
       { path: 'analytics', element: <AnalyticsPage /> },
       { path: 'dev-tools', element: <DevToolsPage /> },

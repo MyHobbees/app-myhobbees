@@ -12,6 +12,8 @@ import (
 )
 
 func New() *chi.Mux {
+	auth.SetAppStatusLookup(routes.AppUserStatus)
+
 	r := chi.NewRouter()
 
 	r.Use(middleware.Logger)
@@ -82,6 +84,7 @@ func New() *chi.Mux {
 			r.Mount("/subscription-plans", routes.SubscriptionPlans())
 			r.Mount("/infra/staging", routes.Staging())
 			r.Mount("/media", routes.Media())
+			r.Mount("/app-users", routes.AppUsers())
 			r.Get("/leads", routes.ListLeads)
 			r.Post("/leads/seed", routes.SeedLeads)
 			r.Delete("/leads/seed", routes.CleanupSeedLeads)

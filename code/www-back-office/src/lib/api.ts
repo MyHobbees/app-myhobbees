@@ -406,3 +406,62 @@ export function startStaging() {
 export function migrateStaging() {
   return apiFetch<{ status: string }>('/v1/infra/staging/migrate', { method: 'POST' })
 }
+
+// --- App users (support) ---
+
+export type AppUserStatus = 'pending_activation' | 'active' | 'disabled'
+
+export type AppUserSummary = {
+  id: string
+  email: string
+  username: string
+  displayName: string
+  status: AppUserStatus
+  lastLoginAt: string | null
+  createdAt: string
+}
+
+export type AppUserDetail = AppUserSummary & {
+  activatedAt: string | null
+  catalogueAccess: {
+    hasAccess: boolean
+    accessUntil: string | null
+    reason: 'subscription' | 'one_off' | 'none'
+  }
+  subscriptions: { status: string; currentPeriodEnd: string }[]
+  progress: {
+    points: number
+    levelInfo: { level: number }
+    tutorialsStarted: number
+    tutorialsCompleted: number
+    badges: number
+  }
+  suspendedUntil: string | null
+  sanctions: { action: string; reason: string | null; createdAt: string }[]
+}
+
+export function getAppUsers(q: string) {
+  return apiFetch<AppUserSummary[]>(`/v1/app-users?q=${encodeURIComponent(q)}`)
+}
+
+export function getAppUser(id: string) {
+  return apiFetch<AppUserDetail>(`/v1/app-users/${id}`)
+}
+
+export function resendAppUserAccess(id: string) {
+  return apiFetch<{ sent: boolean }>(`/v1/app-users/${id}/resend-access`, {
+    method: 'POST',
+  })
+}
+
+export function disableAppUser(id: string) {
+  return apiFetch<{ id: string; status: AppUserStatus }>(`/v1/app-users/${id}/disable`, {
+    method: 'POST',
+  })
+}
+
+export function enableAppUser(id: string) {
+  return apiFetch<{ id: string; status: AppUserStatus }>(`/v1/app-users/${id}/enable`, {
+    method: 'POST',
+  })
+}
