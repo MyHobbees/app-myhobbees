@@ -87,7 +87,7 @@ func PutMyBoxRating(w http.ResponseWriter, req *http.Request) {
 		       EXISTS (
 		         SELECT 1 FROM tutorial_progress p
 		         JOIN tutorials t ON t.id = p.tutorial_id
-		         WHERE p.app_user_id = $1 AND t.box_plan_id = $2 AND p.completed_at IS NOT NULL)`,
+		         WHERE p.app_user_id = $1 AND t.box_plan_id = $2 AND t.status = 'published' AND p.completed_at IS NOT NULL)`,
 		userID, boxID).Scan(&exists, &completed)
 	if err != nil {
 		log.Printf("box rating: eligibility: %v", err)

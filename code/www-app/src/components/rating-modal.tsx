@@ -11,6 +11,7 @@ import { useTheme } from '@/hooks/use-theme';
 type RatingModalProps = {
   visible: boolean;
   boxTitle: string;
+  title?: string;
   initialStars?: number;
   initialComment?: string;
   onSubmit: (stars: number, comment: string) => Promise<void> | void;
@@ -27,6 +28,7 @@ export function RatingModal({ visible, onClose, ...sheet }: RatingModalProps) {
 
 function RatingSheet({
   boxTitle,
+  title = 'Tutoriel terminé, bravo !',
   initialStars = 0,
   initialComment = '',
   onSubmit,
@@ -70,7 +72,7 @@ function RatingSheet({
           <>
             <Text style={styles.headerEmoji}>🏆</Text>
             <ThemedText type="smallBold" style={styles.title}>
-              Tutoriel terminé, bravo !
+              {title}
             </ThemedText>
             <ThemedText type="small" themeColor="textSecondary" style={styles.center}>
               Que pensez-vous de la box « {boxTitle} » ?

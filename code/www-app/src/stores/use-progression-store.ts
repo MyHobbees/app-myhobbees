@@ -2,6 +2,7 @@ import { create } from 'zustand';
 
 import { findTutorial, tutorialsOfBox } from '@/lib/catalogue';
 import { progressApi, type CompleteStepResult, type Progress } from '@/lib/progress-api';
+import { useAuthStore } from '@/stores/use-auth-store';
 import { useCatalogueStore } from '@/stores/use-catalogue-store';
 
 function catalogueData() {
@@ -84,7 +85,7 @@ export const useProgressionStore = create<ProgressionState>((set, get) => ({
     if ((result.justCompleted && result.tutorialCompleted) || result.newBadges.length > 0) {
       set({
         celebration: {
-          tutorialCompleted: result.tutorialCompleted,
+          tutorialCompleted: result.justCompleted && result.tutorialCompleted,
           boxCompleted: result.boxCompleted,
           xpGained: result.xpGained,
           newBadges: result.newBadges,
@@ -133,6 +134,10 @@ export const useProgressionStore = create<ProgressionState>((set, get) => ({
     await get().refresh();
   },
 }));
+
+useAuthStore.subscribe((state, previous) => {
+  if (previous.token && !state.token) useProgressionStore.setState({ ratings: {} });
+});
 
 export function boxRating(
   local: { stars: number; comment: string } | undefined,

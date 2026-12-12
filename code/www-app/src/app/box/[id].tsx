@@ -120,6 +120,7 @@ export default function BoxScreen() {
       <RatingModal
         visible={ratingVisible}
         boxTitle={box.name}
+        title="Votre avis"
         initialStars={rating?.stars}
         initialComment={rating?.comment}
         onSubmit={(stars, comment) => rateBox(String(box.id), stars, comment)}
