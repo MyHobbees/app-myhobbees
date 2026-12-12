@@ -111,6 +111,7 @@ func StripeWebhook(w http.ResponseWriter, req *http.Request) {
 	}
 
 	notifyAfterWebhookCommit(ctx, pool, envelope.Type, envelope.Data.Object)
+	autoPurchaseLabelsAfterWebhookCommit(ctx, pool, envelope.Type, envelope.Data.Object)
 
 	httpjson.OK(w, http.StatusOK, map[string]bool{"ok": true})
 }

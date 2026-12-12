@@ -9,7 +9,7 @@ ENVIRONMENTS = ['stg', 'prd']
 SERVICE_SECRETS = {
     'fronts':   ['cloudfront_video_public_key'],
     'database': ['db_password'],
-    'api':      ['db_app_password', 'jwt_secret', 'admin_email', 'admin_password_hash', 'credential_share_secret', 'posthog_personal_api_key', 'posthog_project_id', 'github_actions_token', 'stripe_secret_key', 'stripe_webhook_secret', 'stripe_publishable_key', 'boxtal_access_key', 'boxtal_secret_key', 'boxtal_env', 'boxtal_offer_code', 'boxtal_from_address', 'boxtal_parcel', 'cloudfront_video_private_key', 'cloudfront_video_key_id']
+    'api':      ['db_app_password', 'jwt_secret', 'admin_email', 'admin_password_hash', 'credential_share_secret', 'posthog_personal_api_key', 'posthog_project_id', 'github_actions_token', 'stripe_secret_key', 'stripe_webhook_secret', 'stripe_publishable_key', 'boxtal_access_key', 'boxtal_secret_key', 'boxtal_env', 'boxtal_offer_code', 'boxtal_from_address', 'boxtal_parcel', 'boxtal_auto_label', 'cloudfront_video_private_key', 'cloudfront_video_key_id']
 }
 
 # Secrets not required for this (service, env): admin login, Boxtal labels, the
@@ -17,8 +17,8 @@ SERVICE_SECRETS = {
 # video key id (assigned by AWS only once `fronts` has been applied once)
 # stay disabled until these are provided; Terraform falls back to "" defaults.
 OPTIONAL_SECRETS = {
-    ('api', 'prd'): ['boxtal_access_key', 'boxtal_secret_key', 'boxtal_env', 'boxtal_offer_code', 'boxtal_from_address', 'boxtal_parcel', 'admin_email', 'admin_password_hash', 'posthog_personal_api_key', 'posthog_project_id', 'github_actions_token', 'cloudfront_video_key_id'],
-    ('api', 'stg'): ['boxtal_access_key', 'boxtal_secret_key', 'boxtal_env', 'boxtal_offer_code', 'boxtal_from_address', 'boxtal_parcel', 'posthog_personal_api_key', 'posthog_project_id', 'github_actions_token', 'cloudfront_video_key_id'],
+    ('api', 'prd'): ['boxtal_access_key', 'boxtal_secret_key', 'boxtal_env', 'boxtal_offer_code', 'boxtal_from_address', 'boxtal_parcel', 'boxtal_auto_label', 'admin_email', 'admin_password_hash', 'posthog_personal_api_key', 'posthog_project_id', 'github_actions_token', 'cloudfront_video_key_id'],
+    ('api', 'stg'): ['boxtal_access_key', 'boxtal_secret_key', 'boxtal_env', 'boxtal_offer_code', 'boxtal_from_address', 'boxtal_parcel', 'boxtal_auto_label', 'posthog_personal_api_key', 'posthog_project_id', 'github_actions_token', 'cloudfront_video_key_id'],
 }
 
 if len(sys.argv) != 3:
