@@ -44,6 +44,10 @@ resource "aws_cloudfront_origin_access_control" "MediaVideo" {
 resource "aws_cloudfront_public_key" "MediaVideo" {
   name        = "${var.app}-${var.env}-media-video"
   encoded_key = var.cloudfront_video_public_key
+
+  lifecycle {
+    ignore_changes = [encoded_key]
+  }
 }
 
 resource "aws_cloudfront_key_group" "MediaVideo" {
