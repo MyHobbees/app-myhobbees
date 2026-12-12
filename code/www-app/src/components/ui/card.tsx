@@ -21,7 +21,7 @@ export function Card({ tone = 'white', radius = Radius.lg, padding = Spacing.thr
     pink: theme.surfacePink,
     cream: theme.background,
   }[tone];
-  const base = { backgroundColor: background, borderRadius: radius, padding };
+  const base = { backgroundColor: background, borderRadius: radius, ...(padding > 0 && { padding }) };
 
   if (!onPress) return <View style={[base, style]}>{children}</View>;
 

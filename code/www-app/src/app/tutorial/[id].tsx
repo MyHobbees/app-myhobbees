@@ -242,7 +242,7 @@ export default function TutorialScreen() {
 
   const duration = formatDuration(tutorial.durationSec);
   const intro = (
-    <View style={styles.intro}>
+    <View style={[styles.intro, desktop && styles.introDesktop]}>
       <ThemedText type={desktop ? 'h2' : 'h4'} accessibilityRole="header">
         {tutorial.title}
       </ThemedText>
@@ -505,6 +505,10 @@ const styles = StyleSheet.create({
   intro: {
     flexShrink: 1,
     gap: 4,
+  },
+  introDesktop: {
+    flexBasis: 360,
+    flexGrow: 1,
   },
   introRow: {
     flexDirection: 'row',

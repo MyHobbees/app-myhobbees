@@ -59,7 +59,8 @@ export default function HomeScreen() {
   const boxProgress = (id: number) => boxCompletion(stepsDone, id);
   const currentBox = boxPlans.find((b) => boxProgress(b.id) < 1) ?? boxPlans[0];
   const pastBoxes = boxPlans.filter((b) => b.id !== currentBox?.id && boxProgress(b.id) > 0);
-  const discover = (currentBox ? tutorialsOfBox(data, currentBox.id) : [])
+  const currentBoxTutorials = currentBox ? tutorialsOfBox(data, currentBox.id) : [];
+  const discover = [...currentBoxTutorials, ...(data?.tutorials ?? []).filter((t) => t.boxPlanId !== currentBox?.id)]
     .filter((t) => String(t.id) !== resumeId && tutorialProgress(stepsDone, String(t.id)) < 1)
     .slice(0, DISCOVER_COUNT);
 
