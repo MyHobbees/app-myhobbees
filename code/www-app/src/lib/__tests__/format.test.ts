@@ -1,4 +1,18 @@
-import { formatCount, percent } from '../format';
+import { formatCount, parisToday, percent, weekdayInitial } from '../format';
+
+describe('weekdayInitial', () => {
+  it('returns the French initial of the weekday', () => {
+    expect(weekdayInitial('2026-12-14')).toBe('L');
+    expect(weekdayInitial('2026-12-20T10:00:00Z')).toBe('D');
+    expect(weekdayInitial('nope')).toBe('');
+  });
+});
+
+describe('parisToday', () => {
+  it('uses the Paris calendar day', () => {
+    expect(parisToday(new Date('2026-12-12T23:30:00Z'))).toBe('2026-12-13');
+  });
+});
 
 describe('formatCount', () => {
   it('shows the exact count up to 9', () => {
