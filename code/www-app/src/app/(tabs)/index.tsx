@@ -6,6 +6,7 @@ import Animated, { FadeInDown } from 'react-native-reanimated';
 
 import { CatalogueError, CatalogueLoading, CatalogueLocked } from '@/components/catalogue-state';
 import { ScreenHeader } from '@/components/screen-header';
+import { ResponsiveColumns, SideColumn } from '@/components/responsive-columns';
 import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
 import { TutorialCard } from '@/components/tutorial-card';
@@ -62,6 +63,8 @@ export default function HomeScreen() {
     <Screen>
       <ScreenHeader title={`Bonjour, ${firstName} 👋`} subtitle="Prête pour votre passion du mois ?" />
 
+      <ResponsiveColumns>
+      <SideColumn>
       <Animated.View entering={FadeInDown.duration(400)}>
         <GradientCard>
           <View style={styles.gamificationRow}>
@@ -104,6 +107,7 @@ export default function HomeScreen() {
           </View>
         </GradientCard>
       </Animated.View>
+      </SideColumn>
 
       {!data ? (
         status === 'error' ? <CatalogueError message={error} onRetry={load} /> : <CatalogueLoading />
@@ -120,6 +124,7 @@ export default function HomeScreen() {
               </Animated.View>
             )}
 
+            <SideColumn>
             <Animated.View entering={FadeInDown.delay(80).duration(400)}>
               <SectionHeader title="Ma box du moment" />
               <GradientCard colors={currentTheme.gradient} onPress={() => router.push(`/box/${currentBox.id}`)}>
@@ -139,6 +144,7 @@ export default function HomeScreen() {
                 </View>
               </GradientCard>
             </Animated.View>
+            </SideColumn>
 
             <Animated.View entering={FadeInDown.delay(160).duration(400)}>
               <SectionHeader title="Continuer un tutoriel" actionLabel="Tout voir" onAction={() => router.push('/tutos')} />
@@ -155,6 +161,7 @@ export default function HomeScreen() {
         )
       )}
 
+      <SideColumn>
       <Animated.View entering={FadeInDown.delay(320).duration(400)}>
         <SectionHeader title="Mes badges" actionLabel="Tout voir" onAction={() => router.push('/profil')} />
         <View style={styles.badgeRow}>
@@ -168,6 +175,7 @@ export default function HomeScreen() {
           ))}
         </View>
       </Animated.View>
+      </SideColumn>
 
       <Animated.View entering={FadeInDown.delay(400).duration(400)}>
         <SectionHeader title="Mon parcours" />
@@ -201,6 +209,7 @@ export default function HomeScreen() {
           })}
         </View>
       </Animated.View>
+      </ResponsiveColumns>
     </Screen>
   );
 }

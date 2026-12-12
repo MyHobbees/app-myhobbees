@@ -7,6 +7,7 @@ import { useEffect } from 'react';
 import { Platform, useColorScheme } from 'react-native';
 
 import { Colors } from '@/constants/theme';
+import { useIsDesktop } from '@/hooks/use-is-desktop';
 import { registerServiceWorker } from '@/lib/register-service-worker';
 import { useAuthHydrated, useAuthStore } from '@/stores/use-auth-store';
 import { useDownloadsStore } from '@/stores/use-downloads-store';
@@ -15,6 +16,7 @@ SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
   const colorScheme = useColorScheme();
+  const desktop = useIsDesktop();
   const theme = Colors[colorScheme === 'dark' ? 'dark' : 'light'];
   const [fontsLoaded] = useFonts({
     Fredoka_500Medium,
@@ -71,7 +73,14 @@ export default function RootLayout() {
         <Stack.Screen name="tutorial/[id]" options={{ headerShown: false }} />
         <Stack.Screen name="box/[id]" options={{ headerShown: false }} />
         <Stack.Screen name="community/topic/[id]" options={{ title: 'Discussion' }} />
-        <Stack.Screen name="community/new" options={{ presentation: 'modal', title: 'Nouveau sujet' }} />
+        <Stack.Screen
+          name="community/new"
+          options={
+            desktop
+              ? { presentation: 'transparentModal', headerShown: false, animation: 'fade', contentStyle: { backgroundColor: 'transparent' } }
+              : { presentation: 'modal', title: 'Nouveau sujet' }
+          }
+        />
         <Stack.Screen name="telechargements" options={{ headerShown: false }} />
         <Stack.Screen name="notifications" options={{ presentation: 'modal', title: 'Notifications' }} />
         <Stack.Screen name="profile/edit" options={{ presentation: 'modal', title: 'Mes informations' }} />

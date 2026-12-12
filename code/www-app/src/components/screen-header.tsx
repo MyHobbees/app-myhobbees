@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { Radius, Spacing } from '@/constants/theme';
+import { useIsDesktop } from '@/hooks/use-is-desktop';
 import { useTheme } from '@/hooks/use-theme';
 import { unreadCount, useNotificationsStore } from '@/stores/use-notifications-store';
 
@@ -15,6 +16,7 @@ type ScreenHeaderProps = {
 export function ScreenHeader({ title, subtitle }: ScreenHeaderProps) {
   const router = useRouter();
   const theme = useTheme();
+  const desktop = useIsDesktop();
   const items = useNotificationsStore((s) => s.items);
   const unread = unreadCount(items);
 
@@ -32,7 +34,12 @@ export function ScreenHeader({ title, subtitle }: ScreenHeaderProps) {
       </View>
       <Pressable
         onPress={() => router.push('/notifications')}
-        style={({ pressed }) => [styles.bell, { backgroundColor: theme.backgroundElement }, pressed && styles.pressed]}>
+        style={({ pressed }) => [
+          styles.bell,
+          { backgroundColor: theme.backgroundElement },
+          desktop && styles.hidden,
+          pressed && styles.pressed,
+        ]}>
         <Bell size={20} color={theme.text} />
         {unread > 0 && (
           <View style={[styles.badge, { backgroundColor: theme.brand }]}>
@@ -65,6 +72,9 @@ const styles = StyleSheet.create({
     borderRadius: Radius.full,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  hidden: {
+    display: 'none',
   },
   pressed: {
     opacity: 0.7,

@@ -6,6 +6,7 @@ import { AppButton } from '@/components/ui/app-button';
 import { AppInput } from '@/components/ui/app-input';
 import { StarRating } from '@/components/ui/star-rating';
 import { Radius, Spacing } from '@/constants/theme';
+import { useIsDesktop } from '@/hooks/use-is-desktop';
 import { useTheme } from '@/hooks/use-theme';
 
 type RatingModalProps = {
@@ -19,8 +20,9 @@ type RatingModalProps = {
 };
 
 export function RatingModal({ visible, onClose, ...sheet }: RatingModalProps) {
+  const desktop = useIsDesktop();
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+    <Modal visible={visible} transparent animationType={desktop ? 'fade' : 'slide'} onRequestClose={onClose}>
       {visible ? <RatingSheet {...sheet} onClose={onClose} /> : null}
     </Modal>
   );
