@@ -16,6 +16,7 @@ import { LeadsPage } from '@/pages/leads'
 import { LoginPage } from '@/pages/login'
 import { OrderDetailPage } from '@/pages/order-detail'
 import { OrdersPage } from '@/pages/orders'
+import { PromoCodesPage } from '@/pages/promo-codes'
 import { StagingDbPage } from '@/pages/staging-db'
 import { SubscriptionsPage } from '@/pages/subscriptions'
 import { SubscriptionPlansPage } from '@/pages/subscription-plans'
@@ -35,6 +36,7 @@ export const router = createBrowserRouter([
       { path: 'subscriptions', element: <SubscriptionsPage /> },
       { path: 'box-plans', element: <BoxPlansPage /> },
       { path: 'subscription-plans', element: <SubscriptionPlansPage /> },
+      { path: 'promo-codes', element: <PromoCodesPage /> },
       { path: 'customers', element: <CustomersPage /> },
       { path: 'customers/:id', element: <CustomerDetailPage /> },
       { path: 'app-users', element: <AppUsersPage /> },

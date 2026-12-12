@@ -328,3 +328,96 @@ func TestStripeWebhook_LegacyOneOffCreatesSingleItem(t *testing.T) {
 func fmtCart(idA int64, qtyA, priceA int, idB int64, qtyB, priceB int) string {
 	return fmt.Sprintf("%d:%d:%d,%d:%d:%d", idA, qtyA, priceA, idB, qtyB, priceB)
 }
+
+func TestStripeWebhook_DiscountedPaymentCartRecordsAmountPaid(t *testing.T) {
+	pool := checkoutDBPool(t)
+	idA, _ := seedPricedBoxPlan(t, pool, "crochet", 1, 3000)
+	customer := uniqueID("cus_disc")
+	paymentIntent := uniqueID("pi_disc")
+	t.Cleanup(func() {
+		ctx := context.Background()
+		pool.Exec(ctx, `DELETE FROM orders WHERE stripe_payment_intent_id = $1`, paymentIntent)
+		pool.Exec(ctx, `DELETE FROM customers WHERE stripe_customer_id = $1`, customer)
+	})
+
+	event := eventEnvelope(uniqueID("evt_disc"), "checkout.session.completed", map[string]any{
+		"id":              uniqueID("cs_disc"),
+		"mode":            "payment",
+		"customer":        customer,
+		"payment_intent":  paymentIntent,
+		"payment_status":  "paid",
+		"amount_subtotal": 6000,
+		"amount_total":    3000,
+		"currency":        "eur",
+		"customer_details": map[string]any{
+			"email": uniqueID("disc") + "@test.invalid",
+		},
+		"metadata": map[string]any{"cart": fmt.Sprintf("%d:2:3000", idA)},
+	})
+	if rec := postWebhook(t, event); rec.Code != http.StatusOK {
+		t.Fatalf("expected 200, got %d (%s)", rec.Code, rec.Body.String())
+	}
+
+	var total, unit int
+	if err := pool.QueryRow(context.Background(), `
+		SELECT o.amount_cents, oi.unit_price_cents FROM orders o
+		JOIN order_items oi ON oi.order_id = o.id
+		WHERE o.stripe_payment_intent_id = $1`, paymentIntent,
+	).Scan(&total, &unit); err != nil {
+		t.Fatalf("read order: %v", err)
+	}
+	if total != 3000 || unit != 3000 {
+		t.Fatalf("order must record the paid 3000 with list item price 3000, got total=%d unit=%d", total, unit)
+	}
+}
+
+func TestStripeWebhook_DiscountedSubscriptionCartSpreadsDiscount(t *testing.T) {
+	sc := newFirstOrderScenario(t, "box")
+	pool := sc.pool
+	boxID, _ := seedPricedBoxPlan(t, pool, "crochet", 1, 4000)
+	sessionID := uniqueID("cs_discsub")
+	t.Cleanup(func() {
+		pool.Exec(context.Background(), `DELETE FROM orders WHERE stripe_checkout_session_id = $1`, sessionID)
+	})
+
+	event := eventEnvelope(uniqueID("evt_discsub"), "checkout.session.completed", map[string]any{
+		"id":              sessionID,
+		"mode":            "subscription",
+		"customer":        sc.stripeCustomerID,
+		"subscription":    sc.stripeSubID,
+		"invoice":         sc.invoiceID,
+		"payment_status":  "paid",
+		"amount_subtotal": 7000,
+		"amount_total":    3501,
+		"currency":        "eur",
+		"customer_details": map[string]any{
+			"email": uniqueID("discsub") + "@test.invalid",
+		},
+		"metadata": map[string]any{
+			"subscription_plan_id": fmt.Sprint(sc.planID),
+			"cart":                 fmt.Sprintf("%d:1:4000", boxID),
+		},
+	})
+	sc.post(t, event)
+
+	var subAmount, boxAmount int
+	if err := pool.QueryRow(context.Background(), `SELECT amount_cents FROM orders WHERE stripe_invoice_id = $1`, sc.invoiceID).Scan(&subAmount); err != nil {
+		t.Fatalf("read subscription order: %v", err)
+	}
+	if err := pool.QueryRow(context.Background(), `SELECT amount_cents FROM orders WHERE stripe_checkout_session_id = $1`, sessionID).Scan(&boxAmount); err != nil {
+		t.Fatalf("read box order: %v", err)
+	}
+	if boxAmount != 2001 || subAmount != 1500 || subAmount+boxAmount != 3501 {
+		t.Fatalf("discount must be spread proportionally and sum to amount_total: sub=%d box=%d", subAmount, boxAmount)
+	}
+
+	var unit int
+	if err := pool.QueryRow(context.Background(), `
+		SELECT oi.unit_price_cents FROM order_items oi JOIN orders o ON o.id = oi.order_id
+		WHERE o.stripe_checkout_session_id = $1`, sessionID).Scan(&unit); err != nil {
+		t.Fatalf("read item: %v", err)
+	}
+	if unit != 4000 {
+		t.Fatalf("order items keep list prices, got %d", unit)
+	}
+}
