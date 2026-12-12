@@ -23,6 +23,8 @@ const (
 	maxTutorialMaterials = 100
 	maxTutorialXP        = 100000
 	positionShift        = 1000
+
+	tutorialLockNamespace int32 = 68
 )
 
 type tutorialStepBody struct {
@@ -336,6 +338,10 @@ func ReorderBoxPlanTutorials(w http.ResponseWriter, req *http.Request) {
 	}
 	defer func() { _ = tx.Rollback(req.Context()) }()
 
+	if _, err := tx.Exec(req.Context(), `SELECT pg_advisory_xact_lock($1, $2)`, tutorialLockNamespace, int32(boxID)); err != nil {
+		tutorialFailure(w, "lock", err)
+		return
+	}
 	rows, err := tx.Query(req.Context(), `SELECT id FROM tutorials WHERE box_plan_id = $1 ORDER BY id FOR UPDATE`, boxID)
 	if err != nil {
 		tutorialFailure(w, "lock", err)
@@ -533,7 +539,7 @@ func createTutorial(w http.ResponseWriter, req *http.Request) {
 		tutorialFailure(w, "slug", err)
 		return
 	}
-	if _, err := tx.Exec(req.Context(), `SELECT pg_advisory_xact_lock($1)`, int64(body.BoxPlanID)); err != nil {
+	if _, err := tx.Exec(req.Context(), `SELECT pg_advisory_xact_lock($1, $2)`, tutorialLockNamespace, int32(body.BoxPlanID)); err != nil {
 		tutorialFailure(w, "lock", err)
 		return
 	}
@@ -652,7 +658,7 @@ func deleteTutorial(w http.ResponseWriter, req *http.Request) {
 		tutorialFailure(w, "db pool", err)
 		return
 	}
-	tag, err := pool.Exec(req.Context(), `DELETE FROM tutorials WHERE id = $1 AND status = 'draft'`, id)
+	tag, err := pool.Exec(req.Context(), `DELETE FROM tutorials WHERE id = $1 AND status = 'draft' AND published_at IS NULL`, id)
 	if err != nil {
 		tutorialFailure(w, "delete", err)
 		return
@@ -664,7 +670,7 @@ func deleteTutorial(w http.ResponseWriter, req *http.Request) {
 			return
 		}
 		if exists {
-			httpjson.Error(w, http.StatusConflict, "Un tuto publié ne peut pas être supprimé, dépubliez-le d'abord")
+			httpjson.Error(w, http.StatusConflict, "Un tuto déjà publié ne peut pas être supprimé, dépubliez-le pour le retirer de l'app")
 			return
 		}
 		httpjson.Error(w, http.StatusNotFound, "Tuto introuvable")

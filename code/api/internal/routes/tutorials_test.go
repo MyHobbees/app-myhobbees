@@ -318,6 +318,10 @@ func TestTutorials_DeleteOnlyDraft(t *testing.T) {
 	if code := f.call(t, http.MethodDelete, fmt.Sprintf("/tutorials/%d", live.ID), nil, nil); code != http.StatusConflict {
 		t.Fatalf("published delete: %d", code)
 	}
+	f.call(t, http.MethodPost, fmt.Sprintf("/tutorials/%d/unpublish", live.ID), nil, nil)
+	if code := f.call(t, http.MethodDelete, fmt.Sprintf("/tutorials/%d", live.ID), nil, nil); code != http.StatusConflict {
+		t.Fatalf("unpublished-after-publish delete: %d", code)
+	}
 	if code := f.call(t, http.MethodDelete, fmt.Sprintf("/tutorials/%d", draft.ID), nil, nil); code != http.StatusNoContent {
 		t.Fatalf("draft delete: %d", code)
 	}

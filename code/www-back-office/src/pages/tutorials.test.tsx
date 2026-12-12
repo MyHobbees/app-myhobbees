@@ -250,7 +250,12 @@ describe('TutorialsPage', () => {
   it('deletes a draft but offers no delete on a published tutorial', async () => {
     const user = userEvent.setup()
     vi.mocked(api.getBoxTutorials).mockResolvedValue([
-      tutorial({ id: 1, title: 'Premier tuto', status: 'published' }),
+      tutorial({
+        id: 1,
+        title: 'Premier tuto',
+        status: 'published',
+        publishedAt: '2026-11-02T00:00:00Z',
+      }),
       tutorial({ id: 2, title: 'Second tuto', position: 2 }),
     ])
     vi.mocked(api.deleteTutorial).mockResolvedValue(null)

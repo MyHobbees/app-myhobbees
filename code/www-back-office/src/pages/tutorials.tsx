@@ -94,6 +94,7 @@ export function TutorialsPage() {
   const [saving, setSaving] = useState(false)
   const [formError, setFormError] = useState<string | null>(null)
   const [nextKey, setNextKey] = useState(1)
+  const [reordering, setReordering] = useState(false)
 
   const boxParam = Number(searchParams.get('box'))
   const boxId = Number.isInteger(boxParam) && boxParam > 0 ? boxParam : null
@@ -257,12 +258,13 @@ export function TutorialsPage() {
   }
 
   async function onMove(index: number, delta: number) {
-    if (boxId === null || tutorials === null) return
+    if (boxId === null || tutorials === null || reordering) return
     const reordered = move(tutorials, index, delta)
     if (reordered === tutorials) return
     setError(null)
     const previous = tutorials
     setTutorials(reordered)
+    setReordering(true)
     try {
       setTutorials(
         await reorderBoxTutorials(
@@ -273,6 +275,8 @@ export function TutorialsPage() {
     } catch (err) {
       setTutorials(previous)
       fail(err)
+    } finally {
+      setReordering(false)
     }
   }
 
@@ -382,6 +386,9 @@ export function TutorialsPage() {
                 onChange={(e) => setVideoId(e.target.value)}
               >
                 <option value="">Aucune vidéo</option>
+                {videoId !== '' && !videos.some((v) => String(v.id) === videoId) && (
+                  <option value={videoId}>Vidéo #{videoId}</option>
+                )}
                 {videos.map((v) => (
                   <option key={v.id} value={v.id}>
                     {v.filename} (#{v.id})
@@ -669,7 +676,7 @@ export function TutorialsPage() {
                           variant="ghost"
                           size="icon"
                           aria-label={`Monter ${t.title}`}
-                          disabled={i === 0}
+                          disabled={i === 0 || reordering}
                           onClick={() => void onMove(i, -1)}
                         >
                           <ArrowUp />
@@ -678,7 +685,9 @@ export function TutorialsPage() {
                           variant="ghost"
                           size="icon"
                           aria-label={`Descendre ${t.title}`}
-                          disabled={i === (tutorials?.length ?? 0) - 1}
+                          disabled={
+                            i === (tutorials?.length ?? 0) - 1 || reordering
+                          }
                           onClick={() => void onMove(i, 1)}
                         >
                           <ArrowDown />
@@ -698,7 +707,7 @@ export function TutorialsPage() {
                         >
                           {t.status === 'published' ? 'Dépublier' : 'Publier'}
                         </Button>
-                        {t.status === 'draft' && (
+                        {t.publishedAt === null && (
                           <Button
                             variant="ghost"
                             size="icon"
