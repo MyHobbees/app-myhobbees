@@ -4,6 +4,7 @@ import { ApiError, apiRequest, authApi } from '@/lib/api';
 import { catalogueApi, type TutorialDetail } from '@/lib/catalogue';
 import {
   clearOfflineTutorials,
+  deleteOfflineTutorial,
   getOfflineTutorial,
   listOfflineTutorials,
   OfflineQuotaError,
@@ -52,7 +53,6 @@ describe('offline storage', () => {
     expect(read?.detail.title).toBe('Tuto');
     expect(read?.video.size).toBe(6);
 
-    const { deleteOfflineTutorial } = jest.requireActual('@/lib/offline-db');
     await deleteOfflineTutorial('1');
     expect(await listOfflineTutorials()).toEqual([]);
   });

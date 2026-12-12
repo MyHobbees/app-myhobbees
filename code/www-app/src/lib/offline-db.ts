@@ -42,7 +42,7 @@ async function run<T>(mode: IDBTransactionMode, action: (store: IDBObjectStore) 
         result = request.result;
       };
       tx.oncomplete = () => resolve(result);
-      tx.onabort = () => reject(tx.error ?? request.error);
+      tx.onabort = () => reject(tx.error ?? request.error ?? new DOMException('aborted', 'QuotaExceededError'));
       tx.onerror = () => reject(tx.error ?? request.error);
     });
   } finally {

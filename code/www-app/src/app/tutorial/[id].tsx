@@ -15,7 +15,7 @@ import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { ApiError } from '@/lib/api';
 import { catalogueApi, findBoxPlan, formatDuration, type TutorialDetail } from '@/lib/catalogue';
-import { getOfflineTutorial, offlineSupported, type OfflineTutorial } from '@/lib/offline-db';
+import { getOfflineTutorial, offlineSupported } from '@/lib/offline-db';
 import { themeById } from '@/lib/theme-style';
 import { useCatalogueStore } from '@/stores/use-catalogue-store';
 import { isDownloaded, useDownloadsStore } from '@/stores/use-downloads-store';
@@ -41,7 +41,7 @@ export default function TutorialScreen() {
   const cancelDownload = useDownloadsStore((s) => s.cancel);
   const removeDownload = useDownloadsStore((s) => s.remove);
   const downloaded = isDownloaded(offlineRecords, tutorialKey);
-  const [offlineRecord, setOfflineRecord] = useState<OfflineTutorial | null>(null);
+  const [offlineMode, setOfflineMode] = useState(false);
   const completeStep = useProgressionStore((s) => s.completeStep);
   const celebration = useProgressionStore((s) => s.celebration);
   const dismissCelebration = useProgressionStore((s) => s.dismissCelebration);
@@ -61,6 +61,7 @@ export default function TutorialScreen() {
       .then((detail) => {
         if (cancelled) return;
         setTutorial(detail);
+        setOfflineMode(false);
         setFailure(null);
         setLoading(false);
         hydrateSteps(tutorialKey, detail.progress.completedStepIds.map(String));
@@ -73,7 +74,7 @@ export default function TutorialScreen() {
           const stored = await getOfflineTutorial(tutorialKey).catch(() => undefined);
           if (cancelled) return;
           if (stored) {
-            setOfflineRecord(stored);
+            setOfflineMode(true);
             setTutorial(stored.detail);
             setFailure(null);
             setLoading(false);
@@ -99,22 +100,23 @@ export default function TutorialScreen() {
   useEffect(() => {
     let url: string | null = null;
     let cancelled = false;
-    const source = offlineRecord ? Promise.resolve(offlineRecord) : tutorial && downloaded ? getOfflineTutorial(tutorialKey) : Promise.resolve(undefined);
-    source
-      .then((record) => {
-        if (cancelled || !record) return;
-        url = URL.createObjectURL(record.video);
-        setLocalVideoUrl(url);
-      })
-      .catch(() => {});
+    if (offlineMode) {
+      getOfflineTutorial(tutorialKey)
+        .then((record) => {
+          if (cancelled || !record) return;
+          url = URL.createObjectURL(record.video);
+          setLocalVideoUrl(url);
+        })
+        .catch(() => {});
+    }
     return () => {
       cancelled = true;
       if (url) URL.revokeObjectURL(url);
       setLocalVideoUrl(null);
     };
-  }, [offlineRecord, tutorial, downloaded, tutorialKey]);
+  }, [offlineMode, downloaded, tutorialKey]);
 
-  const videoSource = localVideoUrl ?? (offlineRecord ? null : tutorial?.video?.url) ?? null;
+  const videoSource = offlineMode ? localVideoUrl : (tutorial?.video?.url ?? null);
   const player = useVideoPlayer(videoSource, (p) => {
     p.loop = false;
   });
@@ -261,7 +263,7 @@ export default function TutorialScreen() {
                 label="Télécharger"
                 variant="secondary"
                 small
-                disabled={!tutorial.video || Boolean(offlineRecord)}
+                disabled={!tutorial.video || offlineMode}
                 onPress={() => void startDownload(tutorialKey)}
               />
             </>

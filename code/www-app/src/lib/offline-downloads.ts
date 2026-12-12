@@ -93,6 +93,10 @@ export async function downloadTutorial(
 
   const record: OfflineTutorial = { id, detail, video, size: video.size, downloadedAt: Date.now() };
   await putOfflineTutorial(record);
+  if (signal.aborted) {
+    await deleteOfflineTutorial(id);
+    throw new DownloadCancelled();
+  }
   try {
     await globalThis.navigator?.storage?.persist?.();
   } catch {}
