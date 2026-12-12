@@ -9,6 +9,7 @@ import * as api from '@/lib/api'
 vi.mock('@/lib/api', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/api')>()),
   getBoxPlans: vi.fn(),
+  getBoxRatings: vi.fn(),
   createBoxPlan: vi.fn(),
   updateBoxPlan: vi.fn(),
 }))
@@ -175,5 +176,35 @@ describe('BoxPlansPage', () => {
       1,
       expect.objectContaining({ active: false }),
     )
+  })
+
+  it('shows the average, the count and the comments of a box', async () => {
+    vi.mocked(api.getBoxRatings).mockResolvedValue({
+      count: 2,
+      average: 4.5,
+      distribution: { '1': 0, '2': 0, '3': 0, '4': 1, '5': 1 },
+      comments: [
+        {
+          stars: 4,
+          comment: 'Très joli',
+          created_at: '2026-11-02T00:00:00Z',
+          updated_at: '2026-11-02T00:00:00Z',
+        },
+      ],
+    })
+    const user = userEvent.setup()
+    render(
+      <MemoryRouter>
+        <BoxPlansPage />
+      </MemoryRouter>,
+    )
+    await waitFor(() =>
+      expect(screen.getByText('Tricot debutant')).toBeInTheDocument(),
+    )
+    await user.click(screen.getByRole('button', { name: 'Avis' }))
+    await waitFor(() => expect(screen.getByText('4.5')).toBeInTheDocument())
+    expect(api.getBoxRatings).toHaveBeenCalledWith(1)
+    expect(screen.getByText(/2 avis/)).toBeInTheDocument()
+    expect(screen.getByText('Très joli')).toBeInTheDocument()
   })
 })

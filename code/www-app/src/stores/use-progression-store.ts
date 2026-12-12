@@ -37,7 +37,7 @@ type ProgressionState = {
   completeStep: (tutorialId: string, stepId: string) => Promise<CompleteStepResult | null>;
   dismissCelebration: () => void;
   startDownload: (tutorialId: string) => void;
-  rateBox: (boxId: string, stars: number, comment: string) => void;
+  rateBox: (boxId: string, stars: number, comment: string) => Promise<void>;
 };
 
 export const useProgressionStore = create<ProgressionState>((set, get) => ({
@@ -125,12 +125,22 @@ export const useProgressionStore = create<ProgressionState>((set, get) => ({
     }, 180);
   },
 
-  rateBox: (boxId, stars, comment) => {
+  rateBox: async (boxId, stars, comment) => {
+    const saved = await progressApi.rateBox(boxId, stars, comment);
     set((state) => ({
-      ratings: { ...state.ratings, [boxId]: { stars, comment } },
+      ratings: { ...state.ratings, [boxId]: { stars: saved.stars, comment: saved.comment ?? '' } },
     }));
+    await get().refresh();
   },
 }));
+
+export function boxRating(
+  local: { stars: number; comment: string } | undefined,
+  box: { myRating: { stars: number; comment: string | null } | null } | undefined,
+) {
+  if (local) return local;
+  return box?.myRating ? { stars: box.myRating.stars, comment: box.myRating.comment ?? '' } : undefined;
+}
 
 export function tutorialProgress(stepsDone: Record<string, string[]>, tutorialId: string) {
   const tutorial = findTutorial(catalogueData(), tutorialId);

@@ -1,12 +1,12 @@
 import { progressApi, type CompleteStepResult, type Progress } from '@/lib/progress-api';
-import { useProgressionStore } from '@/stores/use-progression-store';
+import { boxRating, useProgressionStore } from '@/stores/use-progression-store';
 
 jest.mock('react-native', () => ({ Platform: { OS: 'web' } }));
 jest.mock('@/lib/progress-api', () => ({
-  progressApi: { me: jest.fn(), completeStep: jest.fn() },
+  progressApi: { me: jest.fn(), completeStep: jest.fn(), rateBox: jest.fn() },
 }));
 
-const api = progressApi as unknown as { me: jest.Mock; completeStep: jest.Mock };
+const api = progressApi as unknown as { me: jest.Mock; completeStep: jest.Mock; rateBox: jest.Mock };
 
 const progress: Progress = {
   points: 120,
@@ -31,7 +31,7 @@ const result = (over: Partial<CompleteStepResult> = {}): CompleteStepResult => (
 beforeEach(() => {
   jest.resetAllMocks();
   api.me.mockResolvedValue(progress);
-  useProgressionStore.setState({ progress: null, stepsDone: {}, lastTutorialId: null, celebration: null });
+  useProgressionStore.setState({ progress: null, stepsDone: {}, lastTutorialId: null, celebration: null, ratings: {} });
 });
 
 describe('useProgressionStore', () => {
@@ -78,5 +78,24 @@ describe('useProgressionStore', () => {
     api.completeStep.mockRejectedValue(new Error('boom'));
     await expect(useProgressionStore.getState().completeStep('t1', 's1')).rejects.toThrow('boom');
     expect(useProgressionStore.getState().stepsDone.t1).toEqual([]);
+  });
+
+  it('stores the rating once the API accepted it', async () => {
+    api.rateBox.mockResolvedValue({ stars: 4, comment: 'Top', newBadges: [] });
+    await useProgressionStore.getState().rateBox('7', 4, 'Top');
+    expect(api.rateBox).toHaveBeenCalledWith('7', 4, 'Top');
+    expect(useProgressionStore.getState().ratings['7']).toEqual({ stars: 4, comment: 'Top' });
+  });
+
+  it('keeps the box unrated when the API refuses the rating', async () => {
+    api.rateBox.mockRejectedValue(new Error('403'));
+    await expect(useProgressionStore.getState().rateBox('7', 4, '')).rejects.toThrow('403');
+    expect(useProgressionStore.getState().ratings['7']).toBeUndefined();
+  });
+
+  it('falls back to the rating returned by the catalogue', () => {
+    expect(boxRating(undefined, { myRating: { stars: 3, comment: null } })).toEqual({ stars: 3, comment: '' });
+    expect(boxRating(undefined, { myRating: null })).toBeUndefined();
+    expect(boxRating({ stars: 5, comment: 'x' }, { myRating: null })).toEqual({ stars: 5, comment: 'x' });
   });
 });

@@ -17,7 +17,7 @@ import { ApiError } from '@/lib/api';
 import { catalogueApi, findBoxPlan, formatDuration, type TutorialDetail } from '@/lib/catalogue';
 import { themeById } from '@/lib/theme-style';
 import { useCatalogueStore } from '@/stores/use-catalogue-store';
-import { tutorialProgress, useProgressionStore } from '@/stores/use-progression-store';
+import { boxRating, tutorialProgress, useProgressionStore } from '@/stores/use-progression-store';
 
 const EMPTY_STEPS: string[] = [];
 
@@ -39,7 +39,8 @@ export default function TutorialScreen() {
   const hydrateSteps = useProgressionStore((s) => s.hydrateSteps);
   const startDownload = useProgressionStore((s) => s.startDownload);
   const rateBox = useProgressionStore((s) => s.rateBox);
-  const alreadyRated = useProgressionStore((s) => Boolean(box && s.ratings[String(box.id)]));
+  const localRating = useProgressionStore((s) => (box ? s.ratings[String(box.id)] : undefined));
+  const alreadyRated = Boolean(boxRating(localRating, box));
 
   const [ratingVisible, setRatingVisible] = useState(false);
   const [stepError, setStepError] = useState<string | null>(null);
@@ -280,7 +281,7 @@ export default function TutorialScreen() {
       <RatingModal
         visible={ratingVisible}
         boxTitle={box?.name ?? tutorial.title}
-        onSubmit={(stars, comment) => box && rateBox(String(box.id), stars, comment)}
+        onSubmit={(stars, comment) => (box ? rateBox(String(box.id), stars, comment) : Promise.resolve())}
         onClose={() => setRatingVisible(false)}
       />
     </Screen>

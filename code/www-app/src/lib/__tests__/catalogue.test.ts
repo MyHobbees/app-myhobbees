@@ -22,7 +22,7 @@ describe('catalogue helpers', () => {
   const data: CatalogueResponse = {
     locked: false,
     themes: [{ theme: 'crochet' }],
-    boxPlans: [{ id: 1, theme: 'crochet', level: 1, slug: 'c1', name: 'Abeille', description: null }],
+    boxPlans: [{ id: 1, theme: 'crochet', level: 1, slug: 'c1', name: 'Abeille', description: null, myRating: null }],
     tutorials: [
       { ...tutorial, id: 10, boxPlanId: 1, title: 'A', slug: 'a', durationSec: 90, stepsCount: 2 },
       { ...tutorial, id: 11, boxPlanId: 2, title: 'B', slug: 'b', durationSec: null, stepsCount: 0 },

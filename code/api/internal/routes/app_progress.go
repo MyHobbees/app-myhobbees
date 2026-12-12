@@ -283,6 +283,11 @@ func loadStats(ctx context.Context, q querier, userID int, today time.Time) (gam
 		return s, err
 	}
 	if err := q.QueryRow(ctx, `
+		SELECT COUNT(*) FROM box_ratings WHERE app_user_id = $1 AND stars = 5`,
+		userID).Scan(&s.FiveStarRatings); err != nil {
+		return s, err
+	}
+	if err := q.QueryRow(ctx, `
 		SELECT
 			(SELECT COUNT(*) FROM forum_topics WHERE author_id = $1 AND status = 'visible') +
 			(SELECT COUNT(*) FROM forum_comments WHERE author_id = $1 AND status = 'visible')`,
