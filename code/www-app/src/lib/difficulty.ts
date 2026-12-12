@@ -28,7 +28,7 @@ export function levelToDifficulty(level: number | null | undefined): Difficulty 
 export type SelectorState =
   | { kind: 'unavailable'; message: string }
   | { kind: 'locked'; message: string; selected: Difficulty | null }
-  | { kind: 'open'; message: string; selected: Difficulty | null; deadline: string };
+  | { kind: 'open'; message: string; selected: Difficulty | null };
 
 export function selectorState(next: NextShipment | null | undefined, now: number): SelectorState {
   if (!next) {
@@ -42,7 +42,6 @@ export function selectorState(next: NextShipment | null | undefined, now: number
     return {
       kind: 'open',
       selected,
-      deadline: next.changeDeadline,
       message: `S’applique à votre prochaine box uniquement. Modifiable jusqu’au ${formatShipmentDate(next.changeDeadline)}.`,
     };
   }

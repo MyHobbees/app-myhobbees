@@ -74,12 +74,31 @@ describe('shipments store', () => {
     it('keeps the previous choice and returns a message when the API refuses', async () => {
       mocked.mockResolvedValueOnce(withBox(1));
       await useShipmentsStore.getState().load();
-      mockedSet.mockRejectedValue(new ApiError(409, 'Change deadline passed'));
+      mockedSet.mockRejectedValue(new ApiError(502, 'Could not update subscription'));
 
       const message = await useShipmentsStore.getState().changeNextBoxLevel(3);
-      expect(message).toContain('délai');
-      expect(mocked).toHaveBeenCalledTimes(1);
+      expect(message).toContain('Réessayez');
       expect(useShipmentsStore.getState().data?.nextShipment?.box?.level).toBe(1);
+    });
+
+    it('refreshes after a 409 so a passed deadline locks the selector', async () => {
+      mocked.mockResolvedValueOnce(withBox(1));
+      await useShipmentsStore.getState().load();
+      mockedSet.mockRejectedValue(new ApiError(409, 'Change deadline passed'));
+      const locked = withBox(1);
+      locked.nextShipment.canChange = false;
+      mocked.mockResolvedValueOnce(locked);
+
+      await useShipmentsStore.getState().changeNextBoxLevel(3);
+      expect(useShipmentsStore.getState().data?.nextShipment?.canChange).toBe(false);
+    });
+
+    it('does not refresh after a non-409 failure', async () => {
+      mocked.mockResolvedValueOnce(withBox(1));
+      await useShipmentsStore.getState().load();
+      mockedSet.mockRejectedValue(new ApiError(502, 'x'));
+      await useShipmentsStore.getState().changeNextBoxLevel(3);
+      expect(mocked).toHaveBeenCalledTimes(1);
     });
 
     it('reports a refresh failure after a successful save', async () => {

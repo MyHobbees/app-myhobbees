@@ -34,6 +34,11 @@ export const useShipmentsStore = create<ShipmentsState>((set, get) => ({
     try {
       await shipmentsApi.setNextBoxLevel(level);
     } catch (error) {
+      if (error instanceof ApiError && error.status === 409) {
+        try {
+          set({ data: await shipmentsApi.get(), status: 'ready', error: null });
+        } catch {}
+      }
       return nextBoxErrorMessage(error);
     }
     try {

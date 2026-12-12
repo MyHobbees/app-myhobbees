@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
@@ -19,19 +19,22 @@ export function DifficultySelector() {
   const theme = useTheme();
   const { data, status, error, load, changeNextBoxLevel } = useShipments();
   const [now] = useState(() => Date.now());
+  const inFlight = useRef(false);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
 
   const choose = useCallback(
     async (option: Difficulty) => {
-      if (saving) return;
+      if (inFlight.current) return;
+      inFlight.current = true;
       setSaving(true);
       setSaveError(null);
       const failure = await changeNextBoxLevel(difficultyToLevel(option));
       setSaveError(failure);
       setSaving(false);
+      inFlight.current = false;
     },
-    [saving, changeNextBoxLevel],
+    [changeNextBoxLevel],
   );
 
   if (!data) {
@@ -72,7 +75,7 @@ export function DifficultySelector() {
             key={option}
             disabled={disabled}
             accessibilityRole="radio"
-            accessibilityState={{ selected, disabled }}
+            accessibilityState={{ checked: selected, disabled }}
             onPress={() => !selected && void choose(option)}
             style={[
               styles.option,
