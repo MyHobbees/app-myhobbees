@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { Platform, Pressable, StyleSheet, View } from 'react-native';
 import { WebView } from 'react-native-webview';
 
+import { CelebrationModal } from '@/components/celebration-modal';
 import { RatingModal } from '@/components/rating-modal';
 import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
@@ -27,12 +28,15 @@ export default function TutorialScreen() {
 
   const stepsDone = useProgressionStore((s) => s.stepsDone[id ?? ''] ?? []);
   const download = useProgressionStore((s) => s.downloads[id ?? '']);
-  const toggleStep = useProgressionStore((s) => s.toggleStep);
+  const completeStep = useProgressionStore((s) => s.completeStep);
+  const celebration = useProgressionStore((s) => s.celebration);
+  const dismissCelebration = useProgressionStore((s) => s.dismissCelebration);
   const startDownload = useProgressionStore((s) => s.startDownload);
   const rateBox = useProgressionStore((s) => s.rateBox);
   const alreadyRated = useProgressionStore((s) => Boolean(box && s.ratings[box.id]));
 
   const [ratingVisible, setRatingVisible] = useState(false);
+  const [stepError, setStepError] = useState<string | null>(null);
 
   const player = useVideoPlayer(tutorial?.videoUrl ?? '', (p) => {
     p.loop = false;
@@ -52,9 +56,18 @@ export default function TutorialScreen() {
   const boxTheme = themeById(box.themeId);
   const progress = tutorialProgress({ [tutorial.id]: stepsDone }, tutorial.id);
 
-  function onToggleStep(stepId: string) {
-    const justCompleted = toggleStep(tutorial!.id, stepId);
-    if (justCompleted && !alreadyRated) {
+  async function onCompleteStep(stepId: string) {
+    try {
+      await completeStep(tutorial!.id, stepId);
+    } catch (error) {
+      setStepError(error instanceof Error ? error.message : 'Erreur');
+    }
+  }
+
+  function onCloseCelebration() {
+    const completed = celebration?.tutorialCompleted;
+    dismissCelebration();
+    if (completed && !alreadyRated) {
       setTimeout(() => setRatingVisible(true), 350);
     }
   }
@@ -150,12 +163,18 @@ export default function TutorialScreen() {
           </View>
         </View>
 
+        {stepError && (
+          <ThemedText type="small" style={{ color: theme.brandDeep }}>
+            {stepError}
+          </ThemedText>
+        )}
+
         {tutorial.steps.map((step, index) => {
           const done = stepsDone.includes(step.id);
           return (
             <Pressable
               key={step.id}
-              onPress={() => onToggleStep(step.id)}
+              onPress={() => onCompleteStep(step.id)}
               style={({ pressed }) => [
                 styles.step,
                 { backgroundColor: theme.backgroundElement },
@@ -182,6 +201,8 @@ export default function TutorialScreen() {
           );
         })}
       </View>
+
+      <CelebrationModal celebration={celebration} onClose={onCloseCelebration} />
 
       <RatingModal
         visible={ratingVisible}

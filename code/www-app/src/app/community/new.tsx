@@ -15,13 +15,11 @@ import { boxThemes } from '@/lib/mock/themes';
 import { presetAvatars } from '@/lib/mock/user';
 import { useForumStore } from '@/stores/use-forum-store';
 import { useProfileStore } from '@/stores/use-profile-store';
-import { useProgressionStore } from '@/stores/use-progression-store';
 
 export default function NewTopicScreen() {
   const router = useRouter();
   const theme = useTheme();
   const addTopic = useForumStore((s) => s.addTopic);
-  const unlockBadge = useProgressionStore((s) => s.unlockBadge);
   const profile = useProfileStore();
 
   const [title, setTitle] = useState('');
@@ -50,7 +48,6 @@ export default function NewTopicScreen() {
       authorEmoji: preset?.emoji ?? '🙂',
       authorBackground: preset?.background ?? '#CD6581',
     });
-    unlockBadge('membre-actif');
     router.back();
   }
 
