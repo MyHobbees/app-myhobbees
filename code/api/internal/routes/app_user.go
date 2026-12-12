@@ -28,5 +28,7 @@ func App() chi.Router {
 		})
 	})
 
+	r.Mount("/forum", Forum())
+
 	return r
 }
