@@ -3,7 +3,7 @@ import { useCallback, useRef, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { CText } from '@/components/community/c-text';
-import { PillButton } from '@/components/community/pill-button';
+import { AppButton } from '@/components/ui/app-button';
 import { CommunityColors } from '@/constants/community-style';
 import { useIsDesktop } from '@/hooks/use-is-desktop';
 import {
@@ -49,7 +49,7 @@ export function DifficultySelector() {
       return (
         <View style={styles.container}>
           <CText variant="small">{error ?? 'Chargement impossible'}</CText>
-          <PillButton label="Réessayer" variant="secondary" onPress={load} style={styles.retry} />
+          <AppButton label="Réessayer" variant="secondary" onPress={load} style={styles.retry} />
         </View>
       );
     }

@@ -17,13 +17,13 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CommentRow } from '@/components/comment-row';
 import { CText } from '@/components/community/c-text';
 import { CInput } from '@/components/community/form-field';
-import { IconButton } from '@/components/community/icon-button';
+import { IconButton } from '@/components/ui/icon-button';
 import { InitialsAvatar } from '@/components/community/initials-avatar';
-import { PillButton } from '@/components/community/pill-button';
-import { TagBadge } from '@/components/community/tag-badge';
+import { AppButton } from '@/components/ui/app-button';
+import { Badge } from '@/components/ui/badge';
 import { TopBar } from '@/components/community/top-bar';
 import { ReportModal, type ReportTarget } from '@/components/report-modal';
-import { CommunityColors, CommunityRadius } from '@/constants/community-style';
+import { CommunityColors, CommunityRadius, CommunitySkyFill } from '@/constants/community-style';
 import { MaxContentWidth } from '@/constants/theme';
 import { pluralize, tagLabel, tagToneFor } from '@/lib/community';
 import { authorName, uploadForumImage } from '@/lib/forum-api';
@@ -79,7 +79,7 @@ export function TopicDetail({ id, embedded }: { id: number; embedded?: boolean }
 
   const name = authorName(topic.author);
   const photos = topic.images.filter((image) => image.url);
-  const tag = topic.tag ? <TagBadge label={tagLabel(topic.tag.name)} tone={tagToneFor(topic.tag.theme)} /> : null;
+  const tag = topic.tag ? <Badge label={tagLabel(topic.tag.name)} tone={tagToneFor(topic.tag.theme)} /> : null;
   const canSend = !!text.trim() && !sending;
 
   async function pickPhoto() {
@@ -246,8 +246,8 @@ export function TopicDetail({ id, embedded }: { id: number; embedded?: boolean }
           radius={CommunityRadius.card}
           style={styles.composerTextarea}
         />
-        <IconButton icon={ImagePlus} tone="sky" label="Ajouter une photo" onPress={pickPhoto} disabled={sending} />
-        <PillButton label="Publier" disabled={!canSend} onPress={submit} />
+        <IconButton icon={ImagePlus} tone="blue" style={CommunitySkyFill} label="Ajouter une photo" onPress={pickPhoto} disabled={sending} />
+        <AppButton label="Publier" disabled={!canSend} onPress={submit} />
       </View>
     </View>
   ) : (
@@ -263,7 +263,7 @@ export function TopicDetail({ id, embedded }: { id: number; embedded?: boolean }
           style={styles.composerInput}
           onSubmitEditing={submit}
         />
-        <IconButton icon={ImagePlus} tone="sky" label="Ajouter une photo" onPress={pickPhoto} disabled={sending} />
+        <IconButton icon={ImagePlus} tone="blue" style={CommunitySkyFill} label="Ajouter une photo" onPress={pickPhoto} disabled={sending} />
         <IconButton icon={Send} tone="yellow" label="Envoyer" onPress={submit} disabled={!canSend} />
       </View>
     </View>

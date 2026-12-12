@@ -2,10 +2,10 @@ import type { AppNotification, NotificationType } from '@/lib/notifications-api'
 import { timeAgo } from '@/lib/utils';
 
 export type AccentKey = 'pink' | 'blue' | 'yellow' | 'green';
-export type TagTone = 'red' | 'blue' | 'yellow';
+export type TagTone = 'pink' | 'blue' | 'yellow';
 
 const ACCENTS: AccentKey[] = ['pink', 'blue', 'yellow', 'green'];
-const TAG_TONES: TagTone[] = ['red', 'blue', 'yellow'];
+const TAG_TONES: TagTone[] = ['pink', 'blue', 'yellow'];
 
 function hashOf(seed: string): number {
   let hash = 0;

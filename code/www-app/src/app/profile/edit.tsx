@@ -7,9 +7,9 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { CText } from '@/components/community/c-text';
 import { FormField } from '@/components/community/form-field';
 import { InitialsAvatar } from '@/components/community/initials-avatar';
-import { PillButton } from '@/components/community/pill-button';
+import { AppButton } from '@/components/ui/app-button';
 import { TopBar } from '@/components/community/top-bar';
-import { CommunityColors, CommunityRadius } from '@/constants/community-style';
+import { CommunityButtonSize, CommunityColors, CommunityRadius } from '@/constants/community-style';
 import { ApiError, profileApi, uploadAvatar, type AppProfile } from '@/lib/api';
 import { isValidUsername, USERNAME_ERROR, validateAvatarAsset } from '@/lib/avatar';
 import { useAuthStore } from '@/stores/use-auth-store';
@@ -104,7 +104,7 @@ export default function EditProfileScreen() {
         <View style={styles.inner}>
           <View style={styles.avatarBlock}>
             <InitialsAvatar name={name} uri={picked?.uri ?? avatarUri} size={96} color={CommunityColors.yellow500} />
-            <PillButton label="Choisir une photo" variant="secondary" icon={ImagePlus} onPress={pickAvatar} />
+            <AppButton label="Choisir une photo" variant="secondary" icon={ImagePlus} onPress={pickAvatar} />
           </View>
 
           <View style={styles.card}>
@@ -126,12 +126,11 @@ export default function EditProfileScreen() {
             </CText>
           ) : null}
 
-          <PillButton
+          <AppButton
             label={saving ? 'Enregistrement…' : 'Enregistrer'}
-            height={48}
             onPress={save}
             disabled={saving}
-            style={styles.save}
+            style={[CommunityButtonSize.large, styles.save]}
           />
         </View>
       </ScrollView>

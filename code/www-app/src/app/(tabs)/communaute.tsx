@@ -1,22 +1,21 @@
 import { useRouter } from 'expo-router';
-import { Bell, Plus } from 'lucide-react-native';
+import { Plus } from 'lucide-react-native';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, FlatList, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { TopicDetail } from '@/app/community/topic/[id]';
 import { CText } from '@/components/community/c-text';
-import { FilterChip } from '@/components/community/filter-chip';
-import { IconButton } from '@/components/community/icon-button';
-import { PillButton } from '@/components/community/pill-button';
+import { Chip } from '@/components/ui/chip';
+import { AppButton } from '@/components/ui/app-button';
+import { NotificationsBell } from '@/components/notifications-bell';
 import { TopicCard } from '@/components/topic-card';
 import { BottomTabInset } from '@/constants/theme';
-import { CommunityColors, CommunityRadius } from '@/constants/community-style';
+import { CommunityButtonSize, CommunityColors, CommunityRadius } from '@/constants/community-style';
 import { useIsDesktop } from '@/hooks/use-is-desktop';
 import { tagLabel } from '@/lib/community';
 import { DESKTOP_MAX_WIDTH } from '@/lib/layout';
 import { emptyFeed, feedKey, useForumStore, type FeedParams } from '@/stores/use-forum-store';
-import { useNotificationsStore } from '@/stores/use-notifications-store';
 
 type Tab = 'recent' | 'popular' | 'mine';
 
@@ -45,16 +44,10 @@ export default function CommunityScreen() {
   const loadFeed = useForumStore((s) => s.loadFeed);
   const loadMore = useForumStore((s) => s.loadMore);
   const loadBoxTags = useForumStore((s) => s.loadBoxTags);
-  const unread = useNotificationsStore((s) => s.unreadCount);
-  const refreshUnread = useNotificationsStore((s) => s.refreshUnread);
 
   useEffect(() => {
     loadBoxTags();
   }, [loadBoxTags]);
-
-  useEffect(() => {
-    refreshUnread();
-  }, [refreshUnread]);
 
   useEffect(() => {
     if (!feed.loaded && !feed.loading) loadFeed(params);
@@ -69,9 +62,9 @@ export default function CommunityScreen() {
 
   const tagChips = (
     <>
-      <FilterChip label="Tous" selected={tag === null} onPress={() => setTag(null)} />
+      <Chip label="Tous" selected={tag === null} onPress={() => setTag(null)} />
       {boxTags.map((box) => (
-        <FilterChip
+        <Chip
           key={box.id}
           label={tagLabel(box.name)}
           selected={tag === box.id}
@@ -104,13 +97,7 @@ export default function CommunityScreen() {
             <CText variant="h4">La ruche</CText>
             <CText variant="small">Partage tes créations, pose tes questions !</CText>
           </View>
-          <IconButton
-            icon={Bell}
-            tone="yellow"
-            label="Notifications"
-            badgeCount={unread}
-            onPress={() => router.push('/notifications')}
-          />
+          <NotificationsBell />
         </View>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipRow}>
           {tagChips}
@@ -123,7 +110,7 @@ export default function CommunityScreen() {
   const emptyState = feed.loading ? null : feed.error ? (
     <View style={styles.state}>
       <CText variant="small">{feed.error}</CText>
-      <PillButton label="Réessayer" variant="secondary" onPress={() => loadFeed(params)} />
+      <AppButton label="Réessayer" variant="secondary" onPress={() => loadFeed(params)} />
     </View>
   ) : (
     <View style={styles.state}>
@@ -158,12 +145,11 @@ export default function CommunityScreen() {
           refreshing={feed.loading && feed.ids.length === 0}
           onRefresh={() => loadFeed(params)}
         />
-        <PillButton
+        <AppButton
           label="Nouveau sujet"
           icon={Plus}
-          height={52}
           onPress={openNew}
-          style={[styles.fab, { bottom: fabBottom }]}
+          style={[CommunityButtonSize.floating, styles.fab, { bottom: fabBottom }]}
         />
       </View>
     );
@@ -177,7 +163,7 @@ export default function CommunityScreen() {
             <CText variant="h1">La ruche</CText>
             <CText variant="body">Partage tes créations, pose tes questions et encourage les autres !</CText>
           </View>
-          <PillButton label="Nouveau sujet" icon={Plus} height={48} onPress={openNew} />
+          <AppButton label="Nouveau sujet" icon={Plus} onPress={openNew} style={CommunityButtonSize.large} />
         </View>
 
         <View style={styles.desktopChips}>
@@ -270,7 +256,6 @@ const styles = StyleSheet.create({
   fab: {
     position: 'absolute',
     right: 16,
-    paddingHorizontal: 20,
   },
   desktopRoot: {
     flex: 1,

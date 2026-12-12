@@ -5,9 +5,9 @@ import { Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CText } from '@/components/community/c-text';
-import { IconButton } from '@/components/community/icon-button';
+import { IconButton } from '@/components/ui/icon-button';
 import { InitialsAvatar } from '@/components/community/initials-avatar';
-import { PillButton } from '@/components/community/pill-button';
+import { AppButton } from '@/components/ui/app-button';
 import { ToggleSwitch } from '@/components/community/toggle-switch';
 import { DifficultySelector } from '@/components/difficulty-selector';
 import { MyBoxesList } from '@/components/my-boxes-list';
@@ -90,7 +90,6 @@ export default function ProfileScreen() {
       <IconButton
         icon={Pencil}
         tone="blue"
-        round
         label="Modifier mon avatar"
         onPress={edit}
         style={[styles.avatarEdit, desktop && styles.avatarEditDesktop]}
@@ -171,7 +170,7 @@ export default function ProfileScreen() {
         ))}
       </View>
       <View style={styles.actionEnd}>
-        <PillButton label="Modifier mes informations" onPress={edit} />
+        <AppButton label="Modifier mes informations" onPress={edit} />
       </View>
     </Card>
   ) : (
@@ -311,6 +310,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     right: -4,
     bottom: -4,
+    borderRadius: CommunityRadius.pill,
     borderWidth: 3,
     borderColor: CommunityColors.cream,
   },

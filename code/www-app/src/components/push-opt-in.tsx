@@ -3,7 +3,6 @@ import { Bell } from 'lucide-react-native';
 import { Platform, StyleSheet, View } from 'react-native';
 
 import { CText } from '@/components/community/c-text';
-import { PillButton } from '@/components/community/pill-button';
 import { ToggleSwitch } from '@/components/community/toggle-switch';
 import { ThemedText } from '@/components/themed-text';
 import { AppButton } from '@/components/ui/app-button';
@@ -110,7 +109,7 @@ export function PushOptInCard() {
             : 'Autorise les notifications de ton navigateur pour être prévenu(e) même quand MyHobbees est fermé.'}
         </CText>
       </View>
-      {state === 'idle' && <PillButton label="Activer" variant="secondary" disabled={busy} onPress={enable} />}
+      {state === 'idle' && <AppButton label="Activer" variant="secondary" disabled={busy} onPress={enable} />}
     </View>
   );
 }

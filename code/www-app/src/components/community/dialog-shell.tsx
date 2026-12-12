@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { CText } from '@/components/community/c-text';
-import { IconButton } from '@/components/community/icon-button';
+import { IconButton } from '@/components/ui/icon-button';
 import { CommunityColors, CommunityRadius } from '@/constants/community-style';
 import { useIsDesktop } from '@/hooks/use-is-desktop';
 

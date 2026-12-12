@@ -14,8 +14,8 @@ import { ActivityIndicator, FlatList, Linking, Platform, Pressable, StyleSheet, 
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CText } from '@/components/community/c-text';
-import { FilterChip } from '@/components/community/filter-chip';
-import { PillButton } from '@/components/community/pill-button';
+import { Chip } from '@/components/ui/chip';
+import { AppButton } from '@/components/ui/app-button';
 import { TopBar } from '@/components/community/top-bar';
 import { PushOptInCard } from '@/components/push-opt-in';
 import { CommunityColors, CommunityRadius } from '@/constants/community-style';
@@ -126,7 +126,7 @@ export default function NotificationsScreen() {
           <CText variant="small" style={styles.centered}>
             {error}
           </CText>
-          <PillButton label="Réessayer" variant="secondary" onPress={refresh} />
+          <AppButton label="Réessayer" variant="secondary" onPress={refresh} />
         </View>
       );
     }
@@ -158,7 +158,7 @@ export default function NotificationsScreen() {
                 <CText variant="h1" style={styles.grow}>
                   Notifications
                 </CText>
-                <PillButton
+                <AppButton
                   label="Tout marquer comme lu"
                   variant="outline"
                   disabled={unreadCount === 0}
@@ -168,7 +168,7 @@ export default function NotificationsScreen() {
               <PushOptInCard />
               <View style={styles.chips}>
                 {notificationFilters.map((entry) => (
-                  <FilterChip
+                  <Chip
                     key={entry.id}
                     label={entry.label}
                     selected={filter === entry.id}

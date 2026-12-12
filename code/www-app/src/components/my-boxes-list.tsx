@@ -3,7 +3,7 @@ import { useCallback } from 'react';
 import { Alert, Linking, StyleSheet, Text, View } from 'react-native';
 
 import { CText } from '@/components/community/c-text';
-import { PillButton } from '@/components/community/pill-button';
+import { AppButton } from '@/components/ui/app-button';
 import { CommunityColors } from '@/constants/community-style';
 import { isTrackable, shipmentStatusLabel } from '@/lib/shipments';
 import { themeById } from '@/lib/theme-style';
@@ -22,7 +22,7 @@ export function MyBoxesList() {
       return (
         <View style={styles.list}>
           <CText variant="small">{error ?? 'Chargement impossible'}</CText>
-          <PillButton label="Réessayer" variant="secondary" onPress={load} style={styles.retry} />
+          <AppButton label="Réessayer" variant="secondary" onPress={load} style={styles.retry} />
         </View>
       );
     }
@@ -47,7 +47,7 @@ export function MyBoxesList() {
               <CText variant="caption">{shipmentStatusLabel(shipment)}</CText>
             </View>
             {isTrackable(shipment) && (
-              <PillButton
+              <AppButton
                 label="Suivre"
                 variant="secondary"
                 onPress={() =>

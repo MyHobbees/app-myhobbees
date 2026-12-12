@@ -5,9 +5,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CText } from '@/components/community/c-text';
 import { CInput } from '@/components/community/form-field';
-import { IconButton } from '@/components/community/icon-button';
-import { PillButton } from '@/components/community/pill-button';
-import { CommunityColors, CommunityRadius } from '@/constants/community-style';
+import { IconButton } from '@/components/ui/icon-button';
+import { AppButton } from '@/components/ui/app-button';
+import { CommunityButtonSize, CommunityColors, CommunityRadius } from '@/constants/community-style';
 import { useIsDesktop } from '@/hooks/use-is-desktop';
 import { ratingWord } from '@/lib/community';
 
@@ -85,7 +85,7 @@ function RatingSheet({
             <CText variant="small" style={styles.center}>
               Ton avis nous aide à composer les prochaines box.
             </CText>
-            <PillButton label="Fermer" height={48} onPress={onClose} style={styles.fullWidth} />
+            <AppButton label="Fermer" onPress={onClose} style={[CommunityButtonSize.large, styles.fullWidth]} />
           </>
         ) : (
           <>
@@ -146,17 +146,16 @@ function RatingSheet({
 
             {desktop ? (
               <View style={styles.desktopActions}>
-                <PillButton label="Plus tard" variant="outline" onPress={onClose} />
-                <PillButton label="Envoyer mon avis" disabled={stars === 0 || sending} onPress={() => void submit()} />
+                <AppButton label="Plus tard" variant="outline" onPress={onClose} />
+                <AppButton label="Envoyer mon avis" disabled={stars === 0 || sending} onPress={() => void submit()} />
               </View>
             ) : (
               <View style={styles.mobileActions}>
-                <PillButton
+                <AppButton
                   label="Envoyer mon avis"
-                  height={48}
                   disabled={stars === 0 || sending}
                   onPress={() => void submit()}
-                  style={styles.fullWidth}
+                  style={[CommunityButtonSize.large, styles.fullWidth]}
                 />
                 <Pressable accessibilityRole="button" onPress={onClose} hitSlop={8} style={styles.later}>
                   <CText variant="smallStrong" color={CommunityColors.red700}>

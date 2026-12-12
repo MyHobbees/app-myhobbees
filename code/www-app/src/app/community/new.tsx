@@ -8,12 +8,12 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CText } from '@/components/community/c-text';
 import { DialogShell } from '@/components/community/dialog-shell';
-import { FilterChip } from '@/components/community/filter-chip';
+import { Chip } from '@/components/ui/chip';
 import { FormField } from '@/components/community/form-field';
-import { PillButton } from '@/components/community/pill-button';
-import { TagBadge } from '@/components/community/tag-badge';
+import { AppButton } from '@/components/ui/app-button';
+import { Badge } from '@/components/ui/badge';
 import { TopBar } from '@/components/community/top-bar';
-import { CommunityColors, CommunityRadius } from '@/constants/community-style';
+import { CommunityButtonSize, CommunityColors, CommunityRadius } from '@/constants/community-style';
 import { MaxContentWidth } from '@/constants/theme';
 import { useIsDesktop } from '@/hooks/use-is-desktop';
 import { tagLabel, tagToneFor } from '@/lib/community';
@@ -149,7 +149,7 @@ export default function NewTopicScreen() {
               : 'Tag ajouté automatiquement selon ta dernière box (tuto terminé ou box reçue).'}
           </CText>
           <View style={styles.tagActions}>
-            {selectedTag ? <TagBadge label={tagLabel(selectedTag.name)} tone={tagToneFor(selectedTag.theme)} /> : null}
+            {selectedTag ? <Badge label={tagLabel(selectedTag.name)} tone={tagToneFor(selectedTag.theme)} /> : null}
             <Pressable accessibilityRole="button" hitSlop={8} onPress={() => setChoosingTag((open) => !open)}>
               <CText variant="captionStrong" color={CommunityColors.red700}>
                 {choosingTag ? 'Fermer' : 'Changer'}
@@ -158,9 +158,9 @@ export default function NewTopicScreen() {
           </View>
           {choosingTag && (
             <View style={styles.tagChoices}>
-              <FilterChip label="Automatique" selected={tagId === null} onPress={() => setTagId(null)} />
+              <Chip label="Automatique" selected={tagId === null} onPress={() => setTagId(null)} />
               {boxTags.map((box) => (
-                <FilterChip
+                <Chip
                   key={box.id}
                   label={tagLabel(box.name)}
                   selected={tagId === box.id}
@@ -187,8 +187,8 @@ export default function NewTopicScreen() {
       <DialogShell title="Nouveau sujet">
         {form}
         <View style={styles.desktopActions}>
-          <PillButton label="Annuler" variant="outline" onPress={() => router.back()} />
-          <PillButton label={publishLabel} disabled={!canPublish} onPress={publish} />
+          <AppButton label="Annuler" variant="outline" onPress={() => router.back()} />
+          <AppButton label={publishLabel} disabled={!canPublish} onPress={publish} />
         </View>
       </DialogShell>
     );
@@ -202,7 +202,12 @@ export default function NewTopicScreen() {
         <View style={styles.inner}>{form}</View>
       </ScrollView>
       <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 12) + 8 }]}>
-        <PillButton label={publishLabel} height={48} disabled={!canPublish} onPress={publish} style={styles.fullWidth} />
+        <AppButton
+          label={publishLabel}
+          disabled={!canPublish}
+          onPress={publish}
+          style={[CommunityButtonSize.large, styles.fullWidth]}
+        />
       </View>
     </KeyboardAvoidingView>
   );
