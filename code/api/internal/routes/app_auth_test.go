@@ -1,4 +1,4 @@
-package app
+package routes
 
 import (
 	"bytes"
@@ -13,12 +13,13 @@ import (
 	"testing"
 	"time"
 
+	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"golang.org/x/crypto/bcrypt"
 
+	"github.com/myhobbees/api/internal/auth"
 	"github.com/myhobbees/api/internal/db"
 	"github.com/myhobbees/api/internal/mail"
-	"github.com/myhobbees/api/internal/routes"
 )
 
 const appAuthJWTSecret = "test-secret-at-least-32-characters-long"
@@ -51,8 +52,17 @@ func newAppAuthEnv(t *testing.T) *appAuthEnv {
 		t.Skipf("postgres unavailable: %v", err)
 	}
 	fake := &mail.Fake{}
+	prevCost, prevFloor := AppBcryptCost, AppResetMinDuration
+	AppBcryptCost, AppResetMinDuration = bcrypt.MinCost, 0
+	t.Cleanup(func() { AppBcryptCost, AppResetMinDuration = prevCost, prevFloor })
 	t.Cleanup(mail.SetDefault(mail.NewService(fake, "MyHobbees <bonjour@myhobbees.fr>", "", true)))
-	srv := httptest.NewServer(New())
+	router := chi.NewRouter()
+	router.Mount("/v1/app/auth", AppAuth())
+	router.Group(func(r chi.Router) {
+		r.Use(auth.AppMiddleware)
+		r.Mount("/v1/app", App())
+	})
+	srv := httptest.NewServer(router)
 	t.Cleanup(srv.Close)
 	return &appAuthEnv{t: t, pool: pool, srv: srv, mail: fake}
 }
@@ -120,7 +130,7 @@ func (e *appAuthEnv) get(path, bearer string) int {
 
 func (e *appAuthEnv) issue(userID int64, purpose string, ttl time.Duration) string {
 	e.t.Helper()
-	token, err := routes.IssueAppUserToken(context.Background(), e.pool, userID, purpose, ttl)
+	token, err := IssueAppUserToken(context.Background(), e.pool, userID, purpose, ttl)
 	if err != nil {
 		e.t.Fatalf("issue token: %v", err)
 	}
@@ -150,9 +160,13 @@ func TestAppAuth_LoginFailuresShareOneMessage(t *testing.T) {
 	_, pendingEmail := e.seedUser("pending_activation", "correct-horse-1")
 	_, disabledEmail := e.seedUser("disabled", "correct-horse-1")
 
+	ghost := "nobody-" + time.Now().Format("150405.000000") + "@test.fr"
+	t.Cleanup(func() {
+		_, _ = e.pool.Exec(context.Background(), `DELETE FROM app_login_attempts WHERE email = $1`, ghost)
+	})
 	cases := []map[string]string{
 		{"email": email, "password": "wrong-password-1"},
-		{"email": "nobody@test.fr", "password": "wrong-password-1"},
+		{"email": ghost, "password": "wrong-password-1"},
 		{"email": pendingEmail, "password": "correct-horse-1"},
 		{"email": disabledEmail, "password": "correct-horse-1"},
 	}
@@ -188,6 +202,76 @@ func TestAppAuth_LoginThrottledAfterFiveFailures(t *testing.T) {
 	}
 	if status, _ := e.post("/v1/app/auth/login", "", map[string]string{"email": email, "password": "correct-horse-1"}); status != http.StatusOK {
 		t.Fatalf("after window = %d, want 200", status)
+	}
+}
+
+func TestAppAuth_LoginThrottleHoldsUnderConcurrency(t *testing.T) {
+	e := newAppAuthEnv(t)
+	_, email := e.seedUser("active", "correct-horse-1")
+
+	var wg sync.WaitGroup
+	var unauthorized, throttled atomic.Int32
+	for i := 0; i < 20; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			switch status, _ := e.post("/v1/app/auth/login", "", map[string]string{"email": email, "password": "wrong-password-1"}); status {
+			case http.StatusUnauthorized:
+				unauthorized.Add(1)
+			case http.StatusTooManyRequests:
+				throttled.Add(1)
+			}
+		}()
+	}
+	wg.Wait()
+	if unauthorized.Load() != 5 || throttled.Load() != 15 {
+		t.Fatalf("401=%d 429=%d, want 5 and 15", unauthorized.Load(), throttled.Load())
+	}
+}
+
+func TestAppAuth_ResetRequestDoesNotRevealEmailByTiming(t *testing.T) {
+	e := newAppAuthEnv(t)
+	_, email := e.seedUser("active", "correct-horse-1")
+	AppResetMinDuration = 100 * time.Millisecond
+
+	for _, addr := range []string{email, "ghost-timing@test.fr"} {
+		start := time.Now()
+		e.post("/v1/app/auth/password-reset/request", "", map[string]string{"email": addr})
+		if elapsed := time.Since(start); elapsed < 100*time.Millisecond {
+			t.Fatalf("%s answered in %v, below the floor", addr, elapsed)
+		}
+	}
+}
+
+func TestAppAuth_ResetRequestWithMailDisabledCreatesNoToken(t *testing.T) {
+	e := newAppAuthEnv(t)
+	id, email := e.seedUser("active", "correct-horse-1")
+	t.Cleanup(mail.SetDefault(mail.NewService(nil, "", "", false)))
+
+	if status, _ := e.post("/v1/app/auth/password-reset/request", "", map[string]string{"email": email}); status != http.StatusOK {
+		t.Fatalf("status = %d", status)
+	}
+	var n int
+	_ = e.pool.QueryRow(context.Background(), `SELECT COUNT(*) FROM app_user_tokens WHERE app_user_id = $1`, id).Scan(&n)
+	if n != 0 {
+		t.Fatalf("%d orphan tokens", n)
+	}
+}
+
+func TestAppAuth_ResetConfirmRejectsExpiredAndTamperedTokens(t *testing.T) {
+	e := newAppAuthEnv(t)
+	id, email := e.seedUser("active", "correct-horse-1")
+	expired := e.issue(id, "password_reset", -time.Minute)
+	valid := e.issue(id, "password_reset", time.Hour)
+
+	for name, token := range map[string]string{"expired": expired, "tampered": valid + "x"} {
+		status, out := e.post("/v1/app/auth/password-reset/confirm", "", map[string]string{"token": token, "password": "brand-new-password"})
+		if status != http.StatusNotFound || out["error"] != "Not found" {
+			t.Fatalf("%s: status %d body %v", name, status, out)
+		}
+	}
+	if code, _ := e.post("/v1/app/auth/login", "", map[string]string{"email": email, "password": "correct-horse-1"}); code != http.StatusOK {
+		t.Fatalf("password changed by an invalid token: %d", code)
 	}
 }
 

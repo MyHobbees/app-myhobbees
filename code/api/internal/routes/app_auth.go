@@ -19,6 +19,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"golang.org/x/crypto/bcrypt"
 
@@ -34,11 +35,13 @@ const (
 	appTokenPurposePasswordReset = "password_reset"
 
 	appSessionTTL         = 30 * 24 * time.Hour
-	appActivationTTL      = 7 * 24 * time.Hour
+	AppActivationTTL      = 7 * 24 * time.Hour
 	appPasswordResetTTL   = time.Hour
 	appResetCooldown      = time.Minute
 	appLoginMaxFailures   = 5
 	appLoginFailureWindow = 15 * time.Minute
+
+	appResetMinDuration = 750 * time.Millisecond
 
 	appPasswordMinLength = 10
 	appPasswordMaxBytes  = 72
@@ -51,6 +54,15 @@ const (
 	msgPasswordRule       = "Password must be between 10 and 72 characters"
 )
 
+var AppBcryptCost = bcrypt.DefaultCost
+
+var AppResetMinDuration = appResetMinDuration
+
+type AppUserDB interface {
+	Exec(ctx context.Context, sql string, args ...any) (pgconn.CommandTag, error)
+	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
+}
+
 var (
 	dummyHashOnce sync.Once
 	dummyHash     []byte
@@ -58,7 +70,7 @@ var (
 
 func unknownUserHash() []byte {
 	dummyHashOnce.Do(func() {
-		dummyHash, _ = bcrypt.GenerateFromPassword([]byte("unknown-user-placeholder"), bcrypt.DefaultCost)
+		dummyHash, _ = bcrypt.GenerateFromPassword([]byte("unknown-user-placeholder"), AppBcryptCost)
 	})
 	return dummyHash
 }
@@ -84,12 +96,12 @@ func newAppToken() (string, error) {
 	return base64.RawURLEncoding.EncodeToString(b), nil
 }
 
-func IssueAppUserToken(ctx context.Context, pool *pgxpool.Pool, appUserID int64, purpose string, ttl time.Duration) (string, error) {
+func IssueAppUserToken(ctx context.Context, q AppUserDB, appUserID int64, purpose string, ttl time.Duration) (string, error) {
 	token, err := newAppToken()
 	if err != nil {
 		return "", err
 	}
-	_, err = pool.Exec(ctx, `
+	_, err = q.Exec(ctx, `
 		INSERT INTO app_user_tokens (app_user_id, purpose, token_hash, expires_at)
 		VALUES ($1, $2, $3, NOW() + $4 * INTERVAL '1 second')
 	`, appUserID, purpose, hashAppToken(token), int64(ttl.Seconds()))
@@ -99,7 +111,7 @@ func IssueAppUserToken(ctx context.Context, pool *pgxpool.Pool, appUserID int64,
 	return token, nil
 }
 
-func SendAppActivationEmail(ctx context.Context, pool *pgxpool.Pool, appUserID int64) error {
+func SendAppActivationEmail(ctx context.Context, pool AppUserDB, appUserID int64) error {
 	svc := mail.Default(ctx)
 	if !svc.Enabled() {
 		return mail.ErrDisabled
@@ -108,7 +120,7 @@ func SendAppActivationEmail(ctx context.Context, pool *pgxpool.Pool, appUserID i
 	if err := pool.QueryRow(ctx, `SELECT email, display_name FROM app_users WHERE id = $1`, appUserID).Scan(&email, &name); err != nil {
 		return err
 	}
-	token, err := IssueAppUserToken(ctx, pool, appUserID, appTokenPurposeActivation, appActivationTTL)
+	token, err := IssueAppUserToken(ctx, pool, appUserID, appTokenPurposeActivation, AppActivationTTL)
 	if err != nil {
 		return err
 	}
@@ -146,18 +158,34 @@ func AppAuth() chi.Router {
 	return r
 }
 
-func appLoginThrottled(ctx context.Context, pool *pgxpool.Pool, email string) (bool, error) {
-	var failures int
-	err := pool.QueryRow(ctx, `
-		SELECT COUNT(*) FROM app_login_attempts
-		WHERE email = $1 AND attempted_at > NOW() - $2 * INTERVAL '1 second'
-	`, email, int64(appLoginFailureWindow.Seconds())).Scan(&failures)
-	return failures >= appLoginMaxFailures, err
+func reserveAppLoginAttempt(ctx context.Context, pool *pgxpool.Pool, email string) (bool, error) {
+	tx, err := pool.Begin(ctx)
+	if err != nil {
+		return false, err
+	}
+	defer tx.Rollback(ctx)
+	if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext($1))`, email); err != nil {
+		return false, err
+	}
+	if _, err := tx.Exec(ctx, `DELETE FROM app_login_attempts WHERE attempted_at < NOW() - $1 * INTERVAL '1 second'`, int64(appLoginFailureWindow.Seconds())); err != nil {
+		return false, err
+	}
+	if _, err := tx.Exec(ctx, `INSERT INTO app_login_attempts (email) VALUES ($1)`, email); err != nil {
+		return false, err
+	}
+	var attempts int
+	if err := tx.QueryRow(ctx, `SELECT COUNT(*) FROM app_login_attempts WHERE email = $1`, email).Scan(&attempts); err != nil {
+		return false, err
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return false, err
+	}
+	return attempts <= appLoginMaxFailures, nil
 }
 
-func recordAppLoginFailure(ctx context.Context, pool *pgxpool.Pool, email string) {
-	if _, err := pool.Exec(ctx, `INSERT INTO app_login_attempts (email) VALUES ($1)`, email); err != nil {
-		log.Printf("app auth: record failure: %v", err)
+func clearAppLoginAttempts(ctx context.Context, pool *pgxpool.Pool, email string) {
+	if _, err := pool.Exec(ctx, `DELETE FROM app_login_attempts WHERE email = $1`, email); err != nil {
+		log.Printf("app auth: clear attempts: %v", err)
 	}
 }
 
@@ -177,13 +205,13 @@ func appLogin(w http.ResponseWriter, req *http.Request) {
 		return
 	}
 
-	throttled, err := appLoginThrottled(ctx, pool, email)
+	allowed, err := reserveAppLoginAttempt(ctx, pool, email)
 	if err != nil {
 		log.Printf("app auth: throttle: %v", err)
 		httpjson.Error(w, http.StatusBadGateway, "Could not verify credentials")
 		return
 	}
-	if throttled {
+	if !allowed {
 		httpjson.Error(w, http.StatusTooManyRequests, msgTooManyAttempts)
 		return
 	}
@@ -211,14 +239,11 @@ func appLogin(w http.ResponseWriter, req *http.Request) {
 	}
 	passwordOK := bcrypt.CompareHashAndPassword(compareAgainst, []byte(body.Password)) == nil
 	if !found || hash == nil || status != "active" || !passwordOK {
-		recordAppLoginFailure(ctx, pool, email)
 		httpjson.Error(w, http.StatusUnauthorized, msgInvalidCredentials)
 		return
 	}
 
-	if _, err := pool.Exec(ctx, `DELETE FROM app_login_attempts WHERE email = $1`, email); err != nil {
-		log.Printf("app auth: clear failures: %v", err)
-	}
+	clearAppLoginAttempts(ctx, pool, email)
 	if _, err := pool.Exec(ctx, `UPDATE app_users SET last_login_at = NOW() WHERE id = $1`, id); err != nil {
 		log.Printf("app auth: last login: %v", err)
 	}
@@ -232,7 +257,6 @@ func appLogin(w http.ResponseWriter, req *http.Request) {
 	httpjson.OK(w, http.StatusOK, map[string]any{"token": token, "user": profile})
 }
 
-// Same single-UPDATE atomic claim as ConsumeCredentialShare.
 func consumeAppUserToken(ctx context.Context, tx pgx.Tx, token, purpose string) (int64, bool, error) {
 	var userID int64
 	err := tx.QueryRow(ctx, `
@@ -265,7 +289,7 @@ func consumeTokenAndSetPassword(w http.ResponseWriter, req *http.Request, purpos
 		httpjson.Error(w, http.StatusBadGateway, "Could not update password")
 		return
 	}
-	hash, err := bcrypt.GenerateFromPassword([]byte(body.Password), bcrypt.DefaultCost)
+	hash, err := bcrypt.GenerateFromPassword([]byte(body.Password), AppBcryptCost)
 	if err != nil {
 		httpjson.Error(w, http.StatusInternalServerError, "Could not update password")
 		return
@@ -333,6 +357,7 @@ func appPasswordResetConfirm(w http.ResponseWriter, req *http.Request) {
 }
 
 func appPasswordResetRequest(w http.ResponseWriter, req *http.Request) {
+	started := time.Now()
 	var body struct {
 		Email string `json:"email"`
 	}
@@ -342,6 +367,7 @@ func appPasswordResetRequest(w http.ResponseWriter, req *http.Request) {
 	}
 	email := normalizeAppEmail(body.Email)
 	respond := func() {
+		time.Sleep(time.Until(started.Add(AppResetMinDuration)))
 		httpjson.OK(w, http.StatusOK, map[string]string{"message": msgResetRequested})
 	}
 
@@ -370,6 +396,14 @@ func appPasswordResetRequest(w http.ResponseWriter, req *http.Request) {
 		return
 	}
 
+	mailCtx, cancel := mailContext(ctx)
+	defer cancel()
+	svc := mail.Default(mailCtx)
+	if !svc.Enabled() {
+		respond()
+		return
+	}
+
 	var recent bool
 	if err := pool.QueryRow(ctx, `
 		SELECT EXISTS (
@@ -390,13 +424,6 @@ func appPasswordResetRequest(w http.ResponseWriter, req *http.Request) {
 	token, err := IssueAppUserToken(ctx, pool, id, appTokenPurposePasswordReset, appPasswordResetTTL)
 	if err != nil {
 		log.Printf("app auth: reset token: %v", err)
-		respond()
-		return
-	}
-	mailCtx, cancel := mailContext(ctx)
-	defer cancel()
-	svc := mail.Default(mailCtx)
-	if !svc.Enabled() {
 		respond()
 		return
 	}
@@ -436,7 +463,8 @@ func ChangeMyPassword(w http.ResponseWriter, req *http.Request) {
 	ctx := req.Context()
 	pool, err := db.Pool(ctx)
 	if err != nil {
-		httpjson.Error(w, http.StatusInternalServerError, "Database unavailable")
+		log.Printf("app auth: db pool: %v", err)
+		httpjson.Error(w, http.StatusBadGateway, "Could not update password")
 		return
 	}
 	var email string
@@ -447,34 +475,37 @@ func ChangeMyPassword(w http.ResponseWriter, req *http.Request) {
 		return
 	}
 	if err != nil {
-		httpjson.Error(w, http.StatusInternalServerError, "Could not update password")
+		log.Printf("app auth: change password lookup: %v", err)
+		httpjson.Error(w, http.StatusBadGateway, "Could not update password")
 		return
 	}
 	email = normalizeAppEmail(email)
 
-	throttled, err := appLoginThrottled(ctx, pool, email)
+	allowed, err := reserveAppLoginAttempt(ctx, pool, email)
 	if err != nil {
-		httpjson.Error(w, http.StatusInternalServerError, "Could not update password")
+		log.Printf("app auth: change password throttle: %v", err)
+		httpjson.Error(w, http.StatusBadGateway, "Could not update password")
 		return
 	}
-	if throttled {
+	if !allowed {
 		httpjson.Error(w, http.StatusTooManyRequests, msgTooManyAttempts)
 		return
 	}
 	if hash == nil || bcrypt.CompareHashAndPassword([]byte(*hash), []byte(body.Current)) != nil {
-		recordAppLoginFailure(ctx, pool, email)
 		httpjson.Error(w, http.StatusBadRequest, "Current password is incorrect")
 		return
 	}
 
-	newHash, err := bcrypt.GenerateFromPassword([]byte(body.New), bcrypt.DefaultCost)
+	newHash, err := bcrypt.GenerateFromPassword([]byte(body.New), AppBcryptCost)
 	if err != nil {
 		httpjson.Error(w, http.StatusInternalServerError, "Could not update password")
 		return
 	}
 	if _, err := pool.Exec(ctx, `UPDATE app_users SET password_hash = $2, updated_at = NOW() WHERE id = $1`, appUserID, string(newHash)); err != nil {
-		httpjson.Error(w, http.StatusInternalServerError, "Could not update password")
+		log.Printf("app auth: change password update: %v", err)
+		httpjson.Error(w, http.StatusBadGateway, "Could not update password")
 		return
 	}
+	clearAppLoginAttempts(ctx, pool, email)
 	httpjson.OK(w, http.StatusOK, map[string]bool{"ok": true})
 }
