@@ -209,3 +209,11 @@ func TestAutoLabelEnabled(t *testing.T) {
 		}
 	}
 }
+
+func TestSkipsAutoLabel(t *testing.T) {
+	create := json.RawMessage(`{"billing_reason":"subscription_create"}`)
+	cycle := json.RawMessage(`{"billing_reason":"subscription_cycle"}`)
+	if !skipsAutoLabel("invoice.paid", create) || skipsAutoLabel("invoice.paid", cycle) || skipsAutoLabel("checkout.session.completed", create) {
+		t.Fatal("only subscription_create invoices must be skipped")
+	}
+}
