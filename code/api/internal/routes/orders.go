@@ -430,7 +430,7 @@ var (
 	labelPollDelay    = 2 * time.Second
 )
 
-const labelRequestTimeout = 24 * time.Second
+const labelRequestTimeout = 22 * time.Second
 
 var errLabelNotReady = errors.New("label not ready")
 
@@ -627,8 +627,8 @@ func createOrderLabel(w http.ResponseWriter, req *http.Request) {
 	if errors.Is(err, errLabelNotReady) {
 		if boxtalOrderCancelled(ctx, client, shippingID) {
 			if _, err := pool.Exec(ctx, `
-				UPDATE orders SET easypost_shipment_id = NULL WHERE id = $1 AND label_url IS NULL
-			`, id); err != nil {
+				UPDATE orders SET easypost_shipment_id = NULL WHERE id = $1 AND label_url IS NULL AND easypost_shipment_id = $2
+			`, id, shippingID); err != nil {
 				log.Printf("orders: reset cancelled boxtal order %s for order %d: %v", shippingID, id, err)
 				httpjson.Error(w, http.StatusBadGateway, "Could not create label")
 				return
@@ -703,7 +703,7 @@ func refreshOrderTracking(ctx context.Context, w http.ResponseWriter, pool *pgxp
 }
 
 func cancelBoxtalOrder(client *boxtal.Client, orderID int64, shippingOrderID string) {
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 4*time.Second)
 	defer cancel()
 	if err := client.CancelShippingOrder(ctx, shippingOrderID); err != nil {
 		log.Printf("orders: cancel duplicate boxtal order %s for order %d: %v", shippingOrderID, orderID, err)
