@@ -3,8 +3,8 @@ import { useCallback } from 'react';
 import { Alert, Linking, StyleSheet, Text, View } from 'react-native';
 
 import { CText } from '@/components/community/c-text';
-import { AppButton } from '@/components/ui/app-button';
-import { CommunityColors } from '@/constants/community-style';
+import { PillButton } from '@/components/community/pill-button';
+import { CommunityColors, CommunityRadius } from '@/constants/community-style';
 import { isTrackable, shipmentStatusLabel } from '@/lib/shipments';
 import { themeById } from '@/lib/theme-style';
 import { useShipments } from '@/stores/use-shipments-store';
@@ -22,7 +22,7 @@ export function MyBoxesList() {
       return (
         <View style={styles.list}>
           <CText variant="small">{error ?? 'Chargement impossible'}</CText>
-          <AppButton label="Réessayer" variant="secondary" onPress={load} style={styles.retry} />
+          <PillButton label="Réessayer" variant="secondary" onPress={load} style={styles.retry} />
         </View>
       );
     }
@@ -47,7 +47,7 @@ export function MyBoxesList() {
               <CText variant="caption">{shipmentStatusLabel(shipment)}</CText>
             </View>
             {isTrackable(shipment) && (
-              <AppButton
+              <PillButton
                 label="Suivre"
                 variant="secondary"
                 onPress={() =>
@@ -75,7 +75,7 @@ const styles = StyleSheet.create({
   emojiWrap: {
     width: 44,
     height: 44,
-    borderRadius: 9999,
+    borderRadius: CommunityRadius.pill,
     backgroundColor: CommunityColors.blue100,
     alignItems: 'center',
     justifyContent: 'center',

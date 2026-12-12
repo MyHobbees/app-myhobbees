@@ -7,7 +7,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { CText } from '@/components/community/c-text';
 import { FormField } from '@/components/community/form-field';
 import { InitialsAvatar } from '@/components/community/initials-avatar';
-import { AppButton } from '@/components/ui/app-button';
+import { PillButton } from '@/components/community/pill-button';
 import { TopBar } from '@/components/community/top-bar';
 import { CommunityButtonSize, CommunityColors, CommunityRadius } from '@/constants/community-style';
 import { ApiError, profileApi, uploadAvatar, type AppProfile } from '@/lib/api';
@@ -104,7 +104,7 @@ export default function EditProfileScreen() {
         <View style={styles.inner}>
           <View style={styles.avatarBlock}>
             <InitialsAvatar name={name} uri={picked?.uri ?? avatarUri} size={96} color={CommunityColors.yellow500} />
-            <AppButton label="Choisir une photo" variant="secondary" icon={ImagePlus} onPress={pickAvatar} />
+            <PillButton label="Choisir une photo" variant="secondary" icon={ImagePlus} onPress={pickAvatar} />
           </View>
 
           <View style={styles.card}>
@@ -126,7 +126,7 @@ export default function EditProfileScreen() {
             </CText>
           ) : null}
 
-          <AppButton
+          <PillButton
             label={saving ? 'Enregistrement…' : 'Enregistrer'}
             onPress={save}
             disabled={saving}

@@ -5,9 +5,9 @@ import { Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CText } from '@/components/community/c-text';
-import { IconButton } from '@/components/ui/icon-button';
+import { IconButton } from '@/components/community/icon-button';
 import { InitialsAvatar } from '@/components/community/initials-avatar';
-import { AppButton } from '@/components/ui/app-button';
+import { PillButton } from '@/components/community/pill-button';
 import { ToggleSwitch } from '@/components/community/toggle-switch';
 import { DifficultySelector } from '@/components/difficulty-selector';
 import { MyBoxesList } from '@/components/my-boxes-list';
@@ -170,7 +170,7 @@ export default function ProfileScreen() {
         ))}
       </View>
       <View style={styles.actionEnd}>
-        <AppButton label="Modifier mes informations" onPress={edit} />
+        <PillButton label="Modifier mes informations" onPress={edit} />
       </View>
     </Card>
   ) : (
@@ -181,14 +181,15 @@ export default function ProfileScreen() {
       {infoRows.map((row, index) => (
         <Pressable
           key={row.label}
-          accessibilityRole="button"
+          accessibilityRole={row.label === 'E-mail' ? undefined : 'button'}
+          disabled={row.label === 'E-mail'}
           onPress={edit}
           style={[styles.infoRow, index < infoRows.length - 1 && styles.infoRowBorder]}>
           <View style={styles.grow}>
             <CText variant="caption">{row.label}</CText>
             <CText variant="smallStrong">{row.value || '—'}</CText>
           </View>
-          <ChevronRight size={20} color={CommunityColors.ink} />
+          {row.label === 'E-mail' ? null : <ChevronRight size={20} color={CommunityColors.ink} />}
         </Pressable>
       ))}
     </View>

@@ -5,8 +5,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CText } from '@/components/community/c-text';
 import { CInput } from '@/components/community/form-field';
-import { IconButton } from '@/components/ui/icon-button';
-import { AppButton } from '@/components/ui/app-button';
+import { IconButton } from '@/components/community/icon-button';
+import { PillButton } from '@/components/community/pill-button';
 import { CommunityButtonSize, CommunityColors, CommunityRadius } from '@/constants/community-style';
 import { useIsDesktop } from '@/hooks/use-is-desktop';
 import { ratingWord } from '@/lib/community';
@@ -32,7 +32,7 @@ export function RatingModal({ visible, onClose, ...sheet }: RatingModalProps) {
 
 function RatingSheet({
   boxTitle,
-  title = 'Bravo, box terminée !',
+  title = 'Tutoriel terminé, bravo !',
   initialStars = 0,
   initialComment = '',
   onSubmit,
@@ -85,7 +85,7 @@ function RatingSheet({
             <CText variant="small" style={styles.center}>
               Ton avis nous aide à composer les prochaines box.
             </CText>
-            <AppButton label="Fermer" onPress={onClose} style={[CommunityButtonSize.large, styles.fullWidth]} />
+            <PillButton label="Fermer" onPress={onClose} style={[CommunityButtonSize.large, styles.fullWidth]} />
           </>
         ) : (
           <>
@@ -146,12 +146,12 @@ function RatingSheet({
 
             {desktop ? (
               <View style={styles.desktopActions}>
-                <AppButton label="Plus tard" variant="outline" onPress={onClose} />
-                <AppButton label="Envoyer mon avis" disabled={stars === 0 || sending} onPress={() => void submit()} />
+                <PillButton label="Plus tard" variant="outline" onPress={onClose} />
+                <PillButton label="Envoyer mon avis" disabled={stars === 0 || sending} onPress={() => void submit()} />
               </View>
             ) : (
               <View style={styles.mobileActions}>
-                <AppButton
+                <PillButton
                   label="Envoyer mon avis"
                   disabled={stars === 0 || sending}
                   onPress={() => void submit()}

@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Bell } from 'lucide-react-native';
-import { Platform, StyleSheet, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, View } from 'react-native';
 
 import { CText } from '@/components/community/c-text';
+import { PillButton } from '@/components/community/pill-button';
 import { ToggleSwitch } from '@/components/community/toggle-switch';
 import { ThemedText } from '@/components/themed-text';
 import { AppButton } from '@/components/ui/app-button';
@@ -89,12 +90,23 @@ export function PushPreference() {
   );
 }
 
-export function PushOptInCard() {
-  const { state, busy, enable } = usePushState();
+function usePushOptIn() {
+  const push = usePushState();
   const points = useProgressionStore((s) => s.progress?.points ?? 0);
-  const [dismissed] = useState(() => isPushOptInDismissed());
+  const [dismissed, setDismissed] = useState(() => isPushOptInDismissed());
 
-  if (!canOfferPush(state, points > 0, dismissed)) return null;
+  const close = () => {
+    dismissPushOptIn();
+    setDismissed(true);
+  };
+
+  return { ...push, offer: canOfferPush(push.state, points > 0, dismissed), close };
+}
+
+export function PushOptInCard() {
+  const { state, busy, enable, offer, close } = usePushOptIn();
+
+  if (!offer) return null;
 
   return (
     <View style={styles.card}>
@@ -109,23 +121,23 @@ export function PushOptInCard() {
             : 'Autorise les notifications de ton navigateur pour être prévenu(e) même quand MyHobbees est fermé.'}
         </CText>
       </View>
-      {state === 'idle' && <AppButton label="Activer" variant="secondary" disabled={busy} onPress={enable} />}
+      <View style={styles.cardActions}>
+        {state === 'idle' && <PillButton label="Activer" variant="secondary" disabled={busy} onPress={enable} />}
+        <Pressable accessibilityRole="button" onPress={close} hitSlop={8} style={styles.later}>
+          <CText variant="smallStrong" color={CommunityColors.red700}>
+            Plus tard
+          </CText>
+        </Pressable>
+      </View>
     </View>
   );
 }
 
 export function PushOptInBanner() {
   const theme = useTheme();
-  const { state, busy, enable } = usePushState();
-  const points = useProgressionStore((s) => s.progress?.points ?? 0);
-  const [dismissed, setDismissed] = useState(() => isPushOptInDismissed());
+  const { state, busy, enable, offer, close } = usePushOptIn();
 
-  if (!canOfferPush(state, points > 0, dismissed)) return null;
-
-  const close = () => {
-    dismissPushOptIn();
-    setDismissed(true);
-  };
+  if (!offer) return null;
 
   return (
     <View style={[styles.banner, { backgroundColor: theme.brandSoft }]}>
@@ -172,6 +184,15 @@ const styles = StyleSheet.create({
     borderRadius: CommunityRadius.pill,
     backgroundColor: CommunityColors.white,
     alignItems: 'center',
+    justifyContent: 'center',
+  },
+  cardActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  later: {
+    height: 40,
     justifyContent: 'center',
   },
   cardTexts: {

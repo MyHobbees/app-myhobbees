@@ -3,8 +3,8 @@ import { useCallback, useRef, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { CText } from '@/components/community/c-text';
-import { AppButton } from '@/components/ui/app-button';
-import { CommunityColors } from '@/constants/community-style';
+import { PillButton } from '@/components/community/pill-button';
+import { CommunityColors, CommunityRadius } from '@/constants/community-style';
 import { useIsDesktop } from '@/hooks/use-is-desktop';
 import {
   DifficultyDescriptions,
@@ -49,7 +49,7 @@ export function DifficultySelector() {
       return (
         <View style={styles.container}>
           <CText variant="small">{error ?? 'Chargement impossible'}</CText>
-          <AppButton label="Réessayer" variant="secondary" onPress={load} style={styles.retry} />
+          <PillButton label="Réessayer" variant="secondary" onPress={load} style={styles.retry} />
         </View>
       );
     }
@@ -132,13 +132,13 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: 4,
     padding: 4,
-    borderRadius: 9999,
+    borderRadius: CommunityRadius.pill,
     backgroundColor: CommunityColors.cream,
   },
   segment: {
     flex: 1,
     height: 40,
-    borderRadius: 9999,
+    borderRadius: CommunityRadius.pill,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 4,

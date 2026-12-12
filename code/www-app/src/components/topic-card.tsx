@@ -5,7 +5,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { CText } from '@/components/community/c-text';
 import { InitialsAvatar } from '@/components/community/initials-avatar';
-import { Badge } from '@/components/ui/badge';
+import { TagBadge } from '@/components/community/tag-badge';
 import { CommunityColors, CommunityRadius } from '@/constants/community-style';
 import { useIsDesktop } from '@/hooks/use-is-desktop';
 import { authorName, type Topic } from '@/lib/forum-api';
@@ -39,7 +39,7 @@ export function TopicCard({ topic, onSelect, selected }: TopicCardProps) {
           <CText variant="smallStrong" style={styles.grow} numberOfLines={1}>
             {name}
           </CText>
-          {topic.tag ? <Badge label={tagLabel(topic.tag.name)} tone={tagToneFor(topic.tag.theme)} /> : null}
+          {topic.tag ? <TagBadge label={tagLabel(topic.tag.name)} tone={tagToneFor(topic.tag.theme)} /> : null}
         </View>
         <CText variant="title">{topic.title}</CText>
         <View style={styles.metaRow}>
@@ -61,7 +61,7 @@ export function TopicCard({ topic, onSelect, selected }: TopicCardProps) {
           </CText>
           <CText variant="caption">{timeAgo(topic.createdAt)}</CText>
         </View>
-        {topic.tag ? <Badge label={tagLabel(topic.tag.name)} tone={tagToneFor(topic.tag.theme)} /> : null}
+        {topic.tag ? <TagBadge label={tagLabel(topic.tag.name)} tone={tagToneFor(topic.tag.theme)} /> : null}
       </View>
 
       <CText variant="title">{topic.title}</CText>

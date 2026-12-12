@@ -6,8 +6,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { TopicDetail } from '@/app/community/topic/[id]';
 import { CText } from '@/components/community/c-text';
-import { Chip } from '@/components/ui/chip';
-import { AppButton } from '@/components/ui/app-button';
+import { FilterChip } from '@/components/community/filter-chip';
+import { PillButton } from '@/components/community/pill-button';
 import { NotificationsBell } from '@/components/notifications-bell';
 import { TopicCard } from '@/components/topic-card';
 import { BottomTabInset } from '@/constants/theme';
@@ -62,9 +62,9 @@ export default function CommunityScreen() {
 
   const tagChips = (
     <>
-      <Chip label="Tous" selected={tag === null} onPress={() => setTag(null)} />
+      <FilterChip label="Tous" selected={tag === null} onPress={() => setTag(null)} />
       {boxTags.map((box) => (
-        <Chip
+        <FilterChip
           key={box.id}
           label={tagLabel(box.name)}
           selected={tag === box.id}
@@ -110,7 +110,7 @@ export default function CommunityScreen() {
   const emptyState = feed.loading ? null : feed.error ? (
     <View style={styles.state}>
       <CText variant="small">{feed.error}</CText>
-      <AppButton label="Réessayer" variant="secondary" onPress={() => loadFeed(params)} />
+      <PillButton label="Réessayer" variant="secondary" onPress={() => loadFeed(params)} />
     </View>
   ) : (
     <View style={styles.state}>
@@ -145,7 +145,7 @@ export default function CommunityScreen() {
           refreshing={feed.loading && feed.ids.length === 0}
           onRefresh={() => loadFeed(params)}
         />
-        <AppButton
+        <PillButton
           label="Nouveau sujet"
           icon={Plus}
           onPress={openNew}
@@ -163,7 +163,7 @@ export default function CommunityScreen() {
             <CText variant="h1">La ruche</CText>
             <CText variant="body">Partage tes créations, pose tes questions et encourage les autres !</CText>
           </View>
-          <AppButton label="Nouveau sujet" icon={Plus} onPress={openNew} style={CommunityButtonSize.large} />
+          <PillButton label="Nouveau sujet" icon={Plus} onPress={openNew} style={CommunityButtonSize.large} />
         </View>
 
         <View style={styles.desktopChips}>

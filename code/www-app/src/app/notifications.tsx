@@ -1,5 +1,6 @@
 import { Stack, useRouter } from 'expo-router';
 import {
+  ArrowLeft,
   CornerDownLeft,
   Flame,
   Heart,
@@ -14,9 +15,10 @@ import { ActivityIndicator, FlatList, Linking, Platform, Pressable, StyleSheet, 
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CText } from '@/components/community/c-text';
-import { Chip } from '@/components/ui/chip';
-import { AppButton } from '@/components/ui/app-button';
+import { FilterChip } from '@/components/community/filter-chip';
+import { PillButton } from '@/components/community/pill-button';
 import { TopBar } from '@/components/community/top-bar';
+import { IconButton } from '@/components/community/icon-button';
 import { PushOptInCard } from '@/components/push-opt-in';
 import { CommunityColors, CommunityRadius } from '@/constants/community-style';
 import { useIsDesktop } from '@/hooks/use-is-desktop';
@@ -126,7 +128,7 @@ export default function NotificationsScreen() {
           <CText variant="small" style={styles.centered}>
             {error}
           </CText>
-          <AppButton label="Réessayer" variant="secondary" onPress={refresh} />
+          <PillButton label="Réessayer" variant="secondary" onPress={refresh} />
         </View>
       );
     }
@@ -155,10 +157,16 @@ export default function NotificationsScreen() {
           ListHeaderComponent={
             <View style={styles.desktopHeader}>
               <View style={styles.titleRow}>
+                <IconButton
+                  icon={ArrowLeft}
+                  tone="white"
+                  label="Retour"
+                  onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
+                />
                 <CText variant="h1" style={styles.grow}>
                   Notifications
                 </CText>
-                <AppButton
+                <PillButton
                   label="Tout marquer comme lu"
                   variant="outline"
                   disabled={unreadCount === 0}
@@ -168,7 +176,7 @@ export default function NotificationsScreen() {
               <PushOptInCard />
               <View style={styles.chips}>
                 {notificationFilters.map((entry) => (
-                  <Chip
+                  <FilterChip
                     key={entry.id}
                     label={entry.label}
                     selected={filter === entry.id}

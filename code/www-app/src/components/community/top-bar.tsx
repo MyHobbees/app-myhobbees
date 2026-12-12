@@ -5,7 +5,7 @@ import { Platform, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CText } from '@/components/community/c-text';
-import { IconButton } from '@/components/ui/icon-button';
+import { IconButton } from '@/components/community/icon-button';
 
 type TopBarProps = {
   title: string;

@@ -17,10 +17,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CommentRow } from '@/components/comment-row';
 import { CText } from '@/components/community/c-text';
 import { CInput } from '@/components/community/form-field';
-import { IconButton } from '@/components/ui/icon-button';
+import { IconButton } from '@/components/community/icon-button';
 import { InitialsAvatar } from '@/components/community/initials-avatar';
-import { AppButton } from '@/components/ui/app-button';
-import { Badge } from '@/components/ui/badge';
+import { PillButton } from '@/components/community/pill-button';
+import { TagBadge } from '@/components/community/tag-badge';
 import { TopBar } from '@/components/community/top-bar';
 import { ReportModal, type ReportTarget } from '@/components/report-modal';
 import { CommunityColors, CommunityRadius, CommunitySkyFill } from '@/constants/community-style';
@@ -79,7 +79,7 @@ export function TopicDetail({ id, embedded }: { id: number; embedded?: boolean }
 
   const name = authorName(topic.author);
   const photos = topic.images.filter((image) => image.url);
-  const tag = topic.tag ? <Badge label={tagLabel(topic.tag.name)} tone={tagToneFor(topic.tag.theme)} /> : null;
+  const tag = topic.tag ? <TagBadge label={tagLabel(topic.tag.name)} tone={tagToneFor(topic.tag.theme)} /> : null;
   const canSend = !!text.trim() && !sending;
 
   async function pickPhoto() {
@@ -141,6 +141,7 @@ export function TopicDetail({ id, embedded }: { id: number; embedded?: boolean }
       <View style={styles.row}>
         <Pressable
           accessibilityRole="button"
+          accessibilityLabel={topic.likedByMe ? 'Je n’aime plus' : 'J’aime'}
           accessibilityState={{ selected: topic.likedByMe }}
           onPress={() => toggleTopicLike(id)}
           style={[styles.likePill, topic.likedByMe ? styles.likePillOn : styles.likePillOff]}>
@@ -247,7 +248,7 @@ export function TopicDetail({ id, embedded }: { id: number; embedded?: boolean }
           style={styles.composerTextarea}
         />
         <IconButton icon={ImagePlus} tone="blue" style={CommunitySkyFill} label="Ajouter une photo" onPress={pickPhoto} disabled={sending} />
-        <AppButton label="Publier" disabled={!canSend} onPress={submit} />
+        <PillButton label="Publier" disabled={!canSend} onPress={submit} />
       </View>
     </View>
   ) : (
@@ -257,7 +258,7 @@ export function TopicDetail({ id, embedded }: { id: number; embedded?: boolean }
         <CInput
           value={text}
           onChangeText={setText}
-          placeholder="Écris un commentaire…"
+          placeholder={replyTo ? `Répondre à ${replyTo.author}…` : 'Écris un commentaire…'}
           tone="cream"
           radius={CommunityRadius.pill}
           style={styles.composerInput}
