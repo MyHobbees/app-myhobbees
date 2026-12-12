@@ -54,6 +54,7 @@ func New() *chi.Mux {
 		// plan listings feed www-shop and expose active plans only. Nothing
 		// else belongs in this section.
 		r.Mount("/auth", routes.Auth())
+		r.Mount("/app/auth", routes.AppAuth())
 		r.Post("/leads", routes.CreateLead)
 		r.Post("/credential-shares", routes.ConsumeCredentialShare)
 		// CreateCheckoutSession: a visitor who isn't logged in must be able
