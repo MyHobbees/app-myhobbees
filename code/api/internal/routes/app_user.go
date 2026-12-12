@@ -52,5 +52,8 @@ func App() chi.Router {
 		})
 	})
 
+	r.Post("/tutorials/{id}/steps/{stepId}/complete", CompleteTutorialStep)
+	r.Get("/me/progress", GetMyProgress)
+
 	return r
 }
