@@ -485,7 +485,8 @@ func createForumComment(w http.ResponseWriter, req *http.Request) {
 
 	ctx := req.Context()
 	var topicStatus string
-	err := pool.QueryRow(ctx, `SELECT status FROM forum_topics WHERE id = $1`, topicID).Scan(&topicStatus)
+	var topicAuthor int
+	err := pool.QueryRow(ctx, `SELECT status, author_id FROM forum_topics WHERE id = $1`, topicID).Scan(&topicStatus, &topicAuthor)
 	if errors.Is(err, pgx.ErrNoRows) || (err == nil && topicStatus != "visible") {
 		httpjson.Error(w, http.StatusNotFound, "Sujet introuvable")
 		return
@@ -495,13 +496,16 @@ func createForumComment(w http.ResponseWriter, req *http.Request) {
 		return
 	}
 
+	var parentAuthor *int
 	if body.ParentID != nil {
 		var parent *commentRef
 		ref := commentRef{}
-		err := pool.QueryRow(ctx, `SELECT topic_id, parent_id, status FROM forum_comments WHERE id = $1`, *body.ParentID).
-			Scan(&ref.TopicID, &ref.ParentID, &ref.Status)
+		var authorID int
+		err := pool.QueryRow(ctx, `SELECT topic_id, parent_id, status, author_id FROM forum_comments WHERE id = $1`, *body.ParentID).
+			Scan(&ref.TopicID, &ref.ParentID, &ref.Status, &authorID)
 		if err == nil {
 			parent = &ref
+			parentAuthor = &authorID
 		} else if !errors.Is(err, pgx.ErrNoRows) {
 			forumServerError(w, "load parent", err)
 			return
@@ -546,6 +550,7 @@ func createForumComment(w http.ResponseWriter, req *http.Request) {
 		forumServerError(w, "commit", err)
 		return
 	}
+	notifyComment(ctx, pool, userID, topicID, topicAuthor, parentAuthor, body.Body)
 
 	node := &forumCommentNode{Replies: []*forumCommentNode{}}
 	err = pool.QueryRow(ctx, `
@@ -644,12 +649,13 @@ func setForumLike(w http.ResponseWriter, req *http.Request, liked bool) {
 	defer tx.Rollback(ctx)
 
 	var visible bool
-	visibleSQL := `SELECT status = 'visible' FROM forum_topics WHERE id = $1 FOR UPDATE`
+	var authorID, likeTopicID int
+	visibleSQL := `SELECT status = 'visible', author_id, id FROM forum_topics WHERE id = $1 FOR UPDATE`
 	if body.TargetType == "comment" {
-		visibleSQL = `SELECT c.status = 'visible' AND t.status = 'visible' FROM forum_comments c
+		visibleSQL = `SELECT c.status = 'visible' AND t.status = 'visible', c.author_id, c.topic_id FROM forum_comments c
 			JOIN forum_topics t ON t.id = c.topic_id WHERE c.id = $1 FOR UPDATE OF c`
 	}
-	err = tx.QueryRow(ctx, visibleSQL, body.TargetID).Scan(&visible)
+	err = tx.QueryRow(ctx, visibleSQL, body.TargetID).Scan(&visible, &authorID, &likeTopicID)
 	if errors.Is(err, pgx.ErrNoRows) || (err == nil && !visible) {
 		httpjson.Error(w, http.StatusNotFound, "Contenu introuvable")
 		return
@@ -693,6 +699,9 @@ func setForumLike(w http.ResponseWriter, req *http.Request, liked bool) {
 	if err := tx.Commit(ctx); err != nil {
 		forumServerError(w, "commit", err)
 		return
+	}
+	if liked && changed == 1 {
+		notifyLike(ctx, pool, userID, authorID, body.TargetType, body.TargetID, likeTopicID)
 	}
 	httpjson.OK(w, http.StatusOK, map[string]any{"liked": liked, "likesCount": likes})
 }
@@ -777,6 +786,7 @@ func createForumReport(w http.ResponseWriter, req *http.Request) {
 		forumServerError(w, "count reports", err)
 		return
 	}
+	autoHidden := false
 	if reportReachesThreshold(open) {
 		hidden, err := tx.Exec(ctx, fmt.Sprintf(`UPDATE %s SET status = 'hidden' WHERE id = $1 AND status = 'visible'`, table), body.TargetID)
 		if err != nil {
@@ -784,6 +794,7 @@ func createForumReport(w http.ResponseWriter, req *http.Request) {
 			return
 		}
 		if hidden.RowsAffected() > 0 {
+			autoHidden = true
 			if _, err := tx.Exec(ctx, `
 				INSERT INTO moderation_actions (admin_id, action, target_type, target_id, reason)
 				VALUES (NULL, 'hide', $1, $2, $3)`, body.TargetType, body.TargetID,
@@ -802,6 +813,9 @@ func createForumReport(w http.ResponseWriter, req *http.Request) {
 	if err := tx.Commit(ctx); err != nil {
 		forumServerError(w, "commit", err)
 		return
+	}
+	if autoHidden {
+		notifyContentModerated(ctx, pool, "hide", body.TargetType, body.TargetID)
 	}
 	httpjson.OK(w, http.StatusCreated, map[string]any{"reported": true})
 }

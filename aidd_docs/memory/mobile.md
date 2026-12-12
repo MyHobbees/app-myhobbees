@@ -19,6 +19,15 @@ flowchart LR
 
 - Tabs use `expo-router/unstable-native-tabs` (`src/components/app-tabs.tsx`, with a `.web.tsx` fallback for the web target)
 
+## Desktop web layout (#88)
+
+- Breakpoint 1024 px, content max 1200 px, constants and pure helpers in `src/lib/layout.ts` (tested in `src/lib/__tests__/layout.test.ts`); `useIsDesktop()` (`src/hooks/use-is-desktop.ts`) is true only on web at or above the breakpoint, so native and narrow windows keep the mobile layout and switch live on resize
+- `app-tabs.web.tsx` renders a full-width top bar on desktop (logo, Accueil, Tutos, La ruche, bell with unread badge, profile) and the previous floating pill below the breakpoint
+- Two columns through `ResponsiveColumns` + `SideColumn` (`src/components/responsive-columns.tsx`): children keep their mobile order, only wrapping a block in `SideColumn` sends it to the side column on desktop; used by Home, tutorial player (steps on the side), Profile (identity on the left)
+- `ResponsiveGrid` (3 columns) for the tutorial catalogue; Ruche shows the feed beside `TopicDetail` (exported from `community/topic/[id].tsx`, `TopicCard` takes `onSelect`)
+- `DialogFrame` turns `community/new` into a centred dialog (`transparentModal` in `_layout.tsx`); `RatingModal` fades instead of sliding. `notifications` and `profile/edit` stay full-screen modals
+- Focus ring: global `:focus-visible` rule in `src/global.css`
+
 ## Native access
 
 - `expo-image-picker` for the avatar/post photos (photos permission declared in `app.json`); `profile/edit` validates the picked asset client-side (`src/lib/avatar.ts`: jpeg/png/webp, 5 MB) before the pre-signed upload, shows initials on a palette colour without an avatar
@@ -28,6 +37,7 @@ flowchart LR
 
 - `zustand` stores (`src/stores/use-profile-store.ts`, `use-progression-store.ts`) hold profile and progression (XP, badges, downloads, ratings) in memory only, with no `persist` middleware — state resets on app restart
 - The community tab, topic and new-topic screens call `/v1/app/forum` through `src/lib/forum-api.ts` and `src/stores/use-forum-store.ts` (cursor-paginated feeds, optimistic likes with rollback, photo uploads through pre-signed PUT with progress)
+- The notifications screen (modal), the bell badge and the profile toggles call `/v1/app/notifications` and `/v1/app/me/notification-preferences` through `src/lib/notifications-api.ts` and `src/stores/use-notifications-store.ts` (cursor pagination, optimistic read and preference changes with rollback, cleared on logout); the notifications mock is gone
 - Everything else still comes from static fixtures in `src/lib/mock/`
 
 ## Build and release

@@ -4,6 +4,7 @@ import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
+import { DialogFrame } from '@/components/dialog-frame';
 import { ThemedText } from '@/components/themed-text';
 import { AppButton } from '@/components/ui/app-button';
 import { AppInput } from '@/components/ui/app-input';
@@ -75,6 +76,7 @@ export default function NewTopicScreen() {
   }
 
   return (
+    <DialogFrame title="Nouveau sujet">
     <ScrollView
       style={{ backgroundColor: theme.background }}
       contentContainerStyle={styles.scroll}>
@@ -159,6 +161,7 @@ export default function NewTopicScreen() {
         />
       </View>
     </ScrollView>
+    </DialogFrame>
   );
 }
 

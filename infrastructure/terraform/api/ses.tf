@@ -52,7 +52,6 @@ resource "aws_iam_role_policy" "SesSend" {
       Effect = "Allow"
       Action = [
         "ses:SendEmail",
-        "ses:SendRawEmail",
       ]
       Resource = [for domain in local.ses_domains : aws_ses_domain_identity.SendingDomain[domain].arn]
     }]
