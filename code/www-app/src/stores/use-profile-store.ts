@@ -5,7 +5,7 @@ import { initialProfile, type UserProfile } from '@/lib/mock/user';
 
 type ProfileState = UserProfile & {
   updateInfo: (partial: Partial<Pick<UserProfile, 'firstName' | 'lastName' | 'email' | 'bio'>>) => void;
-  setAvatarUri: (uri: string) => void;
+  setAvatarUri: (uri: string | null) => void;
   setPresetAvatar: (presetId: string) => void;
   setDifficulty: (difficulty: Difficulty) => void;
 };

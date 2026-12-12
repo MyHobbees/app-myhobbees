@@ -13,7 +13,10 @@ import { BadgeMedal } from '@/components/ui/badge-medal';
 import { SectionHeader } from '@/components/ui/section-header';
 import { Fonts, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { profileApi } from '@/lib/api';
+import { initialsOf, paletteColorFor } from '@/lib/avatar';
 import { presetAvatars } from '@/lib/mock/user';
+import { useAuthStore } from '@/stores/use-auth-store';
 import { useCatalogue } from '@/stores/use-catalogue-store';
 import { useProfileStore } from '@/stores/use-profile-store';
 import { completedTutorialsCount, useProgressionStore } from '@/stores/use-progression-store';
@@ -22,6 +25,8 @@ export default function ProfileScreen() {
   const router = useRouter();
   const theme = useTheme();
   const profile = useProfileStore();
+  const authUser = useAuthStore((s) => s.user);
+  const setAvatarUri = useProfileStore((s) => s.setAvatarUri);
   const progress = useProgressionStore((s) => s.progress);
   const refresh = useProgressionStore((s) => s.refresh);
   useCatalogue();
@@ -33,6 +38,13 @@ export default function ProfileScreen() {
 
   const xp = progress?.points ?? 0;
   const streakDays = progress?.streak ?? 0;
+
+  useEffect(() => {
+    profileApi
+      .get()
+      .then((p) => setAvatarUri(p.avatarUrl || null))
+      .catch(() => {});
+  }, [setAvatarUri]);
 
   const preset = presetAvatars.find((p) => p.id === profile.presetAvatarId);
   const stats = [
@@ -46,9 +58,15 @@ export default function ProfileScreen() {
       <ScreenHeader title="Profil" />
 
       <View style={styles.identity}>
-        <Avatar uri={profile.avatarUri} emoji={preset?.emoji} backgroundColor={preset?.background} size={84} />
+        <Avatar
+          uri={profile.avatarUri}
+          initials={authUser?.displayName ? initialsOf(authUser.displayName) : undefined}
+          emoji={preset?.emoji}
+          backgroundColor={authUser?.displayName ? paletteColorFor(authUser.username) : preset?.background}
+          size={84}
+        />
         <ThemedText type="subtitle" style={styles.name}>
-          {profile.firstName} {profile.lastName}
+          {authUser?.displayName ?? `${profile.firstName} ${profile.lastName}`}
         </ThemedText>
         <View style={[styles.levelChip, { backgroundColor: theme.brandSoft }]}>
           <ThemedText type="smallBold" style={{ color: theme.brand }}>

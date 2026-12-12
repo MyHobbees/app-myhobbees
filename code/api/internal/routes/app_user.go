@@ -61,6 +61,10 @@ func App() chi.Router {
 	r.Post("/tutorials/{id}/steps/{stepId}/complete", CompleteTutorialStep)
 	r.Get("/me/progress", GetMyProgress)
 	r.Post("/me/password", ChangeMyPassword)
+	r.Get("/me/profile", GetMyProfile)
+	r.Patch("/me", UpdateMyProfile)
+	r.Post("/me/avatar", PresignMyAvatar)
+	r.Put("/me/avatar/complete", CompleteMyAvatar)
 
 	r.Post("/billing-portal", AppCustomerPortalSession)
 
