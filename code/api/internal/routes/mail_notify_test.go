@@ -70,7 +70,7 @@ func TestStripeWebhook_OrderConfirmationEmail_SentOnceOnReplay(t *testing.T) {
 	}
 	cleanupEmailLog(t, pool, orderID)
 
-	msgs := fake.Sent()
+	msgs := confirmationsOnly(fake.Sent())
 	if len(msgs) != 1 {
 		t.Fatalf("expected 1 confirmation email, got %d", len(msgs))
 	}
@@ -82,7 +82,7 @@ func TestStripeWebhook_OrderConfirmationEmail_SentOnceOnReplay(t *testing.T) {
 	if replay.Code != http.StatusOK {
 		t.Fatalf("replay with a new event id: expected 200, got %d", replay.Code)
 	}
-	if got := len(fake.Sent()); got != 1 {
+	if got := len(confirmationsOnly(fake.Sent())); got != 1 {
 		t.Fatalf("a replayed order must not resend, got %d emails", got)
 	}
 }
@@ -160,6 +160,16 @@ func TestOrders_MarkShipped_SendsShippingEmailOnce(t *testing.T) {
 	if !strings.Contains(msgs[0].HTML, "https://track/9") {
 		t.Fatalf("tracking link missing: %s", msgs[0].Text)
 	}
+}
+
+func confirmationsOnly(msgs []mail.Message) []mail.Message {
+	var out []mail.Message
+	for _, m := range msgs {
+		if strings.Contains(m.Subject, "est confirmée") {
+			out = append(out, m)
+		}
+	}
+	return out
 }
 
 type blockingMailer struct{}

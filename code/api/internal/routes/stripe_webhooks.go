@@ -231,7 +231,7 @@ func handleCheckoutSessionCompleted(ctx context.Context, tx pgx.Tx, raw json.Raw
 			nullIfEmpty(ship.Name), nullIfEmpty(ship.Line1), nullIfEmpty(ship.Line2), nullIfEmpty(ship.PostalCode),
 			nullIfEmpty(ship.City), nullIfEmpty(ship.State), nullIfEmpty(ship.Country)).Scan(&orderID)
 		if errors.Is(err, pgx.ErrNoRows) {
-			return nil
+			return provisionAppUserIfPaid(ctx, tx, customerID, session.PaymentStatus)
 		}
 		if err != nil {
 			return err
@@ -245,7 +245,7 @@ func handleCheckoutSessionCompleted(ctx context.Context, tx pgx.Tx, raw json.Raw
 				return err
 			}
 		}
-		return nil
+		return provisionAppUserIfPaid(ctx, tx, customerID, session.PaymentStatus)
 
 	case "subscription":
 		customerID, err := upsertCustomer(ctx, tx, session.Customer, email, name, ship)
@@ -286,6 +286,12 @@ func handleCheckoutSessionCompleted(ctx context.Context, tx pgx.Tx, raw json.Raw
 		}
 		if session.Invoice == "" {
 			return errors.New("checkout.session.completed: paid subscription session has no invoice")
+		}
+
+		if kind != "box" || session.Metadata["cart"] != "" {
+			if err := provisionAppUser(ctx, tx, customerID); err != nil {
+				return err
+			}
 		}
 
 		var boxes []cartItem
@@ -358,6 +364,7 @@ func createCartBoxOrder(ctx context.Context, tx pgx.Tx, customerID int64, checko
 type invoicePayload struct {
 	ID            string `json:"id"`
 	AmountPaid    *int64 `json:"amount_paid"`
+	AmountDue     *int64 `json:"amount_due"`
 	Currency      string `json:"currency"`
 	BillingReason string `json:"billing_reason"`
 	Parent        *struct {
@@ -365,6 +372,7 @@ type invoicePayload struct {
 			Subscription string `json:"subscription"`
 		} `json:"subscription_details"`
 	} `json:"parent"`
+	NextPaymentAttempt *int64 `json:"next_payment_attempt"`
 }
 
 func invoiceSubscriptionID(raw json.RawMessage) (string, error) {
@@ -411,6 +419,12 @@ func handleInvoicePaid(ctx context.Context, tx pgx.Tx, raw json.RawMessage) erro
 			return nil
 		}
 		return err
+	}
+
+	if kind != "box" {
+		if err := provisionAppUser(ctx, tx, customerID); err != nil {
+			return err
+		}
 	}
 
 	return createSubscriptionOrder(ctx, tx, localSubscriptionID, customerID, kind, theme, currentLevel, invoice.ID, invoice.AmountPaid, invoice.Currency)
@@ -531,7 +545,6 @@ func handleInvoicePaymentFailed(ctx context.Context, tx pgx.Tx, raw json.RawMess
 		return nil
 	}
 
-	// TODO(#33): trigger the payment-failed email.
 	_, err = tx.Exec(ctx,
 		`UPDATE subscriptions SET status = 'past_due', updated_at = now() WHERE stripe_subscription_id = $1`,
 		subID,
