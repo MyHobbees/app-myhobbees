@@ -65,6 +65,7 @@ func New() *chi.Mux {
 		// StripeWebhook: verified by Stripe-Signature against
 		// STRIPE_WEBHOOK_SECRET, not a JWT — Stripe itself is the caller.
 		r.Post("/webhooks/stripe", routes.StripeWebhook)
+		r.Post("/webhooks/boxtal", routes.BoxtalWebhook)
 		r.Post("/customer-portal/request", routes.CustomerPortalRequest)
 		r.Post("/customer-portal/session", routes.CustomerPortalSession)
 		r.Get("/box-plans/public", routes.ListPublicBoxPlans)

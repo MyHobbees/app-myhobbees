@@ -171,6 +171,12 @@ variable "boxtal_auto_label" {
   default = ""
 }
 
+variable "boxtal_webhook_secret" {
+  type      = string
+  default   = ""
+  sensitive = true
+}
+
 variable "mail_enabled" {
   type    = bool
   default = false
