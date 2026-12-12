@@ -21,6 +21,7 @@ import { PromoCodesPage } from '@/pages/promo-codes'
 import { StagingDbPage } from '@/pages/staging-db'
 import { SubscriptionsPage } from '@/pages/subscriptions'
 import { SubscriptionPlansPage } from '@/pages/subscription-plans'
+import { TutorialsPage } from '@/pages/tutorials'
 import { VideosPage } from '@/pages/videos'
 
 export const router = createBrowserRouter([
@@ -51,6 +52,7 @@ export const router = createBrowserRouter([
       { path: 'admins', element: <AdminsPage /> },
       { path: 'staging-db', element: <StagingDbPage /> },
       { path: 'moderation', element: <ModerationPage /> },
+      { path: 'tutorials', element: <TutorialsPage /> },
     ],
   },
 ])
