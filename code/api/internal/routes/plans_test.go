@@ -26,7 +26,7 @@ func TestBoxPlanBodyValidate(t *testing.T) {
 	}{
 		{"valid", boxPlanBody{Theme: "crochet", Level: 2, Name: "Box", PriceCents: &price}, true},
 		{"missing theme", boxPlanBody{Level: 1, Name: "Box", PriceCents: &price}, false},
-		{"unknown theme", boxPlanBody{Theme: "peinture", Level: 1, Name: "Box", PriceCents: &price}, false},
+		{"unknown theme", boxPlanBody{Theme: "poterie", Level: 1, Name: "Box", PriceCents: &price}, false},
 		{"level zero", boxPlanBody{Theme: "tricot", Level: 0, Name: "Box", PriceCents: &price}, false},
 		{"level four", boxPlanBody{Theme: "tricot", Level: 4, Name: "Box", PriceCents: &price}, false},
 		{"blank name", boxPlanBody{Theme: "tricot", Level: 1, Name: "  ", PriceCents: &price}, false},

@@ -25,6 +25,33 @@ const (
 // EasyPost needs a shipping address, so Checkout must collect one.
 var checkoutShippingCountries = []string{"FR", "BE", "LU", "CH"}
 
+const (
+	checkoutSubmitMessage   = "Paiement 100 % sécurisé par Stripe. Vous recevrez votre confirmation par e-mail."
+	checkoutShippingMessage = "Nous livrons en France, en Belgique, au Luxembourg et en Suisse."
+)
+
+// Site palette from the shop design tokens.
+const (
+	brandGreen = "#4e6e58"
+	brandCream = "#fff7e5"
+)
+
+func applyCheckoutBranding(form url.Values, baseURL string) {
+	form.Set("locale", "fr")
+	form.Set("custom_text[submit][message]", checkoutSubmitMessage)
+	form.Set("branding_settings[display_name]", "MyHobbees")
+	form.Set("branding_settings[button_color]", brandGreen)
+	form.Set("branding_settings[background_color]", brandCream)
+	form.Set("branding_settings[border_style]", "rounded")
+	form.Set("branding_settings[font_family]", "nunito")
+	if strings.HasPrefix(baseURL, "https://") {
+		form.Set("branding_settings[logo][type]", "url")
+		form.Set("branding_settings[logo][url]", baseURL+"/logo-checkout.png")
+		form.Set("branding_settings[icon][type]", "url")
+		form.Set("branding_settings[icon][url]", baseURL+"/logo-checkout.png")
+	}
+}
+
 type cartItemBody struct {
 	BoxPlanID int64 `json:"box_plan_id"`
 	Quantity  int   `json:"quantity"`
@@ -49,7 +76,10 @@ func (b checkoutBody) valid() bool {
 	case "one_off":
 		return b.BoxPlanID != nil
 	case "cart":
-		if len(b.Items) == 0 || len(b.Items) > maxCartLines {
+		if len(b.Items) == 0 && b.SubscriptionPlanID == nil {
+			return false
+		}
+		if len(b.Items) > maxCartLines {
 			return false
 		}
 		seen := map[int64]bool{}
@@ -65,6 +95,13 @@ func (b checkoutBody) valid() bool {
 	default:
 		return false
 	}
+}
+
+func (b checkoutBody) subscriptionID() *int64 {
+	if b.Type == "cart" || b.Type == "subscription" {
+		return b.SubscriptionPlanID
+	}
+	return nil
 }
 
 type cartLine struct {
@@ -100,45 +137,34 @@ func CreateCheckoutSession(w http.ResponseWriter, req *http.Request) {
 	form.Set("success_url", baseURL+"/commande-succes?session_id={CHECKOUT_SESSION_ID}")
 	form.Set("cancel_url", baseURL+"/commande-annulee")
 	form.Set("automatic_tax[enabled]", "true")
-	collectShipping := true
 
-	switch body.Type {
-	case "one_off", "cart":
-		lines := make([]cartLine, 0, len(body.cartItems()))
-		for _, item := range body.cartItems() {
-			line := cartLine{BoxPlanID: item.BoxPlanID, Quantity: item.Quantity}
-			err := pool.QueryRow(req.Context(),
-				`SELECT stripe_price_id, price_cents FROM box_plans WHERE id = $1 AND active = true`,
-				item.BoxPlanID,
-			).Scan(&line.StripePrice, &line.UnitCents)
-			if err != nil {
-				if errors.Is(err, pgx.ErrNoRows) {
-					httpjson.Error(w, http.StatusNotFound, "Formule introuvable")
-					return
-				}
-				log.Printf("checkout: box plan lookup: %v", err)
-				httpjson.Error(w, http.StatusBadGateway, "Could not create checkout session")
+	lines := make([]cartLine, 0, len(body.cartItems()))
+	for _, item := range body.cartItems() {
+		line := cartLine{BoxPlanID: item.BoxPlanID, Quantity: item.Quantity}
+		err := pool.QueryRow(req.Context(),
+			`SELECT stripe_price_id, price_cents FROM box_plans WHERE id = $1 AND active = true`,
+			item.BoxPlanID,
+		).Scan(&line.StripePrice, &line.UnitCents)
+		if err != nil {
+			if errors.Is(err, pgx.ErrNoRows) {
+				httpjson.Error(w, http.StatusNotFound, "Formule introuvable")
 				return
 			}
-			lines = append(lines, line)
+			log.Printf("checkout: box plan lookup: %v", err)
+			httpjson.Error(w, http.StatusBadGateway, "Could not create checkout session")
+			return
 		}
+		lines = append(lines, line)
+	}
 
-		form.Set("mode", "payment")
-		form.Set("customer_creation", "always")
-		encoded := make([]string, 0, len(lines))
-		for i, line := range lines {
-			idx := strconv.Itoa(i)
-			form.Set("line_items["+idx+"][price]", line.StripePrice)
-			form.Set("line_items["+idx+"][quantity]", strconv.Itoa(line.Quantity))
-			encoded = append(encoded, strconv.FormatInt(line.BoxPlanID, 10)+":"+strconv.Itoa(line.Quantity)+":"+strconv.Itoa(line.UnitCents))
-		}
-		form.Set("metadata[cart]", strings.Join(encoded, ","))
-
-	case "subscription":
+	collectShipping := len(lines) > 0
+	subscriptionPlanID := body.subscriptionID()
+	idx := 0
+	if subscriptionPlanID != nil {
 		var priceID, kind string
 		err := pool.QueryRow(req.Context(),
 			`SELECT stripe_price_id, kind FROM subscription_plans WHERE id = $1 AND active = true`,
-			*body.SubscriptionPlanID,
+			*subscriptionPlanID,
 		).Scan(&priceID, &kind)
 		if err != nil {
 			if errors.Is(err, pgx.ErrNoRows) {
@@ -150,18 +176,37 @@ func CreateCheckoutSession(w http.ResponseWriter, req *http.Request) {
 			return
 		}
 
-		collectShipping = kind != "app_only"
+		collectShipping = collectShipping || kind != "app_only"
 		form.Set("mode", "subscription")
 		form.Set("line_items[0][price]", priceID)
 		form.Set("line_items[0][quantity]", "1")
-		form.Set("metadata[subscription_plan_id]", strconv.FormatInt(*body.SubscriptionPlanID, 10))
+		form.Set("metadata[subscription_plan_id]", strconv.FormatInt(*subscriptionPlanID, 10))
+		form.Set("submit_type", "subscribe")
+		idx = 1
+	} else {
+		form.Set("mode", "payment")
+		form.Set("customer_creation", "always")
+	}
+
+	if len(lines) > 0 {
+		encoded := make([]string, 0, len(lines))
+		for _, line := range lines {
+			n := strconv.Itoa(idx)
+			form.Set("line_items["+n+"][price]", line.StripePrice)
+			form.Set("line_items["+n+"][quantity]", strconv.Itoa(line.Quantity))
+			encoded = append(encoded, strconv.FormatInt(line.BoxPlanID, 10)+":"+strconv.Itoa(line.Quantity)+":"+strconv.Itoa(line.UnitCents))
+			idx++
+		}
+		form.Set("metadata[cart]", strings.Join(encoded, ","))
 	}
 
 	if collectShipping {
 		for i, country := range checkoutShippingCountries {
 			form.Set("shipping_address_collection[allowed_countries]["+strconv.Itoa(i)+"]", country)
 		}
+		form.Set("custom_text[shipping_address][message]", checkoutShippingMessage)
 	}
+	applyCheckoutBranding(form, baseURL)
 
 	session, err := client.CreateCheckoutSession(req.Context(), form)
 	if err != nil {

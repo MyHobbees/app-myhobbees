@@ -25,6 +25,8 @@ var boxPlanThemes = map[string]bool{
 	"tricot":   true,
 	"broderie": true,
 	"macrame":  true,
+	"couture":  true,
+	"peinture": true,
 }
 
 type boxPlanBody struct {
