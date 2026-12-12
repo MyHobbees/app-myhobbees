@@ -59,3 +59,9 @@ flowchart LR
 - `POST /v1/app/auth/{login,activate,password-reset/request,password-reset/confirm}` are public (outside every middleware); see [api.md](api.md). Activation and reset consume `app_user_tokens` with the same single-`UPDATE ... WHERE consumed_at IS NULL` pattern as `ConsumeCredentialShare`, inside a transaction with the password update, so a failed update leaves the token usable. Confirming a reset also consumes the user's other pending reset tokens
 - Login failures (wrong password, unknown email, not `active`) are indistinguishable (same body, a bcrypt compare still runs for unknown emails) and the throttle is keyed on the submitted email, unknown ones included. Passwords: 10 to 72 bytes (bcrypt limit), bcrypt default cost like `admins`
 - Existing app JWTs stay valid after a password change or reset (no revocation list, 30-day TTL)
+
+### App client (#64, `code/www-app`)
+
+- `src/lib/api.ts` reads `EXPO_PUBLIC_API_URL` (default `http://localhost:8080`), adds the bearer token and logs out on a `401` when a token was sent. `src/stores/use-auth-store.ts` persists `{token, user}` (`zustand/persist`, key `app-auth`, version 1) in `expo-secure-store` on native and `localStorage` on web
+- Guard in `src/app/_layout.tsx` redirects to `/connexion?next=<path>` without a session; login returns to `next` (internal paths only). Screens in `src/app/(auth)`: `connexion`, `activer`, `mot-de-passe-oublie`, `reinitialiser`; `activate` and `reset-password` alias the mail links of the API (`/activate?token=`, `/reset-password?token=`)
+- `POST /activate` returns only `{ok}`, so the activation screen asks for the email and logs in right after activating
