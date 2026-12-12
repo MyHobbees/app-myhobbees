@@ -53,3 +53,9 @@ flowchart LR
 
 - Token TTL is 24h, no refresh endpoint; `www-back-office` persists the token client-side via `zustand/persist` (`src/stores/auth.ts`, localStorage key `back-office-auth`), at `version: 1`; a stored session below that version (pre-dating `isSuperAdmin`, and signed without that JWT claim) is cleared by its `migrate` function rather than patched in place, forcing a re-login that actually carries the claim
 - The `aud` claim (GitHub #61) didn't get the same store-version treatment: any admin token signed before that change simply fails `jwt.Verify` server-side (no `aud` claim at all) and the back-office's `apiFetch` already logs out on any `401` (`src/lib/api.ts`), so the client-side effect is the same forced re-login without a `localStorage` version bump being needed
+
+## App user authentication (#62)
+
+- `POST /v1/app/auth/{login,activate,password-reset/request,password-reset/confirm}` are public (outside every middleware); see [api.md](api.md). Activation and reset consume `app_user_tokens` with the same single-`UPDATE ... WHERE consumed_at IS NULL` pattern as `ConsumeCredentialShare`, inside a transaction with the password update, so a failed update leaves the token usable. Confirming a reset also consumes the user's other pending reset tokens
+- Login failures (wrong password, unknown email, not `active`) are indistinguishable (same body, a bcrypt compare still runs for unknown emails) and the throttle is keyed on the submitted email, unknown ones included. Passwords: 10 to 72 bytes (bcrypt limit), bcrypt default cost like `admins`
+- Existing app JWTs stay valid after a password change or reset (no revocation list, 30-day TTL)
