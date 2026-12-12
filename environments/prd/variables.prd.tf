@@ -150,6 +150,38 @@ variable "easypost_parcel" {
   default = ""
 }
 
+variable "boxtal_access_key" {
+  type      = string
+  sensitive = true
+  default   = ""
+}
+
+variable "boxtal_secret_key" {
+  type      = string
+  sensitive = true
+  default   = ""
+}
+
+variable "boxtal_env" {
+  type    = string
+  default = ""
+}
+
+variable "boxtal_offer_code" {
+  type    = string
+  default = ""
+}
+
+variable "boxtal_from_address" {
+  type    = string
+  default = ""
+}
+
+variable "boxtal_parcel" {
+  type    = string
+  default = ""
+}
+
 variable "mail_enabled" {
   type    = bool
   default = false

@@ -1,6 +1,7 @@
 import os
 import sys
 import json
+import shlex
 
 # ------------------------------------------------------------ Inputs
 SERVICES = ['fronts', 'database', 'api']
@@ -8,16 +9,16 @@ ENVIRONMENTS = ['stg', 'prd']
 SERVICE_SECRETS = {
     'fronts':   ['cloudfront_video_public_key'],
     'database': ['db_password'],
-    'api':      ['db_app_password', 'jwt_secret', 'admin_email', 'admin_password_hash', 'credential_share_secret', 'posthog_personal_api_key', 'posthog_project_id', 'github_actions_token', 'stripe_secret_key', 'stripe_webhook_secret', 'stripe_publishable_key', 'easypost_api_key', 'easypost_from_address', 'easypost_parcel', 'cloudfront_video_private_key', 'cloudfront_video_key_id']
+    'api':      ['db_app_password', 'jwt_secret', 'admin_email', 'admin_password_hash', 'credential_share_secret', 'posthog_personal_api_key', 'posthog_project_id', 'github_actions_token', 'stripe_secret_key', 'stripe_webhook_secret', 'stripe_publishable_key', 'easypost_api_key', 'easypost_from_address', 'easypost_parcel', 'boxtal_access_key', 'boxtal_secret_key', 'boxtal_env', 'boxtal_offer_code', 'boxtal_from_address', 'boxtal_parcel', 'cloudfront_video_private_key', 'cloudfront_video_key_id']
 }
 
-# Secrets not required for this (service, env): admin login, EasyPost labels, the
+# Secrets not required for this (service, env): admin login, Boxtal and EasyPost labels, the
 # PostHog analytics overview, on-demand stg migrations, and the CloudFront
 # video key id (assigned by AWS only once `fronts` has been applied once)
 # stay disabled until these are provided; Terraform falls back to "" defaults.
 OPTIONAL_SECRETS = {
-    ('api', 'prd'): ['easypost_from_address', 'easypost_parcel', 'admin_email', 'admin_password_hash', 'posthog_personal_api_key', 'posthog_project_id', 'github_actions_token', 'cloudfront_video_key_id'],
-    ('api', 'stg'): ['easypost_from_address', 'easypost_parcel', 'posthog_personal_api_key', 'posthog_project_id', 'github_actions_token', 'cloudfront_video_key_id'],
+    ('api', 'prd'): ['easypost_api_key', 'easypost_from_address', 'easypost_parcel', 'boxtal_access_key', 'boxtal_secret_key', 'boxtal_env', 'boxtal_offer_code', 'boxtal_from_address', 'boxtal_parcel', 'admin_email', 'admin_password_hash', 'posthog_personal_api_key', 'posthog_project_id', 'github_actions_token', 'cloudfront_video_key_id'],
+    ('api', 'stg'): ['easypost_api_key', 'easypost_from_address', 'easypost_parcel', 'boxtal_access_key', 'boxtal_secret_key', 'boxtal_env', 'boxtal_offer_code', 'boxtal_from_address', 'boxtal_parcel', 'posthog_personal_api_key', 'posthog_project_id', 'github_actions_token', 'cloudfront_video_key_id'],
 }
 
 if len(sys.argv) != 3:
@@ -40,7 +41,7 @@ def execute(command):
     exit(-1)
 
 def tf_var(name, value):
-  return f"-var='{name}={value}'"
+  return f"-var={shlex.quote(f'{name}={value}')}"
 
 # ------------------------------------------------------------ Paths
 home_repo = os.getcwd()
