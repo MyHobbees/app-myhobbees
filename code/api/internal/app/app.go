@@ -80,6 +80,7 @@ func New() *chi.Mux {
 			r.Mount("/box-plans", routes.BoxPlans())
 			r.Mount("/subscription-plans", routes.SubscriptionPlans())
 			r.Mount("/infra/staging", routes.Staging())
+			r.Mount("/media", routes.Media())
 			r.Get("/leads", routes.ListLeads)
 			r.Post("/leads/seed", routes.SeedLeads)
 			r.Delete("/leads/seed", routes.CleanupSeedLeads)

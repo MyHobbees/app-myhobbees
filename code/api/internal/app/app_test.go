@@ -58,6 +58,7 @@ func TestProtectedRoutesRequireAuth(t *testing.T) {
 		"/v1/customers/1",
 		"/v1/leads",
 		"/v1/admins",
+		"/v1/media/video-url?key=x.mp4",
 		"/v1/box-plans",
 		"/v1/subscription-plans",
 	}
