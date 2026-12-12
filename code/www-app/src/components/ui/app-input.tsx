@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { StyleSheet, TextInput, type TextInputProps } from 'react-native';
 
-import { Spacing } from '@/constants/theme';
+import { Control, Fonts, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 export function AppInput({ style, multiline, ...props }: TextInputProps) {
@@ -17,9 +17,9 @@ export function AppInput({ style, multiline, ...props }: TextInputProps) {
       style={[
         styles.input,
         {
-          backgroundColor: theme.background,
+          backgroundColor: theme.backgroundElement,
           color: theme.text,
-          borderColor: focused ? theme.brand : theme.hairline,
+          borderColor: focused ? theme.text : theme.outline,
         },
         multiline && styles.multiline,
         style,
@@ -31,12 +31,16 @@ export function AppInput({ style, multiline, ...props }: TextInputProps) {
 
 const styles = StyleSheet.create({
   input: {
-    borderRadius: 16,
-    borderWidth: 1.5,
-    padding: Spacing.three,
+    minHeight: Control.searchHeight,
+    borderRadius: Radius.card,
+    borderWidth: 1,
+    paddingHorizontal: Spacing.three,
+    paddingVertical: Spacing.two,
+    fontFamily: Fonts.sans,
+    fontSize: 14,
   },
   multiline: {
-    minHeight: 100,
+    minHeight: 120,
     textAlignVertical: 'top',
   },
 });

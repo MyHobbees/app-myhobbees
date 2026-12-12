@@ -1,42 +1,63 @@
+import type { LucideIcon } from 'lucide-react-native';
 import { Pressable, StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
-import { Radius, Spacing } from '@/constants/theme';
+import { Control, Radius } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 type AppButtonProps = {
   label: string;
   onPress?: () => void;
-  variant?: 'primary' | 'secondary' | 'ghost';
+  variant?: 'primary' | 'secondary' | 'outline' | 'ghost';
   disabled?: boolean;
   small?: boolean;
+  icon?: LucideIcon;
+  fillIcon?: boolean;
   style?: StyleProp<ViewStyle>;
 };
 
-export function AppButton({ label, onPress, variant = 'primary', disabled, small, style }: AppButtonProps) {
-  const theme = useTheme();
-  const padding = small ? styles.small : styles.regular;
+type PressState = { pressed: boolean; hovered?: boolean };
 
-  const background =
-    variant === 'primary' ? theme.primary : variant === 'secondary' ? theme.secondary : 'transparent';
-  const labelColor =
-    variant === 'primary' ? theme.onPrimary : variant === 'secondary' ? theme.onSecondary : theme.textSecondary;
+export function AppButton({
+  label,
+  onPress,
+  variant = 'primary',
+  disabled,
+  small,
+  icon: Icon,
+  fillIcon,
+  style,
+}: AppButtonProps) {
+  const theme = useTheme();
+
+  const rest =
+    variant === 'primary' ? theme.primary : variant === 'secondary' ? theme.secondary : theme.backgroundElement;
+  const hover =
+    variant === 'primary'
+      ? theme.primaryHover
+      : variant === 'secondary'
+        ? theme.secondaryHover
+        : theme.primaryHover;
+  const labelColor = variant === 'ghost' ? theme.text : theme.onPrimary;
 
   return (
     <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ disabled: Boolean(disabled) }}
       onPress={onPress}
       disabled={disabled}
-      style={({ pressed }) => [
+      style={({ pressed, hovered }: PressState) => [
         styles.base,
-        padding,
-        { backgroundColor: background },
-        variant === 'primary' && styles.primaryShadow,
-        variant === 'ghost' && { borderWidth: 1.5, borderColor: theme.hairline },
-        pressed && styles.pressed,
+        small && styles.small,
+        {
+          backgroundColor: hovered || pressed ? hover : variant === 'ghost' ? 'transparent' : rest,
+          borderColor: variant === 'outline' || variant === 'ghost' ? theme.outline : 'transparent',
+        },
         disabled && styles.disabled,
         style,
       ]}>
-      <ThemedText type="smallBold" style={{ color: labelColor }}>
+      {Icon && <Icon size={Control.buttonIconSize} color={labelColor} fill={fillIcon ? labelColor : 'none'} />}
+      <ThemedText type="small" style={{ color: labelColor }}>
         {label}
       </ThemedText>
     </Pressable>
@@ -45,29 +66,21 @@ export function AppButton({ label, onPress, variant = 'primary', disabled, small
 
 const styles = StyleSheet.create({
   base: {
+    height: Control.height,
+    minWidth: Control.minWidth,
+    paddingHorizontal: 16,
     borderRadius: Radius.full,
+    borderWidth: 1,
+    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  primaryShadow: {
-    shadowColor: '#F9C74F',
-    shadowOpacity: 0.45,
-    shadowRadius: 10,
-    shadowOffset: { width: 0, height: 6 },
-    elevation: 6,
-  },
-  regular: {
-    paddingVertical: Spacing.three - 2,
-    paddingHorizontal: Spacing.four,
+    gap: 8,
   },
   small: {
-    paddingVertical: Spacing.two - 1,
-    paddingHorizontal: Spacing.three,
-  },
-  pressed: {
-    opacity: 0.8,
+    minWidth: 0,
+    paddingHorizontal: 12,
   },
   disabled: {
-    opacity: 0.5,
+    opacity: Control.disabledOpacity,
   },
 });

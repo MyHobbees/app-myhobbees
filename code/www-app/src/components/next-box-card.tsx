@@ -1,16 +1,19 @@
 import { useFocusEffect, useRouter } from 'expo-router';
+import { Package } from 'lucide-react-native';
 import { useCallback } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
-import { GradientCard } from '@/components/ui/gradient-card';
-import { Spacing } from '@/constants/theme';
+import { Card } from '@/components/ui/card';
+import { Control, Palette, Radius } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
 import { formatShipmentDate } from '@/lib/shipments';
 import { themeById } from '@/lib/theme-style';
 import { useShipments } from '@/stores/use-shipments-store';
 
 export function NextBoxCard() {
   const router = useRouter();
+  const theme = useTheme();
   const { data, load } = useShipments();
   useFocusEffect(
     useCallback(() => {
@@ -20,34 +23,53 @@ export function NextBoxCard() {
   const next = data?.nextShipment;
   if (!next) return null;
 
-  const style = next.box ? themeById(next.box.theme) : null;
+  const boxTheme = next.box ? themeById(next.box.theme) : null;
+  const title = next.box ? `${boxTheme?.name} · Niveau ${next.box.level}` : 'Ta prochaine box';
 
   return (
-    <GradientCard colors={style?.gradient} onPress={() => router.push('/profil')}>
-      <View style={styles.row}>
-        <Text style={styles.emoji}>{style?.emoji ?? '🎁'}</Text>
-        <View style={styles.texts}>
-          <ThemedText type="small" style={styles.muted}>
-            Prochaine box · {formatShipmentDate(next.date)}
-          </ThemedText>
-          <ThemedText type="smallBold" style={styles.title}>
-            {next.box ? next.box.name : 'Ta prochaine box'}
-          </ThemedText>
-          <ThemedText type="small" style={styles.muted}>
-            {next.canChange
-              ? `Choisir la difficulté jusqu’au ${formatShipmentDate(next.changeDeadline)} →`
-              : 'Voir mes expéditions →'}
-          </ThemedText>
-        </View>
+    <Card tone="blue" padding={16} style={styles.card}>
+      <View style={styles.icon}>
+        <Package size={22} color={Palette.ink} />
       </View>
-    </GradientCard>
+      <View style={styles.texts}>
+        <ThemedText type="captionBold" style={{ color: theme.onSurfaceBlue }}>
+          TA PROCHAINE BOX
+        </ThemedText>
+        <ThemedText type="h5">{title}</ThemedText>
+        <ThemedText type="small">Expédition prévue le {formatShipmentDate(next.date)}</ThemedText>
+        <Pressable accessibilityRole="link" onPress={() => router.push('/profil')} hitSlop={8} style={styles.link}>
+          <ThemedText type="small" style={[styles.linkText, { color: theme.brandDeep }]}>
+            {next.canChange ? 'Modifier la difficulté' : 'Voir mes expéditions'}
+          </ThemedText>
+        </Pressable>
+      </View>
+    </Card>
   );
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
-  emoji: { fontSize: 44 },
-  texts: { flex: 1, gap: 2 },
-  title: { color: '#ffffff', fontSize: 19, lineHeight: 24 },
-  muted: { color: 'rgba(255,255,255,0.85)' },
+  card: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 12,
+  },
+  icon: {
+    width: Control.height,
+    height: Control.height,
+    borderRadius: Radius.md,
+    backgroundColor: Palette.white,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  texts: {
+    flex: 1,
+    gap: 4,
+  },
+  link: {
+    alignSelf: 'flex-start',
+    marginTop: 4,
+  },
+  linkText: {
+    textDecorationLine: 'underline',
+  },
 });
