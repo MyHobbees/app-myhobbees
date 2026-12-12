@@ -1,7 +1,11 @@
 ALTER TABLE tutorial_progress
     ADD COLUMN updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW();
 
-UPDATE tutorial_progress SET updated_at = COALESCE(completed_at, started_at);
+UPDATE tutorial_progress p
+SET updated_at = GREATEST(
+    COALESCE(p.completed_at, p.started_at),
+    COALESCE((SELECT MAX(a.day)::timestamptz FROM activity_days a WHERE a.app_user_id = p.app_user_id), p.started_at)
+);
 
 CREATE TABLE reminder_log (
     app_user_id  INTEGER NOT NULL REFERENCES app_users (id) ON DELETE CASCADE,

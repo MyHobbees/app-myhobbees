@@ -3,7 +3,8 @@
 #######################################################
 
 locals {
-  jobs_enabled = nonsensitive(var.jobs_secret != "")
+  jobs_enabled     = nonsensitive(var.jobs_secret != "")
+  reminder_minutes = [0, 15, 30]
 }
 
 resource "aws_iam_role" "SchedulerProgressReminders" {
@@ -38,10 +39,10 @@ resource "aws_iam_role_policy" "SchedulerProgressReminders" {
 }
 
 resource "aws_scheduler_schedule" "ProgressReminders" {
-  count = local.jobs_enabled ? 1 : 0
+  count = local.jobs_enabled ? length(local.reminder_minutes) : 0
 
-  name                         = "${var.app}-${var.env}-progress-reminders"
-  schedule_expression          = "cron(0 18 * * ? *)"
+  name                         = "${var.app}-${var.env}-progress-reminders-${local.reminder_minutes[count.index]}"
+  schedule_expression          = "cron(${local.reminder_minutes[count.index]} 18 * * ? *)"
   schedule_expression_timezone = "Europe/Paris"
 
   flexible_time_window {
