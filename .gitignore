@@ -15,4 +15,5 @@
 !aidd_docs/
 
 .DS_Store
-**/.DS_Store__pycache__/
+**/.DS_Store
+__pycache__/

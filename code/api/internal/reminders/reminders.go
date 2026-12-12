@@ -196,7 +196,7 @@ func tutorialCandidates(ctx context.Context, pool *pgxpool.Pool, today time.Time
 			  AND cardinality(p.completed_step_ids) > 0
 			  AND r.remaining > 0
 			  AND (p.updated_at AT TIME ZONE 'Europe/Paris')::date <= $1::date - $4::int
-			ORDER BY u.id, p.updated_at DESC
+			ORDER BY u.id, p.updated_at DESC, p.tutorial_id DESC
 		) c
 		ORDER BY user_id
 		LIMIT $5`, today, WeekDays, WeeklyCap, StaleTutorialDays, limit)
