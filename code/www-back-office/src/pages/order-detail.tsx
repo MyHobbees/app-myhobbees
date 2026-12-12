@@ -12,6 +12,7 @@ import {
 import {
   OrderStateBadge,
   FinancialBadge,
+  SubscriptionStatusBadge,
 } from '@/components/orders/order-status'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
@@ -129,6 +130,9 @@ export function OrderDetailPage() {
               <FinancialBadge status={order.financialStatus} />
             )}
             {isSubscription && <Badge variant="outline">Abonnement</Badge>}
+            {order.subscriptionStatus === 'canceled' && (
+              <SubscriptionStatusBadge status="canceled" />
+            )}
           </div>
           <span className="text-sm text-muted-foreground">
             Passée le {formatDateTime(order.processedAt)}

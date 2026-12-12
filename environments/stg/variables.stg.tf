@@ -190,6 +190,10 @@ variable "www_shop_base_url" {
   default = "https://my-hobbees-shop-git-dev-dimitri-zindovics-projects.vercel.app"
 }
 
+variable "www_app_base_url" {
+  default = "https://my-hobbees-shop-git-dev-dimitri-zindovics-projects.vercel.app"
+}
+
 variable "api_url" {
   default = "https://mt14l1sls6.execute-api.eu-west-3.amazonaws.com"
 }

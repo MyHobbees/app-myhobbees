@@ -163,6 +163,13 @@ export type OrderSummary = {
   customer?: { name: string; email?: string }
   itemsCount: number
   total: Money
+  orderType: 'one_off' | 'subscription'
+  subscriptionStatus?: string
+  box?: { name: string; theme: string; level: number; count: number }
+  shippedAt?: string
+  trackingCode?: string
+  trackingUrl?: string
+  labelUrl?: string
 }
 
 export type OrderDetail = OrderSummary & {
@@ -189,9 +196,6 @@ export type OrderDetail = OrderSummary & {
     trackingNumber?: string
     trackingCompany?: string
   }[]
-  orderType: string
-  labelUrl?: string
-  trackingUrl?: string
 }
 
 export type DayPoint = {
@@ -222,8 +226,26 @@ export function getAnalytics(days: number) {
   return apiFetch<Analytics>(`/v1/analytics/sales?days=${days}`)
 }
 
-export function getOrders() {
-  return apiFetch<OrderSummary[]>('/v1/orders')
+export function getOrders(type?: OrderSummary['orderType']) {
+  return apiFetch<OrderSummary[]>(type ? `/v1/orders?type=${type}` : '/v1/orders')
+}
+
+export type Subscription = {
+  id: string
+  status: string
+  mode: 'discovery' | 'theme'
+  theme: string | null
+  currentLevel: number | null
+  currentPeriodEnd: string
+  createdAt: string
+  customer: { name: string; email: string }
+  plan: { name: string; kind: 'box' | 'box_app' | 'app_only' }
+}
+
+export function getSubscriptions(status?: string) {
+  return apiFetch<Subscription[]>(
+    status ? `/v1/subscriptions?status=${encodeURIComponent(status)}` : '/v1/subscriptions',
+  )
 }
 
 export function getOrder(id: string) {
@@ -441,5 +463,64 @@ export function createPromoCode(input: PromoCodeInput) {
 export function disablePromoCode(id: string) {
   return apiFetch<PromoCode>(`/v1/promo-codes/${encodeURIComponent(id)}`, {
     method: 'DELETE',
+  })
+}
+
+// --- App users (support) ---
+
+export type AppUserStatus = 'pending_activation' | 'active' | 'disabled'
+
+export type AppUserSummary = {
+  id: string
+  email: string
+  username: string
+  displayName: string
+  status: AppUserStatus
+  lastLoginAt: string | null
+  createdAt: string
+}
+
+export type AppUserDetail = AppUserSummary & {
+  activatedAt: string | null
+  catalogueAccess: {
+    hasAccess: boolean
+    accessUntil: string | null
+    reason: 'subscription' | 'one_off' | 'none'
+  }
+  subscriptions: { status: string; currentPeriodEnd: string }[]
+  progress: {
+    points: number
+    levelInfo: { level: number }
+    tutorialsStarted: number
+    tutorialsCompleted: number
+    badges: number
+  }
+  suspendedUntil: string | null
+  sanctions: { action: string; reason: string | null; createdAt: string }[]
+}
+
+export function getAppUsers(q: string) {
+  return apiFetch<AppUserSummary[]>(`/v1/app-users?q=${encodeURIComponent(q)}`)
+}
+
+export function getAppUser(id: string) {
+  return apiFetch<AppUserDetail>(`/v1/app-users/${id}`)
+}
+
+export function resendAppUserAccess(id: string) {
+  return apiFetch<{ sent: boolean }>(`/v1/app-users/${id}/resend-access`, {
+    method: 'POST',
+  })
+}
+
+export function disableAppUser(id: string) {
+  return apiFetch<{ id: string; status: AppUserStatus }>(`/v1/app-users/${id}/disable`, {
+    method: 'POST',
+  })
+}
+
+export function enableAppUser(id: string) {
+  return apiFetch<{ id: string; status: AppUserStatus }>(`/v1/app-users/${id}/enable`, {
+    method: 'POST',
   })
 }
