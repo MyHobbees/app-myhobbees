@@ -170,12 +170,10 @@ func (s *Service) SendOrderShipped(ctx context.Context, o OrderShipped) error {
 	return s.send(ctx, o.To, orderShippedContent(o))
 }
 
-// SendAccountActivation is called by the account sign-up flow (#62).
 func (s *Service) SendAccountActivation(ctx context.Context, a AccountActivation) error {
 	return s.send(ctx, a.To, accountActivationContent(a))
 }
 
-// SendPasswordReset is called by the password reset flow (#63).
 func (s *Service) SendPasswordReset(ctx context.Context, p PasswordReset) error {
 	return s.send(ctx, p.To, passwordResetContent(p))
 }

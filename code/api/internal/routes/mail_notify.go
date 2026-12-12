@@ -15,13 +15,9 @@ import (
 const (
 	emailKindOrderConfirmation = "order_confirmation"
 	emailKindOrderShipped      = "order_shipped"
-	mailSendTimeout            = 10 * time.Second
 )
 
-// Every function below is best-effort: a mail problem is logged and
-// swallowed, so it can never fail or retry the Stripe webhook nor the
-// back-office action that triggered it. email_log (kind, ref) makes each
-// email once-only, so a replayed event or a second click never resends.
+var mailSendTimeout = 10 * time.Second
 
 func mailContext(ctx context.Context) (context.Context, context.CancelFunc) {
 	return context.WithTimeout(context.WithoutCancel(ctx), mailSendTimeout)
@@ -38,7 +34,9 @@ func claimEmail(ctx context.Context, pool *pgxpool.Pool, kind string, orderID in
 	return tag.RowsAffected() == 1, nil
 }
 
-func releaseEmail(ctx context.Context, pool *pgxpool.Pool, kind string, orderID int64) {
+func releaseEmail(pool *pgxpool.Pool, kind string, orderID int64) {
+	ctx, cancel := mailContext(context.Background())
+	defer cancel()
 	if _, err := pool.Exec(ctx, `DELETE FROM email_log WHERE kind = $1 AND ref = $2`, kind, strconv.FormatInt(orderID, 10)); err != nil {
 		log.Printf("mail: release %s for order %d: %v", kind, orderID, err)
 	}
@@ -129,7 +127,7 @@ func sendOrderConfirmationEmail(parent context.Context, pool *pgxpool.Pool, orde
 	}
 	if err := deliverOrderConfirmation(ctx, pool, svc, orderID); err != nil {
 		log.Printf("mail: order confirmation %d: %v", orderID, err)
-		releaseEmail(ctx, pool, emailKindOrderConfirmation, orderID)
+		releaseEmail(pool, emailKindOrderConfirmation, orderID)
 	}
 }
 
@@ -165,7 +163,7 @@ func sendOrderShippedEmail(parent context.Context, pool *pgxpool.Pool, orderID i
 	}
 	if err := deliverOrderShipped(ctx, pool, svc, orderID); err != nil {
 		log.Printf("mail: order shipped %d: %v", orderID, err)
-		releaseEmail(ctx, pool, emailKindOrderShipped, orderID)
+		releaseEmail(pool, emailKindOrderShipped, orderID)
 	}
 }
 
@@ -180,8 +178,6 @@ func deliverOrderShipped(ctx context.Context, pool *pgxpool.Pool, svc *mail.Serv
 	})
 }
 
-// notifyAfterWebhookCommit runs once the webhook transaction is committed,
-// so an email is never sent for a rolled-back event.
 func notifyAfterWebhookCommit(ctx context.Context, pool *pgxpool.Pool, eventType string, raw json.RawMessage) {
 	if !mail.Default(ctx).Enabled() {
 		return

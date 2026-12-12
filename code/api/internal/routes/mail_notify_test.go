@@ -8,6 +8,7 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
@@ -158,6 +159,33 @@ func TestOrders_MarkShipped_SendsShippingEmailOnce(t *testing.T) {
 	}
 	if !strings.Contains(msgs[0].HTML, "https://track/9") {
 		t.Fatalf("tracking link missing: %s", msgs[0].Text)
+	}
+}
+
+type blockingMailer struct{}
+
+func (blockingMailer) Send(ctx context.Context, _ mail.Message) error {
+	<-ctx.Done()
+	return ctx.Err()
+}
+
+func TestMailTimeout_ReleasesClaim(t *testing.T) {
+	pool := checkoutDBPool(t)
+	restore := mail.SetDefault(mail.NewService(blockingMailer{}, "bonjour@myhobbees.fr", "", true))
+	t.Cleanup(restore)
+	f := seedPaidOrder(t, pool, "one_off", true)
+	cleanupEmailLog(t, pool, f.orderID)
+
+	previous := mailSendTimeout
+	mailSendTimeout = 200 * time.Millisecond
+	t.Cleanup(func() { mailSendTimeout = previous })
+
+	sendOrderShippedEmail(context.Background(), pool, f.orderID)
+
+	var claims int
+	pool.QueryRow(context.Background(), `SELECT COUNT(*) FROM email_log WHERE ref = $1`, strconv.FormatInt(f.orderID, 10)).Scan(&claims)
+	if claims != 0 {
+		t.Fatal("claim must be released after a send timeout")
 	}
 }
 

@@ -1,6 +1,3 @@
-// Package mail sends the transactional emails (order confirmation, shipping,
-// account activation, password reset) through a Mailer. SES is the real
-// implementation; Fake serves the tests so no test ever reaches AWS.
 package mail
 
 import (
@@ -62,8 +59,6 @@ var (
 	defaultService *Service
 )
 
-// Default returns a disabled service unless MAIL_ENABLED=true and MAIL_FROM
-// is set, so nothing is ever sent until an environment opts in.
 func Default(ctx context.Context) *Service {
 	defaultMu.Lock()
 	defer defaultMu.Unlock()
@@ -90,7 +85,6 @@ func Default(ctx context.Context) *Service {
 	return defaultService
 }
 
-// SetDefault swaps the default service and returns a restore function.
 func SetDefault(s *Service) func() {
 	defaultMu.Lock()
 	defer defaultMu.Unlock()

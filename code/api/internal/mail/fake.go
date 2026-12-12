@@ -5,7 +5,6 @@ import (
 	"sync"
 )
 
-// Fake records messages in memory; set Err to simulate a delivery failure.
 type Fake struct {
 	mu   sync.Mutex
 	Err  error
