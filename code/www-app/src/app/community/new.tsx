@@ -13,7 +13,7 @@ import { FormField } from '@/components/community/form-field';
 import { PillButton } from '@/components/community/pill-button';
 import { TagBadge } from '@/components/community/tag-badge';
 import { TopBar } from '@/components/community/top-bar';
-import { CommunityButtonSize, CommunityColors, CommunityRadius } from '@/constants/community-style';
+import { CommunityColors, CommunityRadius } from '@/constants/community-style';
 import { MaxContentWidth } from '@/constants/theme';
 import { useIsDesktop } from '@/hooks/use-is-desktop';
 import { tagLabel, tagToneFor } from '@/lib/community';
@@ -206,7 +206,7 @@ export default function NewTopicScreen() {
           label={publishLabel}
           disabled={!canPublish}
           onPress={publish}
-          style={[CommunityButtonSize.large, styles.fullWidth]}
+          height={48} style={[styles.fullWidth]}
         />
       </View>
     </KeyboardAvoidingView>

@@ -23,7 +23,7 @@ import { PillButton } from '@/components/community/pill-button';
 import { TagBadge } from '@/components/community/tag-badge';
 import { TopBar } from '@/components/community/top-bar';
 import { ReportModal, type ReportTarget } from '@/components/report-modal';
-import { CommunityColors, CommunityRadius, CommunitySkyFill } from '@/constants/community-style';
+import { CommunityColors, CommunityRadius } from '@/constants/community-style';
 import { MaxContentWidth } from '@/constants/theme';
 import { pluralize, tagLabel, tagToneFor } from '@/lib/community';
 import { authorName, uploadForumImage } from '@/lib/forum-api';
@@ -247,7 +247,7 @@ export function TopicDetail({ id, embedded }: { id: number; embedded?: boolean }
           radius={CommunityRadius.card}
           style={styles.composerTextarea}
         />
-        <IconButton icon={ImagePlus} tone="blue" style={CommunitySkyFill} label="Ajouter une photo" onPress={pickPhoto} disabled={sending} />
+        <IconButton icon={ImagePlus} tone="sky" label="Ajouter une photo" onPress={pickPhoto} disabled={sending} />
         <PillButton label="Publier" disabled={!canSend} onPress={submit} />
       </View>
     </View>
@@ -264,7 +264,7 @@ export function TopicDetail({ id, embedded }: { id: number; embedded?: boolean }
           style={styles.composerInput}
           onSubmitEditing={submit}
         />
-        <IconButton icon={ImagePlus} tone="blue" style={CommunitySkyFill} label="Ajouter une photo" onPress={pickPhoto} disabled={sending} />
+        <IconButton icon={ImagePlus} tone="sky" label="Ajouter une photo" onPress={pickPhoto} disabled={sending} />
         <IconButton icon={Send} tone="yellow" label="Envoyer" onPress={submit} disabled={!canSend} />
       </View>
     </View>

@@ -11,7 +11,7 @@ import { PillButton } from '@/components/community/pill-button';
 import { NotificationsBell } from '@/components/notifications-bell';
 import { TopicCard } from '@/components/topic-card';
 import { BottomTabInset } from '@/constants/theme';
-import { CommunityButtonSize, CommunityColors, CommunityRadius } from '@/constants/community-style';
+import { CommunityColors, CommunityRadius } from '@/constants/community-style';
 import { useIsDesktop } from '@/hooks/use-is-desktop';
 import { tagLabel } from '@/lib/community';
 import { DESKTOP_MAX_WIDTH } from '@/lib/layout';
@@ -149,7 +149,8 @@ export default function CommunityScreen() {
           label="Nouveau sujet"
           icon={Plus}
           onPress={openNew}
-          style={[CommunityButtonSize.floating, styles.fab, { bottom: fabBottom }]}
+          height={52}
+          style={[styles.fab, { bottom: fabBottom }]}
         />
       </View>
     );
@@ -163,7 +164,7 @@ export default function CommunityScreen() {
             <CText variant="h1">La ruche</CText>
             <CText variant="body">Partage tes créations, pose tes questions et encourage les autres !</CText>
           </View>
-          <PillButton label="Nouveau sujet" icon={Plus} onPress={openNew} style={CommunityButtonSize.large} />
+          <PillButton label="Nouveau sujet" icon={Plus} onPress={openNew} height={48} />
         </View>
 
         <View style={styles.desktopChips}>

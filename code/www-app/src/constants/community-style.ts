@@ -20,13 +20,6 @@ export const CommunityRadius = {
   pill: Radius.full,
 } as const;
 
-export const CommunityButtonSize = {
-  large: { height: 48 },
-  floating: { height: 52, paddingHorizontal: 20 },
-} as const;
-
-export const CommunitySkyFill = { backgroundColor: Palette.blue100 } as const;
-
 export const CommunityText = {
   h1: { fontFamily: CommunityFonts.display, fontSize: 48, lineHeight: 55 },
   h3: { fontFamily: CommunityFonts.display, fontSize: 32, lineHeight: 38 },

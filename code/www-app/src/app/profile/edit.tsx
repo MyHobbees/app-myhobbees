@@ -9,7 +9,7 @@ import { FormField } from '@/components/community/form-field';
 import { InitialsAvatar } from '@/components/community/initials-avatar';
 import { PillButton } from '@/components/community/pill-button';
 import { TopBar } from '@/components/community/top-bar';
-import { CommunityButtonSize, CommunityColors, CommunityRadius } from '@/constants/community-style';
+import { CommunityColors, CommunityRadius } from '@/constants/community-style';
 import { ApiError, profileApi, uploadAvatar, type AppProfile } from '@/lib/api';
 import { isValidUsername, USERNAME_ERROR, validateAvatarAsset } from '@/lib/avatar';
 import { useAuthStore } from '@/stores/use-auth-store';
@@ -130,7 +130,7 @@ export default function EditProfileScreen() {
             label={saving ? 'Enregistrement…' : 'Enregistrer'}
             onPress={save}
             disabled={saving}
-            style={[CommunityButtonSize.large, styles.save]}
+            height={48} style={[styles.save]}
           />
         </View>
       </ScrollView>

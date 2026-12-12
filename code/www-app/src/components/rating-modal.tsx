@@ -7,7 +7,7 @@ import { CText } from '@/components/community/c-text';
 import { CInput } from '@/components/community/form-field';
 import { IconButton } from '@/components/community/icon-button';
 import { PillButton } from '@/components/community/pill-button';
-import { CommunityButtonSize, CommunityColors, CommunityRadius } from '@/constants/community-style';
+import { CommunityColors, CommunityRadius } from '@/constants/community-style';
 import { useIsDesktop } from '@/hooks/use-is-desktop';
 import { ratingWord } from '@/lib/community';
 
@@ -85,7 +85,7 @@ function RatingSheet({
             <CText variant="small" style={styles.center}>
               Ton avis nous aide à composer les prochaines box.
             </CText>
-            <PillButton label="Fermer" onPress={onClose} style={[CommunityButtonSize.large, styles.fullWidth]} />
+            <PillButton label="Fermer" onPress={onClose} height={48} style={[styles.fullWidth]} />
           </>
         ) : (
           <>
@@ -155,7 +155,7 @@ function RatingSheet({
                   label="Envoyer mon avis"
                   disabled={stars === 0 || sending}
                   onPress={() => void submit()}
-                  style={[CommunityButtonSize.large, styles.fullWidth]}
+                  height={48} style={[styles.fullWidth]}
                 />
                 <Pressable accessibilityRole="button" onPress={onClose} hitSlop={8} style={styles.later}>
                   <CText variant="smallStrong" color={CommunityColors.red700}>
