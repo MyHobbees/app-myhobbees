@@ -26,5 +26,6 @@ flowchart LR
 
 ## Gotchas
 
+- `www-app` web offline (#71): tutorials (MP4 Blob + detail JSON) live in IndexedDB (`src/lib/offline-db.ts`, one record per tutorial, single atomic put), `public/sw.js` caches the app shell (registered in production builds only). Web only, native stays on #90. Local copies are wiped on logout and re-checked at launch (`revalidateOfflineTutorials`).
 - `www-app` runs entirely on fixtures under `src/lib/mock/`; it does not yet call the Go API.
 - The Terraform for the Lambda function, API Gateway, RDS instance, and the S3+CloudFront fronts is written but commented out in `infrastructure/terraform/`; provisioning them is a deliberate, separate step from running `terraform.py`.

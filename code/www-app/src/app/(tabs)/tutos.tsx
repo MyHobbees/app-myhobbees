@@ -1,3 +1,4 @@
+import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
@@ -11,17 +12,23 @@ import { ScreenHeader } from '@/components/screen-header';
 import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
 import { TutorialCard } from '@/components/tutorial-card';
+import { AppButton } from '@/components/ui/app-button';
 import { Chip } from '@/components/ui/chip';
 import { SectionHeader } from '@/components/ui/section-header';
 import { Spacing } from '@/constants/theme';
 import { tutorialsOfBox } from '@/lib/catalogue';
 import { themeById } from '@/lib/theme-style';
 import { useCatalogue } from '@/stores/use-catalogue-store';
-import { useProgressionStore } from '@/stores/use-progression-store';
+import { isDownloaded, useDownloadsStore } from '@/stores/use-downloads-store';
 
 export default function TutosScreen() {
+  const router = useRouter();
   const [filter, setFilter] = useState<string | null>(null);
-  const downloads = useProgressionStore((s) => s.downloads);
+  const [onlyDownloaded, setOnlyDownloaded] = useState(false);
+  const offlineRecords = useDownloadsStore((s) => s.records);
+  const downloadsButton = offlineRecords.length > 0 && (
+    <AppButton label="Mes téléchargements" variant="secondary" onPress={() => router.push('/telechargements')} />
+  );
   const { data, status, error, load } = useCatalogue();
 
   const header = <ScreenHeader title="Tutoriels" subtitle="Tout le catalogue, débloqué avec votre box" />;
@@ -31,6 +38,7 @@ export default function TutosScreen() {
       <Screen>
         {header}
         {status === 'error' ? <CatalogueError message={error} onRetry={load} /> : <CatalogueLoading />}
+        {downloadsButton}
       </Screen>
     );
   }
@@ -45,10 +53,12 @@ export default function TutosScreen() {
   }
 
   const availableThemes = data.themes.map((t) => themeById(t.theme));
-  const downloaded = data.tutorials.filter((t) => downloads[String(t.id)]?.status === 'done');
   const groups = data.boxPlans
     .filter((box) => !filter || themeById(box.theme).id === filter)
-    .map((box) => ({ box, tutorials: tutorialsOfBox(data, box.id) }))
+    .map((box) => ({
+      box,
+      tutorials: tutorialsOfBox(data, box.id).filter((t) => !onlyDownloaded || isDownloaded(offlineRecords, t.id)),
+    }))
     .filter((group) => group.tutorials.length > 0);
 
   return (
@@ -62,7 +72,20 @@ export default function TutosScreen() {
       ) : (
         <>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
-            <Chip label="Tous" selected={filter === null} onPress={() => setFilter(null)} />
+            <Chip
+              label="Tous"
+              selected={filter === null && !onlyDownloaded}
+              onPress={() => {
+                setFilter(null);
+                setOnlyDownloaded(false);
+              }}
+            />
+            <Chip
+              label="Téléchargés"
+              emoji="📥"
+              selected={onlyDownloaded}
+              onPress={() => setOnlyDownloaded(!onlyDownloaded)}
+            />
             {availableThemes.map((theme) => (
               <Chip
                 key={theme.id}
@@ -74,16 +97,7 @@ export default function TutosScreen() {
             ))}
           </ScrollView>
 
-          {downloaded.length > 0 && !filter && (
-            <View style={styles.group}>
-              <SectionHeader title="Hors ligne 📥" />
-              <View style={styles.list}>
-                {downloaded.map((tutorial) => (
-                  <TutorialCard key={tutorial.id} tutorial={tutorial} wide />
-                ))}
-              </View>
-            </View>
-          )}
+          {downloadsButton}
 
           {groups.map(({ box, tutorials }) => {
             const boxTheme = themeById(box.theme);
@@ -101,6 +115,7 @@ export default function TutosScreen() {
               </View>
             );
           })}
+          {onlyDownloaded && groups.length === 0 && <CatalogueEmpty message="Aucun tutoriel téléchargé." />}
         </>
       )}
     </Screen>
