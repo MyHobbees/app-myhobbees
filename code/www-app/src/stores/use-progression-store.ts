@@ -2,6 +2,7 @@ import { create } from 'zustand';
 
 import { findTutorial, tutorialsOfBox } from '@/lib/catalogue';
 import { progressApi, type CompleteStepResult, type Progress } from '@/lib/progress-api';
+import { useAuthStore } from '@/stores/use-auth-store';
 import { useCatalogueStore } from '@/stores/use-catalogue-store';
 
 function catalogueData() {
@@ -30,7 +31,7 @@ type ProgressionState = {
   hydrateSteps: (tutorialId: string, stepIds: string[]) => void;
   completeStep: (tutorialId: string, stepId: string) => Promise<CompleteStepResult | null>;
   dismissCelebration: () => void;
-  rateBox: (boxId: string, stars: number, comment: string) => void;
+  rateBox: (boxId: string, stars: number, comment: string) => Promise<void>;
 };
 
 export const useProgressionStore = create<ProgressionState>((set, get) => ({
@@ -76,7 +77,7 @@ export const useProgressionStore = create<ProgressionState>((set, get) => ({
     if ((result.justCompleted && result.tutorialCompleted) || result.newBadges.length > 0) {
       set({
         celebration: {
-          tutorialCompleted: result.tutorialCompleted,
+          tutorialCompleted: result.justCompleted && result.tutorialCompleted,
           boxCompleted: result.boxCompleted,
           xpGained: result.xpGained,
           newBadges: result.newBadges,
@@ -89,12 +90,26 @@ export const useProgressionStore = create<ProgressionState>((set, get) => ({
 
   dismissCelebration: () => set({ celebration: null }),
 
-  rateBox: (boxId, stars, comment) => {
+  rateBox: async (boxId, stars, comment) => {
+    const saved = await progressApi.rateBox(boxId, stars, comment);
     set((state) => ({
-      ratings: { ...state.ratings, [boxId]: { stars, comment } },
+      ratings: { ...state.ratings, [boxId]: { stars: saved.stars, comment: saved.comment ?? '' } },
     }));
+    await get().refresh();
   },
 }));
+
+useAuthStore.subscribe((state, previous) => {
+  if (previous.token && !state.token) useProgressionStore.setState({ ratings: {} });
+});
+
+export function boxRating(
+  local: { stars: number; comment: string } | undefined,
+  box: { myRating: { stars: number; comment: string | null } | null } | undefined,
+) {
+  if (local) return local;
+  return box?.myRating ? { stars: box.myRating.stars, comment: box.myRating.comment ?? '' } : undefined;
+}
 
 export function tutorialProgress(stepsDone: Record<string, string[]>, tutorialId: string) {
   const tutorial = findTutorial(catalogueData(), tutorialId);

@@ -103,6 +103,7 @@ func newForumFixture(t *testing.T) *forumFixture {
 	t.Cleanup(func() {
 		f.srv.Close()
 		for _, q := range []string{
+			`DELETE FROM forum_reports WHERE reporter_id IN ($1, $2)`,
 			`DELETE FROM forum_likes WHERE app_user_id IN ($1, $2)`,
 			`DELETE FROM forum_comments WHERE author_id IN ($1, $2)`,
 			`DELETE FROM forum_topics WHERE author_id IN ($1, $2)`,
@@ -334,5 +335,163 @@ func TestForum_DeletedParentKeepsReplies(t *testing.T) {
 	status, _ := f.call(t, http.MethodPut, "/likes", f.tokenB, map[string]any{"targetType": "comment", "targetId": rootID})
 	if status != http.StatusNotFound {
 		t.Fatalf("like on deleted comment: %d", status)
+	}
+}
+
+func TestForum_ReportRules(t *testing.T) {
+	f := newForumFixture(t)
+	_, topic := f.call(t, http.MethodPost, "/topics", f.tokenA, map[string]any{"title": "t", "body": "b"})
+	topicID := int(topic["id"].(float64))
+	_, comment := f.call(t, http.MethodPost, fmt.Sprintf("/topics/%d/comments", topicID), f.tokenA, map[string]any{"body": "c"})
+	commentID := int(comment["id"].(float64))
+
+	if status, _ := f.call(t, http.MethodPost, "/reports", f.tokenA, map[string]any{"targetType": "topic", "targetId": topicID, "reason": "spam"}); status != http.StatusForbidden {
+		t.Fatalf("own content: %d", status)
+	}
+	if status, _ := f.call(t, http.MethodPost, "/reports", f.tokenB, map[string]any{"targetType": "comment", "targetId": commentID, "reason": "harassment", "details": "x"}); status != http.StatusCreated {
+		t.Fatalf("report comment: %d", status)
+	}
+	if status, _ := f.call(t, http.MethodPost, "/reports", f.tokenB, map[string]any{"targetType": "comment", "targetId": commentID, "reason": "spam"}); status != http.StatusConflict {
+		t.Fatalf("duplicate: %d", status)
+	}
+	if status, _ := f.call(t, http.MethodPost, "/reports", f.tokenB, map[string]any{"targetType": "topic", "targetId": topicID, "reason": "bad"}); status != http.StatusBadRequest {
+		t.Fatalf("bad reason: %d", status)
+	}
+	var n int
+	if err := f.pool.QueryRow(context.Background(), `SELECT COUNT(*) FROM forum_reports WHERE target_type = 'comment' AND target_id = $1 AND status = 'open'`, commentID).Scan(&n); err != nil || n != 1 {
+		t.Fatalf("queue: %d %v", n, err)
+	}
+}
+
+func TestForum_ThreeReportsHideTopic(t *testing.T) {
+	f := newForumFixture(t)
+	ctx := context.Background()
+	_, topic := f.call(t, http.MethodPost, "/topics", f.tokenA, map[string]any{"title": "t", "body": "b"})
+	topicID := int(topic["id"].(float64))
+
+	suffix := time.Now().UnixNano()
+	tokens := []string{f.tokenB}
+	for i := 0; i < 2; i++ {
+		var customerID, userID int
+		email := fmt.Sprintf("forum-r%d-%d@test.invalid", i, suffix)
+		if err := f.pool.QueryRow(ctx, `INSERT INTO customers (email, stripe_customer_id) VALUES ($1, $2) RETURNING id`, email, fmt.Sprintf("cus_forum_r%d_%d", i, suffix)).Scan(&customerID); err != nil {
+			t.Fatal(err)
+		}
+		if err := f.pool.QueryRow(ctx, `INSERT INTO app_users (customer_id, email, display_name, username, status) VALUES ($1, $2, 'R', $3, 'active') RETURNING id`,
+			customerID, email, fmt.Sprintf("forum_r%d_%d", i, suffix)).Scan(&userID); err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() {
+			_, _ = f.pool.Exec(ctx, `DELETE FROM forum_reports WHERE reporter_id = $1`, userID)
+			_, _ = f.pool.Exec(ctx, `DELETE FROM app_users WHERE id = $1`, userID)
+			_, _ = f.pool.Exec(ctx, `DELETE FROM customers WHERE id = $1`, customerID)
+		})
+		token, err := jwt.Sign(forumTestSecret, strconv.Itoa(userID), "x@test.invalid", false, jwt.AudienceApp, time.Hour)
+		if err != nil {
+			t.Fatal(err)
+		}
+		tokens = append(tokens, token)
+	}
+
+	t.Cleanup(func() {
+		_, _ = f.pool.Exec(ctx, `DELETE FROM moderation_actions WHERE target_type = 'topic' AND target_id = $1`, topicID)
+	})
+	for i, token := range tokens {
+		if status, _ := f.call(t, http.MethodPost, "/reports", token, map[string]any{"targetType": "topic", "targetId": topicID, "reason": "spam"}); status != http.StatusCreated {
+			t.Fatalf("report %d: %d", i, status)
+		}
+		want := http.StatusOK
+		if i == len(tokens)-1 {
+			want = http.StatusNotFound
+		}
+		if status, _ := f.call(t, http.MethodGet, fmt.Sprintf("/topics/%d", topicID), f.tokenB, nil); status != want {
+			t.Fatalf("after report %d: others see %d, want %d", i, status, want)
+		}
+	}
+	if status, _ := f.call(t, http.MethodGet, fmt.Sprintf("/topics/%d", topicID), f.tokenA, nil); status != http.StatusOK {
+		t.Fatalf("author must still see hidden topic: %d", status)
+	}
+
+	if _, err := f.pool.Exec(ctx, `UPDATE forum_topics SET status = 'visible' WHERE id = $1`, topicID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.pool.Exec(ctx, `UPDATE forum_reports SET created_at = NOW() - INTERVAL '1 hour' WHERE target_type = 'topic' AND target_id = $1`, topicID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.pool.Exec(ctx, `INSERT INTO moderation_actions (admin_id, action, target_type, target_id) VALUES (NULL, 'restore', 'topic', $1)`, topicID); err != nil {
+		t.Fatal(err)
+	}
+	if status, _ := f.call(t, http.MethodPost, "/reports", f.tokenA, map[string]any{"targetType": "topic", "targetId": topicID, "reason": "spam"}); status != http.StatusForbidden {
+		t.Fatalf("own content: %d", status)
+	}
+	var other int
+	if err := f.pool.QueryRow(ctx, `SELECT COUNT(*) FROM forum_reports WHERE target_type = 'topic' AND target_id = $1`, topicID).Scan(&other); err != nil || other != 3 {
+		t.Fatalf("reports kept: %d %v", other, err)
+	}
+	if _, err := f.pool.Exec(ctx, `DELETE FROM forum_reports WHERE target_type = 'topic' AND target_id = $1 AND reporter_id = $2`, topicID, f.userB); err != nil {
+		t.Fatal(err)
+	}
+	if status, _ := f.call(t, http.MethodPost, "/reports", f.tokenB, map[string]any{"targetType": "topic", "targetId": topicID, "reason": "spam"}); status != http.StatusCreated {
+		t.Fatalf("new report after restore: %d", status)
+	}
+	if status, _ := f.call(t, http.MethodGet, fmt.Sprintf("/topics/%d", topicID), f.tokenB, nil); status != http.StatusOK {
+		t.Fatalf("one report after a restore must not re-hide: %d", status)
+	}
+}
+
+func TestForum_ThreeReportsHideCommentAndCount(t *testing.T) {
+	f := newForumFixture(t)
+	ctx := context.Background()
+	_, topic := f.call(t, http.MethodPost, "/topics", f.tokenA, map[string]any{"title": "t", "body": "b"})
+	topicID := int(topic["id"].(float64))
+	_, comment := f.call(t, http.MethodPost, fmt.Sprintf("/topics/%d/comments", topicID), f.tokenA, map[string]any{"body": "c"})
+	commentID := int(comment["id"].(float64))
+
+	suffix := time.Now().UnixNano()
+	var reporters []int
+	for i := 0; i < 3; i++ {
+		var customerID, userID int
+		email := fmt.Sprintf("forum-c%d-%d@test.invalid", i, suffix)
+		if err := f.pool.QueryRow(ctx, `INSERT INTO customers (email, stripe_customer_id) VALUES ($1, $2) RETURNING id`, email, fmt.Sprintf("cus_forum_c%d_%d", i, suffix)).Scan(&customerID); err != nil {
+			t.Fatal(err)
+		}
+		if err := f.pool.QueryRow(ctx, `INSERT INTO app_users (customer_id, email, display_name, username, status) VALUES ($1, $2, 'R', $3, 'active') RETURNING id`,
+			customerID, email, fmt.Sprintf("forum_c%d_%d", i, suffix)).Scan(&userID); err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() {
+			_, _ = f.pool.Exec(ctx, `DELETE FROM forum_reports WHERE reporter_id = $1`, userID)
+			_, _ = f.pool.Exec(ctx, `DELETE FROM app_users WHERE id = $1`, userID)
+			_, _ = f.pool.Exec(ctx, `DELETE FROM customers WHERE id = $1`, customerID)
+		})
+		reporters = append(reporters, userID)
+	}
+	t.Cleanup(func() {
+		_, _ = f.pool.Exec(ctx, `DELETE FROM moderation_actions WHERE target_type = 'comment' AND target_id = $1`, commentID)
+	})
+	for _, userID := range reporters {
+		token, err := jwt.Sign(forumTestSecret, strconv.Itoa(userID), "x@test.invalid", false, jwt.AudienceApp, time.Hour)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if status, _ := f.call(t, http.MethodPost, "/reports", token, map[string]any{"targetType": "comment", "targetId": commentID, "reason": "spam"}); status != http.StatusCreated {
+			t.Fatalf("report: %d", status)
+		}
+	}
+
+	var status string
+	var count int
+	if err := f.pool.QueryRow(ctx, `SELECT c.status, t.comments_count FROM forum_comments c JOIN forum_topics t ON t.id = c.topic_id WHERE c.id = $1`, commentID).Scan(&status, &count); err != nil {
+		t.Fatal(err)
+	}
+	if status != "hidden" || count != 0 {
+		t.Fatalf("status=%s comments_count=%d, want hidden/0", status, count)
+	}
+	var logged int
+	if err := f.pool.QueryRow(ctx, `SELECT COUNT(*) FROM moderation_actions WHERE action = 'hide' AND target_type = 'comment' AND target_id = $1 AND admin_id IS NULL`, commentID).Scan(&logged); err != nil || logged != 1 {
+		t.Fatalf("auto hide must be logged for restore: %d %v", logged, err)
+	}
+	if status, _ := f.call(t, http.MethodPost, "/reports", f.tokenB, map[string]any{"targetType": "comment", "targetId": commentID, "reason": "spam"}); status != http.StatusNotFound {
+		t.Fatalf("report on hidden: %d", status)
 	}
 }

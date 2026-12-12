@@ -1,8 +1,10 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { ArrowLeft } from 'lucide-react-native';
+import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { RatingModal } from '@/components/rating-modal';
 import { CatalogueError, CatalogueLoading, CatalogueLocked } from '@/components/catalogue-state';
 import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
@@ -16,7 +18,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { findBoxPlan, tutorialsOfBox } from '@/lib/catalogue';
 import { themeById } from '@/lib/theme-style';
 import { useCatalogue } from '@/stores/use-catalogue-store';
-import { boxCompletion, useProgressionStore } from '@/stores/use-progression-store';
+import { boxCompletion, boxRating, useProgressionStore } from '@/stores/use-progression-store';
 
 export default function BoxScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -26,12 +28,19 @@ export default function BoxScreen() {
   const box = findBoxPlan(data, id);
 
   const stepsDone = useProgressionStore((s) => s.stepsDone);
-  const rating = useProgressionStore((s) => (box ? s.ratings[String(box.id)] : undefined));
+  const localRating = useProgressionStore((s) => (box ? s.ratings[String(box.id)] : undefined));
+  const rateBox = useProgressionStore((s) => s.rateBox);
+  const [ratingVisible, setRatingVisible] = useState(false);
+  const rating = boxRating(localRating, box);
 
   if (!data) {
     return (
       <Screen withTabInset={false}>
-        {status === 'error' ? <CatalogueError message={error} onRetry={load} /> : <CatalogueLoading />}
+        {status === 'error' ? (
+          <CatalogueError message={error} onRetry={load} />
+        ) : (
+          <CatalogueLoading />
+        )}
       </Screen>
     );
   }
@@ -61,8 +70,16 @@ export default function BoxScreen() {
 
   return (
     <Screen withTabInset={false}>
-      <LinearGradient colors={boxTheme.gradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hero}>
-        <Pressable onPress={() => router.back()} style={({ pressed }) => [styles.back, pressed && styles.pressed]}>
+      <LinearGradient
+        colors={boxTheme.gradient}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        style={styles.hero}
+      >
+        <Pressable
+          onPress={() => router.back()}
+          style={({ pressed }) => [styles.back, pressed && styles.pressed]}
+        >
           <ArrowLeft size={19} color="#ffffff" />
         </Pressable>
         <Text style={styles.heroEmoji}>{boxTheme.emoji}</Text>
@@ -81,7 +98,12 @@ export default function BoxScreen() {
       </LinearGradient>
 
       {rating && (
-        <View style={[styles.ratingCard, { backgroundColor: theme.backgroundElement }]}>
+        <Pressable
+          onPress={() => setRatingVisible(true)}
+          accessibilityRole="button"
+          accessibilityLabel="Modifier votre avis"
+          style={[styles.ratingCard, { backgroundColor: theme.backgroundElement }]}
+        >
           <ThemedText type="smallBold">Votre avis</ThemedText>
           <StarRating value={rating.stars} size={20} />
           {rating.comment ? (
@@ -89,8 +111,21 @@ export default function BoxScreen() {
               « {rating.comment} »
             </ThemedText>
           ) : null}
-        </View>
+          <ThemedText type="small" themeColor="textSecondary">
+            Modifier
+          </ThemedText>
+        </Pressable>
       )}
+
+      <RatingModal
+        visible={ratingVisible}
+        boxTitle={box.name}
+        title="Votre avis"
+        initialStars={rating?.stars}
+        initialComment={rating?.comment}
+        onSubmit={(stars, comment) => rateBox(String(box.id), stars, comment)}
+        onClose={() => setRatingVisible(false)}
+      />
 
       <View>
         <SectionHeader title="Les tutoriels de cette box" />

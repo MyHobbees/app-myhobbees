@@ -114,6 +114,22 @@ export function updateBoxPlan(id: number, input: BoxPlanInput) {
   })
 }
 
+export type BoxRatingsSummary = {
+  count: number
+  average: number | null
+  distribution: Record<'1' | '2' | '3' | '4' | '5', number>
+  comments: {
+    stars: number
+    comment: string
+    created_at: string
+    updated_at: string
+  }[]
+}
+
+export function getBoxRatings(id: number) {
+  return apiFetch<BoxRatingsSummary>(`/v1/box-plans/${id}/ratings`)
+}
+
 export type SubscriptionKind = 'box' | 'box_app' | 'app_only'
 
 export type SubscriptionPlan = {

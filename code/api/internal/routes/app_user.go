@@ -60,6 +60,7 @@ func App() chi.Router {
 	r.Mount("/forum", Forum())
 	r.Post("/tutorials/{id}/steps/{stepId}/complete", CompleteTutorialStep)
 	r.Get("/me/progress", GetMyProgress)
+	r.Put("/box-plans/{id}/rating", PutMyBoxRating)
 	r.Post("/me/password", ChangeMyPassword)
 	r.Get("/me/profile", GetMyProfile)
 	r.Patch("/me", UpdateMyProfile)

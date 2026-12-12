@@ -95,6 +95,7 @@ func BoxPlans() chi.Router {
 	r.Delete("/{id}", deleteBoxPlan)
 	r.Get("/{id}/tutorials", ListBoxPlanTutorials)
 	r.Put("/{id}/tutorials/order", ReorderBoxPlanTutorials)
+	r.Get("/{id}/ratings", listBoxRatings)
 	return r
 }
 

@@ -33,12 +33,18 @@ type catalogueTheme struct {
 }
 
 type catalogueBoxPlan struct {
-	ID          int     `json:"id"`
-	Theme       string  `json:"theme"`
-	Level       int     `json:"level"`
-	Slug        string  `json:"slug"`
-	Name        string  `json:"name"`
-	Description *string `json:"description"`
+	ID          int          `json:"id"`
+	Theme       string       `json:"theme"`
+	Level       int          `json:"level"`
+	Slug        string       `json:"slug"`
+	Name        string       `json:"name"`
+	Description *string      `json:"description"`
+	MyRating    *myBoxRating `json:"myRating"`
+}
+
+type myBoxRating struct {
+	Stars   int     `json:"stars"`
+	Comment *string `json:"comment"`
 }
 
 type catalogueTutorial struct {
@@ -262,20 +268,28 @@ func loadCatalogue(ctx context.Context, q querier, userID int) (catalogueRespons
 	}
 
 	boxRows, err := q.Query(ctx, `
-		SELECT bp.id, bp.theme, bp.level, bp.slug, bp.name, bp.description
+		SELECT bp.id, bp.theme, bp.level, bp.slug, bp.name, bp.description, br.stars, br.comment
 		FROM box_plans bp
+		LEFT JOIN box_ratings br ON br.box_plan_id = bp.id AND br.app_user_id = $1
 		WHERE EXISTS (SELECT 1 FROM tutorials t WHERE t.box_plan_id = bp.id AND t.status = 'published')
 		ORDER BY bp.theme, bp.level
-	`)
+	`, userID)
 	if err != nil {
 		return resp, err
 	}
 	defer boxRows.Close()
 	seen := map[string]bool{}
 	for boxRows.Next() {
-		var b catalogueBoxPlan
-		if err := boxRows.Scan(&b.ID, &b.Theme, &b.Level, &b.Slug, &b.Name, &b.Description); err != nil {
+		var (
+			b             catalogueBoxPlan
+			stars         *int
+			ratingComment *string
+		)
+		if err := boxRows.Scan(&b.ID, &b.Theme, &b.Level, &b.Slug, &b.Name, &b.Description, &stars, &ratingComment); err != nil {
 			return resp, err
+		}
+		if stars != nil {
+			b.MyRating = &myBoxRating{Stars: *stars, Comment: ratingComment}
 		}
 		if !seen[b.Theme] {
 			seen[b.Theme] = true
