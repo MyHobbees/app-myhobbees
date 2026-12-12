@@ -8,7 +8,7 @@ import { Avatar } from '@/components/ui/avatar';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { type Topic } from '@/lib/mock/forum';
-import { themeById } from '@/lib/mock/themes';
+import { themeById } from '@/lib/theme-style';
 import { timeAgo } from '@/lib/utils';
 import { useForumStore } from '@/stores/use-forum-store';
 
