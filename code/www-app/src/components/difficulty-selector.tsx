@@ -1,4 +1,5 @@
-import { Pressable, StyleSheet, View } from 'react-native';
+import { useState } from 'react';
+import { Alert, Pressable, StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { Radius, Spacing } from '@/constants/theme';
@@ -11,11 +12,39 @@ import {
 import { useProfileStore } from '@/stores/use-profile-store';
 
 const options: Difficulty[] = ['decouverte', 'niveau1', 'approfondissement'];
+const CHANGE_DEADLINE_MS = 7 * 24 * 60 * 60 * 1000;
+
+function formatDate(date: Date) {
+  return date.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' });
+}
 
 export function DifficultySelector() {
   const theme = useTheme();
   const difficulty = useProfileStore((s) => s.difficulty);
   const setDifficulty = useProfileStore((s) => s.setDifficulty);
+  const subscriptionTheme = useProfileStore((s) => s.subscriptionTheme);
+  const nextShipmentDate = useProfileStore((s) => s.nextShipmentDate);
+
+  const [now] = useState(() => Date.now());
+
+  if (!subscriptionTheme) return null;
+
+  const shipment = new Date(nextShipmentDate);
+  const deadline = new Date(shipment.getTime() - CHANGE_DEADLINE_MS);
+  const locked = now >= deadline.getTime();
+  const reopenDate = new Date(shipment.getTime() + 24 * 60 * 60 * 1000);
+
+  const choose = (option: Difficulty) => {
+    if (locked || option === difficulty) return;
+    Alert.alert(
+      'Changer la difficulté ?',
+      `Votre prochaine box sera en « ${DifficultyLabels[option]} ». Vous pouvez modifier ce choix jusqu’au ${formatDate(deadline)}.`,
+      [
+        { text: 'Annuler', style: 'cancel' },
+        { text: 'Confirmer', onPress: () => setDifficulty(option) },
+      ],
+    );
+  };
 
   return (
     <View style={styles.container}>
@@ -24,10 +53,12 @@ export function DifficultySelector() {
         return (
           <Pressable
             key={option}
-            onPress={() => setDifficulty(option)}
+            disabled={locked}
+            onPress={() => choose(option)}
             style={[
               styles.option,
               { backgroundColor: theme.backgroundElement },
+              locked && { opacity: 0.5 },
               selected && { borderColor: theme.brand, borderWidth: 1.5, backgroundColor: theme.brandSoft },
             ]}>
             <View style={[styles.radio, { borderColor: selected ? theme.brand : theme.textSecondary }]}>
@@ -45,7 +76,9 @@ export function DifficultySelector() {
         );
       })}
       <ThemedText type="small" themeColor="textSecondary" style={styles.note}>
-        S’applique à votre prochaine box expédiée.
+        {locked
+          ? `Choix verrouillé, votre box part le ${formatDate(shipment)}. Il rouvrira après cet envoi, vers le ${formatDate(reopenDate)}.`
+          : `S’applique à votre prochaine box uniquement. Modifiable jusqu’au ${formatDate(deadline)}.`}
       </ThemedText>
     </View>
   );

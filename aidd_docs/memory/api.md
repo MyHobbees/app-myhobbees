@@ -19,6 +19,7 @@
 - `/v1/analytics`: `GET /posthog/overview`, protected, PostHog HogQL-derived overview (visitors, event counts, pageviews by day) cached per period; the "visitor → email" rate is sourced from the `leads` table count, not the PostHog event, for reliability
 - `/v1/infra/staging`: `GET /status`, `POST /start`, `POST /migrate` — protected, controls the stg RDS instance and its on-demand migrations from the prd back-office; documented in full in [infra.md](infra.md)'s "Staging DB control exception", not duplicated here
 - `/v1/app`: `GET /me`, protected by `auth.AppMiddleware` (app-user tokens only, `aud: "app"`) — a placeholder exercising the middleware ahead of GitHub #62's real app-user endpoints; see [auth.md](auth.md)
+- `/v1/app/me/subscription`: `GET` (theme, current level, next shipment date, `next_level_override`, `change_deadline`) and `PUT /next-box` `{level: 1-3 | null}`, app-user token; `409` when `theme IS NULL` or after `current_period_end - 7 days`; renewal (#29) must use `subscription.RenewalBoxLevel` then reset the override to `NULL` (migration `014_add_next_level_override.sql`)
 
 ## Contracts
 
