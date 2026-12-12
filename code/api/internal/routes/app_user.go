@@ -77,6 +77,7 @@ func App() chi.Router {
 	r.Get("/me/notification-preferences", getMyNotificationPreferences)
 	r.Put("/me/notification-preferences", putMyNotificationPreferences)
 	r.Get("/me/subscription", getMySubscription)
+	r.Get("/me/shipments", getMyShipments)
 	r.Put("/me/subscription/next-box", putMyNextBox)
 
 	return r

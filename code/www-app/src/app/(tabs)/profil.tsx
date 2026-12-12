@@ -4,6 +4,7 @@ import { useEffect } from 'react';
 import { StyleSheet, Switch, View } from 'react-native';
 
 import { DifficultySelector } from '@/components/difficulty-selector';
+import { MyBoxesList } from '@/components/my-boxes-list';
 import { ScreenHeader } from '@/components/screen-header';
 import { ResponsiveColumns, SideColumn } from '@/components/responsive-columns';
 import { Screen } from '@/components/screen';
@@ -133,6 +134,11 @@ export default function ProfileScreen() {
       <View>
         <SectionHeader title="Difficulté de ma prochaine box" />
         <DifficultySelector />
+      </View>
+
+      <View>
+        <SectionHeader title="Mes box" />
+        <MyBoxesList />
       </View>
 
       <View>
