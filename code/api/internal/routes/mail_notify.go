@@ -182,6 +182,8 @@ func notifyAfterWebhookCommit(ctx context.Context, pool *pgxpool.Pool, eventType
 	if !mail.Default(ctx).Enabled() {
 		return
 	}
+	notifyAccountEmails(ctx, pool, eventType, raw)
+
 	var paymentIntent, checkoutSession, invoice any
 	switch eventType {
 	case "checkout.session.completed", "checkout.session.async_payment_succeeded":
