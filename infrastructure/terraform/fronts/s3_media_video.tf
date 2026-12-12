@@ -70,6 +70,31 @@ resource "aws_cloudfront_key_group" "MediaVideo" {
   items = [aws_cloudfront_public_key.MediaVideo.id]
 }
 
+resource "aws_cloudfront_response_headers_policy" "MediaVideo" {
+  name = "${var.app}-${var.env}-media-video-cors"
+
+  cors_config {
+    access_control_allow_credentials = false
+    origin_override                  = true
+
+    access_control_allow_headers {
+      items = ["*"]
+    }
+
+    access_control_allow_methods {
+      items = ["GET", "HEAD"]
+    }
+
+    access_control_allow_origins {
+      items = [var.app_endpoint]
+    }
+
+    access_control_expose_headers {
+      items = ["Content-Length", "Content-Range"]
+    }
+  }
+}
+
 resource "aws_cloudfront_distribution" "MediaVideo" {
   price_class     = var.cdn_price_class
   enabled         = true
@@ -88,6 +113,8 @@ resource "aws_cloudfront_distribution" "MediaVideo" {
     target_origin_id       = "S3-${aws_s3_bucket.MediaVideo.bucket}"
     compress               = true
     trusted_key_groups     = [aws_cloudfront_key_group.MediaVideo.id]
+
+    response_headers_policy_id = aws_cloudfront_response_headers_policy.MediaVideo.id
 
     forwarded_values {
       query_string = false

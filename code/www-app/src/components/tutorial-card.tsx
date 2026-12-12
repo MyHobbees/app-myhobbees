@@ -10,6 +10,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { findBoxPlan, formatDuration, type CatalogueTutorial } from '@/lib/catalogue';
 import { themeById } from '@/lib/theme-style';
 import { useCatalogueStore } from '@/stores/use-catalogue-store';
+import { isDownloaded, useDownloadsStore } from '@/stores/use-downloads-store';
 import { tutorialProgress, useProgressionStore } from '@/stores/use-progression-store';
 
 type TutorialCardProps = {
@@ -22,7 +23,7 @@ export function TutorialCard({ tutorial, wide }: TutorialCardProps) {
   const theme = useTheme();
   const stepsDone = useProgressionStore((s) => s.stepsDone);
   const tutorialKey = String(tutorial.id);
-  const download = useProgressionStore((s) => s.downloads[tutorialKey]);
+  const downloaded = useDownloadsStore((s) => isDownloaded(s.records, tutorialKey));
   const boxPlan = useCatalogueStore((s) => findBoxPlan(s.data, tutorial.boxPlanId));
   const boxTheme = themeById(boxPlan?.theme ?? '');
   const progress = tutorialProgress(stepsDone, tutorialKey);
@@ -41,7 +42,7 @@ export function TutorialCard({ tutorial, wide }: TutorialCardProps) {
         <View style={styles.playBubble}>
           <Play size={13} color="#ffffff" fill="#ffffff" />
         </View>
-        {download?.status === 'done' && (
+        {downloaded && (
           <View style={styles.downloadedBubble}>
             <Download size={14} color="#ffffff" />
           </View>

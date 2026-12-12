@@ -16,11 +16,6 @@ function isTutorialComplete(stepsDone: Record<string, string[]>, tutorialId: str
   return tutorial.stepsCount > 0 && (stepsDone[tutorialId]?.length ?? 0) >= tutorial.stepsCount;
 }
 
-export type DownloadState = {
-  status: 'idle' | 'downloading' | 'done';
-  progress: number;
-};
-
 export type Celebration = Pick<
   CompleteStepResult,
   'tutorialCompleted' | 'boxCompleted' | 'xpGained' | 'newBadges'
@@ -31,13 +26,11 @@ type ProgressionState = {
   stepsDone: Record<string, string[]>;
   lastTutorialId: string | null;
   celebration: Celebration | null;
-  downloads: Record<string, DownloadState>;
   ratings: Record<string, { stars: number; comment: string }>;
   refresh: () => Promise<void>;
   hydrateSteps: (tutorialId: string, stepIds: string[]) => void;
   completeStep: (tutorialId: string, stepId: string) => Promise<CompleteStepResult | null>;
   dismissCelebration: () => void;
-  startDownload: (tutorialId: string) => void;
   rateBox: (boxId: string, stars: number, comment: string) => Promise<void>;
 };
 
@@ -46,7 +39,6 @@ export const useProgressionStore = create<ProgressionState>((set, get) => ({
   stepsDone: {},
   lastTutorialId: null,
   celebration: null,
-  downloads: {},
   ratings: {},
 
   refresh: async () => {
@@ -97,34 +89,6 @@ export const useProgressionStore = create<ProgressionState>((set, get) => ({
   },
 
   dismissCelebration: () => set({ celebration: null }),
-
-  startDownload: (tutorialId) => {
-    const existing = get().downloads[tutorialId];
-    if (existing && existing.status !== 'idle') return;
-
-    set((state) => ({
-      downloads: {
-        ...state.downloads,
-        [tutorialId]: { status: 'downloading', progress: 0 },
-      },
-    }));
-
-    const interval = setInterval(() => {
-      const download = get().downloads[tutorialId];
-      if (!download || download.status !== 'downloading') {
-        clearInterval(interval);
-        return;
-      }
-      const progress = Math.min(1, download.progress + 0.06 + Math.random() * 0.05);
-      set((state) => ({
-        downloads: {
-          ...state.downloads,
-          [tutorialId]: progress >= 1 ? { status: 'done', progress: 1 } : { status: 'downloading', progress },
-        },
-      }));
-      if (progress >= 1) clearInterval(interval);
-    }, 180);
-  },
 
   rateBox: async (boxId, stars, comment) => {
     const saved = await progressApi.rateBox(boxId, stars, comment);

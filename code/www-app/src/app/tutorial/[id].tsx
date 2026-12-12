@@ -15,8 +15,10 @@ import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { ApiError } from '@/lib/api';
 import { catalogueApi, findBoxPlan, formatDuration, type TutorialDetail } from '@/lib/catalogue';
+import { getOfflineTutorial, offlineSupported } from '@/lib/offline-db';
 import { themeById } from '@/lib/theme-style';
 import { useCatalogueStore } from '@/stores/use-catalogue-store';
+import { isDownloaded, useDownloadsStore } from '@/stores/use-downloads-store';
 import { boxRating, tutorialProgress, useProgressionStore } from '@/stores/use-progression-store';
 
 const EMPTY_STEPS: string[] = [];
@@ -32,12 +34,18 @@ export default function TutorialScreen() {
   const box = useCatalogueStore((s) => findBoxPlan(s.data, tutorial?.boxPlanId));
 
   const stepsDone = useProgressionStore((s) => s.stepsDone[tutorialKey] ?? EMPTY_STEPS);
-  const download = useProgressionStore((s) => s.downloads[tutorialKey]);
+  const offlineRecords = useDownloadsStore((s) => s.records);
+  const downloadProgress = useDownloadsStore((s) => s.active[tutorialKey]);
+  const downloadFailure = useDownloadsStore((s) => s.failures[tutorialKey]);
+  const startDownload = useDownloadsStore((s) => s.start);
+  const cancelDownload = useDownloadsStore((s) => s.cancel);
+  const removeDownload = useDownloadsStore((s) => s.remove);
+  const downloaded = isDownloaded(offlineRecords, tutorialKey);
+  const [offlineMode, setOfflineMode] = useState(false);
   const completeStep = useProgressionStore((s) => s.completeStep);
   const celebration = useProgressionStore((s) => s.celebration);
   const dismissCelebration = useProgressionStore((s) => s.dismissCelebration);
   const hydrateSteps = useProgressionStore((s) => s.hydrateSteps);
-  const startDownload = useProgressionStore((s) => s.startDownload);
   const rateBox = useProgressionStore((s) => s.rateBox);
   const localRating = useProgressionStore((s) => (box ? s.ratings[String(box.id)] : undefined));
   const alreadyRated = Boolean(boxRating(localRating, box));
@@ -54,14 +62,26 @@ export default function TutorialScreen() {
       .then((detail) => {
         if (cancelled) return;
         setTutorial(detail);
+        setOfflineMode(false);
         setFailure(null);
         setLoading(false);
         hydrateSteps(tutorialKey, detail.progress.completedStepIds.map(String));
         const catalogue = useCatalogueStore.getState();
         if (!catalogue.data && catalogue.status === 'idle') void catalogue.load();
       })
-      .catch((error) => {
+      .catch(async (error) => {
         if (cancelled) return;
+        if (error instanceof ApiError && error.status === 0) {
+          const stored = await getOfflineTutorial(tutorialKey).catch(() => undefined);
+          if (cancelled) return;
+          if (stored) {
+            setOfflineMode(true);
+            setTutorial(stored.detail);
+            setFailure(null);
+            setLoading(false);
+            return;
+          }
+        }
         setFailure(error instanceof ApiError ? error : new ApiError(0, 'Chargement impossible'));
         setTutorial(null);
         setLoading(false);
@@ -77,7 +97,28 @@ export default function TutorialScreen() {
     setAttempt((n) => n + 1);
   }, []);
 
-  const player = useVideoPlayer(tutorial?.video?.url ?? null, (p) => {
+  const [localVideoUrl, setLocalVideoUrl] = useState<string | null>(null);
+  useEffect(() => {
+    let url: string | null = null;
+    let cancelled = false;
+    if (offlineMode) {
+      getOfflineTutorial(tutorialKey)
+        .then((record) => {
+          if (cancelled || !record) return;
+          url = URL.createObjectURL(record.video);
+          setLocalVideoUrl(url);
+        })
+        .catch(() => {});
+    }
+    return () => {
+      cancelled = true;
+      if (url) URL.revokeObjectURL(url);
+      setLocalVideoUrl(null);
+    };
+  }, [offlineMode, downloaded, tutorialKey]);
+
+  const videoSource = offlineMode ? localVideoUrl : (tutorial?.video?.url ?? null);
+  const player = useVideoPlayer(videoSource, (p) => {
     p.loop = false;
   });
 
@@ -140,7 +181,7 @@ export default function TutorialScreen() {
   return (
     <Screen withTabInset={false}>
       <View style={styles.videoWrap}>
-        {tutorial.video ? (
+        {videoSource ? (
           <VideoView
             player={player}
             style={styles.video}
@@ -185,34 +226,51 @@ export default function TutorialScreen() {
         </View>
       </View>
 
-      <View style={[styles.downloadRow, { backgroundColor: theme.backgroundElement }]}>
-        {download?.status === 'done' ? (
-          <>
-            <Download size={18} color={theme.success} />
-            <ThemedText type="small" style={{ color: theme.success, flex: 1 }}>
-              Disponible hors ligne
-            </ThemedText>
-          </>
-        ) : download?.status === 'downloading' ? (
-          <>
-            <Download size={18} color={theme.textSecondary} />
-            <View style={styles.downloadProgress}>
-              <ThemedText type="small" themeColor="textSecondary">
-                Téléchargement… {Math.round(download.progress * 100)}%
+      {offlineSupported() && (
+        <View style={[styles.downloadRow, { backgroundColor: theme.backgroundElement }]}>
+          {downloaded ? (
+            <>
+              <Download size={18} color={theme.success} />
+              <ThemedText type="small" style={{ color: theme.success, flex: 1 }}>
+                Disponible hors ligne
               </ThemedText>
-              <ProgressBar progress={download.progress} height={4} />
-            </View>
-          </>
-        ) : (
-          <>
-            <Download size={18} color={theme.textSecondary} />
-            <ThemedText type="small" themeColor="textSecondary" style={styles.downloadLabel}>
-              Regarder sans connexion
-            </ThemedText>
-            <AppButton label="Télécharger" variant="secondary" small onPress={() => startDownload(tutorialKey)} />
-          </>
-        )}
-      </View>
+              <AppButton label="Supprimer" variant="ghost" small onPress={() => void removeDownload(tutorialKey)} />
+            </>
+          ) : downloadProgress !== undefined ? (
+            <>
+              <Download size={18} color={theme.textSecondary} />
+              <View style={styles.downloadProgress}>
+                <ThemedText type="small" themeColor="textSecondary">
+                  Téléchargement… {Math.round(downloadProgress * 100)}%
+                </ThemedText>
+                <ProgressBar progress={downloadProgress} height={4} />
+              </View>
+              <AppButton label="Annuler" variant="ghost" small onPress={() => cancelDownload(tutorialKey)} />
+            </>
+          ) : (
+            <>
+              <Download size={18} color={theme.textSecondary} />
+              <View style={styles.downloadProgress}>
+                <ThemedText type="small" themeColor="textSecondary">
+                  Regarder sans connexion
+                </ThemedText>
+                {downloadFailure ? (
+                  <ThemedText type="small" style={{ color: theme.brandDeep }}>
+                    {downloadFailure}
+                  </ThemedText>
+                ) : null}
+              </View>
+              <AppButton
+                label="Télécharger"
+                variant="secondary"
+                small
+                disabled={!tutorial.video || offlineMode}
+                onPress={() => void startDownload(tutorialKey)}
+              />
+            </>
+          )}
+        </View>
+      )}
 
       <View style={styles.stepsBlock}>
         <View style={styles.stepsHeader}>
@@ -345,9 +403,6 @@ const styles = StyleSheet.create({
     gap: Spacing.two,
     borderRadius: Radius.lg,
     padding: Spacing.three,
-  },
-  downloadLabel: {
-    flex: 1,
   },
   downloadProgress: {
     flex: 1,
