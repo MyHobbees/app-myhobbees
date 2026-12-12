@@ -1,3 +1,4 @@
+import { Image } from 'expo-image';
 import { Heart } from 'lucide-react-native';
 import { Pressable, StyleSheet, View } from 'react-native';
 
@@ -5,7 +6,7 @@ import { ThemedText } from '@/components/themed-text';
 import { Avatar } from '@/components/ui/avatar';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import { type ForumComment } from '@/lib/mock/forum';
+import { authorName, type ForumComment } from '@/lib/forum-api';
 import { timeAgo } from '@/lib/utils';
 
 type CommentRowProps = {
@@ -17,20 +18,25 @@ type CommentRowProps = {
 
 export function CommentRow({ comment, nested, onLike, onReply }: CommentRowProps) {
   const theme = useTheme();
+  const name = authorName(comment.author);
+  const removed = comment.body === '';
 
   return (
     <View style={[styles.row, nested && { marginLeft: Spacing.five, borderLeftColor: theme.backgroundSelected, borderLeftWidth: 2, paddingLeft: Spacing.three }]}>
-      <Avatar emoji={comment.author.avatarEmoji} backgroundColor={comment.author.avatarBackground} size={30} />
+      <Avatar emoji={name.charAt(0).toUpperCase()} size={30} />
       <View style={styles.body}>
         <View style={styles.meta}>
           <ThemedText type="smallBold" style={styles.name}>
-            {comment.author.name}
+            {name}
           </ThemedText>
           <ThemedText type="small" themeColor="textSecondary" style={styles.time}>
             {timeAgo(comment.createdAt)}
           </ThemedText>
         </View>
-        <ThemedText type="small">{comment.body}</ThemedText>
+        <ThemedText type="small" themeColor={removed ? 'textSecondary' : undefined}>
+          {removed ? 'Commentaire supprimé' : comment.body}
+        </ThemedText>
+        {comment.imageUrl && <Image source={{ uri: comment.imageUrl }} style={styles.image} contentFit="cover" />}
         <View style={styles.actions}>
           <Pressable onPress={onLike} hitSlop={8} style={styles.action}>
             <Heart
@@ -39,7 +45,7 @@ export function CommentRow({ comment, nested, onLike, onReply }: CommentRowProps
               fill={comment.likedByMe ? theme.brand : 'none'}
             />
             <ThemedText type="small" themeColor={comment.likedByMe ? 'brand' : 'textSecondary'}>
-              {comment.likes}
+              {comment.likesCount}
             </ThemedText>
           </Pressable>
           {onReply && (
@@ -74,6 +80,11 @@ const styles = StyleSheet.create({
   },
   time: {
     fontSize: 12,
+  },
+  image: {
+    height: 140,
+    borderRadius: 12,
+    marginTop: Spacing.one,
   },
   actions: {
     flexDirection: 'row',

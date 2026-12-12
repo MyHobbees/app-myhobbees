@@ -7,8 +7,8 @@ import { ThemedText } from '@/components/themed-text';
 import { Avatar } from '@/components/ui/avatar';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import { type Topic } from '@/lib/mock/forum';
-import { themeById } from '@/lib/theme-style';
+import { authorName, type Topic } from '@/lib/forum-api';
+import { boxThemes } from '@/lib/theme-style';
 import { timeAgo } from '@/lib/utils';
 import { useForumStore } from '@/stores/use-forum-store';
 
@@ -16,26 +16,30 @@ export function TopicCard({ topic }: { topic: Topic }) {
   const router = useRouter();
   const theme = useTheme();
   const toggleTopicLike = useForumStore((s) => s.toggleTopicLike);
-  const boxTheme = themeById(topic.boxTagId);
-  const commentCount = topic.comments.reduce((sum, c) => sum + 1 + c.replies.length, 0);
+  const tagEmoji = boxThemes.find((t) => t.id === topic.tag?.theme)?.emoji;
+  const name = authorName(topic.author);
+  const cover = topic.images[0]?.url;
 
   return (
     <Pressable
       onPress={() => router.push(`/community/topic/${topic.id}`)}
       style={({ pressed }) => [styles.card, { backgroundColor: theme.backgroundElement }, pressed && styles.pressed]}>
       <View style={styles.header}>
-        <Avatar emoji={topic.author.avatarEmoji} backgroundColor={topic.author.avatarBackground} size={36} />
+        <Avatar emoji={name.charAt(0).toUpperCase()} size={36} />
         <View style={styles.headerText}>
-          <ThemedText type="smallBold">{topic.author.name}</ThemedText>
+          <ThemedText type="smallBold">{name}</ThemedText>
           <ThemedText type="small" themeColor="textSecondary">
             {timeAgo(topic.createdAt)}
           </ThemedText>
         </View>
-        <View style={[styles.tag, { backgroundColor: theme.brandSoft }]}>
-          <ThemedText type="small" style={{ color: theme.brand, fontSize: 12 }}>
-            {boxTheme.emoji} {boxTheme.name}
-          </ThemedText>
-        </View>
+        {topic.tag && (
+          <View style={[styles.tag, { backgroundColor: theme.brandSoft }]}>
+            <ThemedText type="small" style={{ color: theme.brand, fontSize: 12 }}>
+              {tagEmoji ? `${tagEmoji} ` : ''}
+              {topic.tag.name}
+            </ThemedText>
+          </View>
+        )}
       </View>
 
       <ThemedText type="smallBold" style={styles.title}>
@@ -45,7 +49,7 @@ export function TopicCard({ topic }: { topic: Topic }) {
         {topic.body}
       </ThemedText>
 
-      {topic.imageUri && <Image source={{ uri: topic.imageUri }} style={styles.image} contentFit="cover" />}
+      {cover && <Image source={{ uri: cover }} style={styles.image} contentFit="cover" />}
 
       <View style={styles.footer}>
         <Pressable onPress={() => toggleTopicLike(topic.id)} hitSlop={8} style={styles.action}>
@@ -55,13 +59,13 @@ export function TopicCard({ topic }: { topic: Topic }) {
             fill={topic.likedByMe ? theme.brand : 'none'}
           />
           <ThemedText type="small" themeColor={topic.likedByMe ? 'brand' : 'textSecondary'}>
-            {topic.likes}
+            {topic.likesCount}
           </ThemedText>
         </Pressable>
         <View style={styles.action}>
           <MessageCircle size={16} color={theme.textSecondary} />
           <ThemedText type="small" themeColor="textSecondary">
-            {commentCount}
+            {topic.commentsCount}
           </ThemedText>
         </View>
       </View>
