@@ -1,0 +1,95 @@
+/* MyHobbees components — plain CSS classes over tokens.css. No JS needed. */
+
+.mh-btn,
+.mh-icon-btn {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: var(--control-height);
+  border: 1px solid transparent;
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 14px;
+  line-height: 1;
+  font-weight: 400;
+  cursor: pointer;
+  text-decoration: none;
+  transition: background-color 120ms ease, border-color 120ms ease;
+}
+.mh-btn {
+  min-width: var(--control-min-width);
+  padding: 0 16px;
+  border-radius: var(--radius-pill);
+}
+.mh-btn svg { width: 16px; height: 16px; flex: none; }
+
+/* Principal */
+.mh-btn--primary { background: var(--button-yellow); }
+.mh-btn--primary:hover { background: var(--yellow-200); }
+
+/* Secondaire */
+.mh-btn--secondary { background: var(--blue-500); }
+.mh-btn--secondary:hover { background: var(--blue-100); }
+
+/* Outline */
+.mh-btn--outline { background: var(--white); border-color: var(--yellow-500); }
+.mh-btn--outline:hover { background: var(--yellow-200); }
+
+/* Icone */
+.mh-icon-btn {
+  width: var(--control-height);
+  padding: 0;
+  border-radius: var(--radius-sm);
+}
+.mh-icon-btn svg { width: var(--icon-size); height: var(--icon-size); }
+.mh-icon-btn--yellow { background: var(--button-yellow); }
+.mh-icon-btn--yellow:hover { background: var(--yellow-200); }
+.mh-icon-btn--blue { background: var(--blue-500); }
+.mh-icon-btn--blue:hover { background: var(--blue-100); }
+
+/* Disabled: every button at half opacity */
+.mh-btn:disabled, .mh-btn[aria-disabled="true"],
+.mh-icon-btn:disabled, .mh-icon-btn[aria-disabled="true"] {
+  opacity: var(--opacity-disabled);
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+/* Lien */
+.mh-link {
+  display: inline-block;
+  padding: 2px 6px;
+  border-radius: var(--radius-sm);
+  color: var(--red-500);
+  font-family: var(--font-body);
+  font-size: 14px;
+  line-height: 1.45;
+  text-decoration: none;
+}
+.mh-link:hover { color: var(--red-700); }
+.mh-link[aria-current="page"] { background: var(--pink-100); }
+.mh-link[aria-disabled="true"] { opacity: var(--opacity-disabled); pointer-events: none; }
+
+/* Badge */
+.mh-badge {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  height: var(--badge-height);
+  padding: 0 8px;
+  border-radius: var(--radius-pill);
+  font-family: var(--font-body);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+}
+.mh-badge--blue { background: var(--blue-100); color: var(--blue-700); }
+.mh-badge--red { background: var(--pink-100); color: var(--red-500); }
+
+/* Focus (intentional addition: not on the board) */
+.mh-btn:focus-visible, .mh-icon-btn:focus-visible, .mh-link:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}

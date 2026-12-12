@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Accueil · Webapp</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/myhobbees/tokens.css">
+<link rel="stylesheet" href="ds/myhobbees/components/bundle.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:#b22442}a:hover{color:#ef476f}
+</style>
+</helmet>
+<div style="min-height: 1000px; background: var(--pink-100); color: var(--ink); font-family: var(--font-body);">
+  <header style="background: var(--cream); border-bottom: 1px solid var(--pink-500);">
+    <div style="max-width: 1200px; margin: 0 auto; padding: 16px 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 32px;">
+      <a href="Web-Accueil.dc.html" style="font-family: var(--font-display); font-weight: 600; font-size: 26px; color: var(--ink); text-decoration: none;">MyHobbees</a>
+      <nav aria-label="Navigation principale" style="flex: 1; display: flex; flex-wrap: wrap; gap: 8px;">
+        <a href="Web-Accueil.dc.html" class="mh-link" aria-current="page" style="color: var(--red-700); font-size: 16px; font-weight: 600;">Accueil</a>
+        <a href="Web-Catalogue.dc.html" class="mh-link" style="color: var(--red-700); font-size: 16px;">Tutos</a>
+        <a href="Web-Ruche.dc.html" class="mh-link" style="color: var(--red-700); font-size: 16px;">La ruche</a>
+      </nav>
+      <div style="display: flex; gap: 8px; align-items: center;">
+        <a href="Web-Notifications.dc.html" class="mh-icon-btn mh-icon-btn--blue" aria-label="Notifications, 3 non lues" style="position: relative;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"></path><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"></path></svg><span style="position: absolute; top: -6px; right: -6px; min-width: 18px; height: 18px; border-radius: 9999px; background: var(--red-700); color: var(--white); font-size: 11px; font-weight: 600; display: flex; align-items: center; justify-content: center;">3</span></a>
+        <a href="Web-Profil.dc.html" class="mh-icon-btn mh-icon-btn--yellow" aria-label="Mon profil"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg></a>
+      </div>
+    </div>
+  </header>
+
+  <main style="max-width: 1200px; margin: 0 auto; padding: 40px 24px 64px; display: flex; flex-direction: column; gap: 28px;">
+    <div>
+      <h1 style="margin: 0; font-family: var(--font-display); font-weight: 600; font-size: 48px; line-height: 1.15;">Salut Camille !</h1>
+      <p style="margin: 6px 0 0; font-size: 16px; line-height: 1.5;">Prête pour une nouvelle création ? Plus qu’une étape pour finir ta box Aquarelle.</p>
+    </div>
+
+    <div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start;">
+      <div style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 24px;">
+        <section aria-label="Reprendre" style="background: var(--white); border-radius: 24px; padding: 20px; display: flex; flex-wrap: wrap; gap: 24px; align-items: center;">
+          <a href="Web-Lecteur.dc.html" aria-label="Reprendre Les finitions" style="flex: 1 1 280px; aspect-ratio: 16 / 9; border-radius: 16px; background: var(--pink-500); display: flex; align-items: center; justify-content: center; color: var(--ink);">
+            <span style="width: 64px; height: 64px; border-radius: 9999px; background: var(--white); display: flex; align-items: center; justify-content: center;"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 3 20 12 6 21 6 3"></polygon></svg></span>
+          </a>
+          <div style="flex: 1 1 260px; display: flex; flex-direction: column; gap: 10px;">
+            <span class="mh-badge mh-badge--red" style="align-self: flex-start; color: var(--red-700);">#Aquarelle · Étape 6 sur 6</span>
+            <h2 style="margin: 0; font-family: var(--font-display); font-weight: 600; font-size: 32px; line-height: 1.2;">Les finitions</h2>
+            <p style="margin: 0; font-size: 16px; line-height: 1.5;">Rehausse les contrastes et ajoute les derniers détails à ton paysage. 7 min.</p>
+            <div role="progressbar" aria-label="Avancement de la box Aquarelle" aria-valuenow="83" aria-valuemin="0" aria-valuemax="100" style="height: 8px; border-radius: 9999px; background: var(--pink-100); overflow: hidden;"><div style="width: 83%; height: 100%; background: var(--green-500);"></div></div>
+            <div style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px;">
+              <a href="Web-Lecteur.dc.html" class="mh-btn mh-btn--primary"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 3 20 12 6 21 6 3"></polygon></svg>Reprendre le tuto</a>
+              <a href="Web-Catalogue.dc.html" class="mh-btn mh-btn--outline">Voir la box</a>
+            </div>
+          </div>
+        </section>
+
+        <section aria-labelledby="reco" style="display: flex; flex-direction: column; gap: 14px;">
+          <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 12px;">
+            <h2 id="reco" style="margin: 0; font-family: var(--font-display); font-weight: 600; font-size: 24px; line-height: 1.25;">À découvrir ensuite</h2>
+            <a href="Web-Catalogue.dc.html" class="mh-link" style="color: var(--red-700);">Tout le catalogue</a>
+          </div>
+          <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px;">
+            <a href="Web-Lecteur.dc.html" style="background: var(--white); border-radius: 20px; overflow: hidden; text-decoration: none; color: var(--ink); display: flex; flex-direction: column;">
+              <div style="aspect-ratio: 16 / 9; background: var(--blue-500);" role="img" aria-label="Miniature Macramé"></div>
+              <div style="padding: 12px 14px 16px; display: flex; flex-direction: column; gap: 6px;"><span class="mh-badge mh-badge--blue" style="align-self: flex-start;">#Macramé</span><span style="font-family: var(--font-display); font-weight: 600; font-size: 18px; line-height: 1.3;">Le nœud plat</span><span style="font-size: 14px; line-height: 1.45;">5 min · Ta prochaine box</span></div>
+            </a>
+            <a href="Web-Lecteur.dc.html" style="background: var(--white); border-radius: 20px; overflow: hidden; text-decoration: none; color: var(--ink); display: flex; flex-direction: column;">
+              <div style="aspect-ratio: 16 / 9; background: var(--yellow-500);" role="img" aria-label="Miniature Broderie"></div>
+              <div style="padding: 12px 14px 16px; display: flex; flex-direction: column; gap: 6px;"><span class="mh-badge" style="align-self: flex-start; background: var(--yellow-100); color: var(--brown-700);">#Broderie</span><span style="font-family: var(--font-display); font-weight: 600; font-size: 18px; line-height: 1.3;">Le point de tige</span><span style="font-size: 14px; line-height: 1.45;">8 min</span></div>
+            </a>
+            <a href="Web-Lecteur.dc.html" style="background: var(--white); border-radius: 20px; overflow: hidden; text-decoration: none; color: var(--ink); display: flex; flex-direction: column;">
+              <div style="aspect-ratio: 16 / 9; background: var(--green-200);" role="img" aria-label="Miniature Bougies"></div>
+              <div style="padding: 12px 14px 16px; display: flex; flex-direction: column; gap: 6px;"><span class="mh-badge" style="align-self: flex-start; background: var(--green-200); color: var(--green-700);">#Bougies</span><span style="font-family: var(--font-display); font-weight: 600; font-size: 18px; line-height: 1.3;">Couler sa première bougie</span><span style="font-size: 14px; line-height: 1.45;">9 min</span></div>
+            </a>
+          </div>
+        </section>
+      </div>
+
+      <aside style="flex: 1 1 320px; display: flex; flex-direction: column; gap: 16px;">
+        <section aria-label="Ta progression" style="background: var(--yellow-100); border-radius: 24px; padding: 20px; display: flex; flex-direction: column; gap: 14px;">
+          <div style="display: flex; align-items: center; gap: 12px;">
+            <span style="width: 44px; height: 44px; border-radius: 9999px; background: var(--white); display: flex; align-items: center; justify-content: center;"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"></path></svg></span>
+            <div><p style="margin: 0; font-family: var(--font-display); font-weight: 600; font-size: 20px; line-height: 1.3;">Série de 5 jours</p><p style="margin: 0; font-size: 14px; line-height: 1.45;">Niveau 3 · Abeille butineuse</p></div>
+          </div>
+          <div style="display: flex; justify-content: space-between; font-size: 14px; line-height: 1.45;"><span>Vers le niveau 4</span><span style="font-weight: 600;">340 / 500 pts</span></div>
+          <div role="progressbar" aria-label="Points vers le niveau 4" aria-valuenow="68" aria-valuemin="0" aria-valuemax="100" style="height: 10px; border-radius: 9999px; background: var(--white); overflow: hidden;"><div style="width: 68%; height: 100%; background: var(--green-500);"></div></div>
+          <div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px;" aria-label="Activité de la semaine">
+            <span style="text-align: center; font-size: 12px; padding: 4px 0; border-radius: 9999px; background: var(--button-yellow);">L</span>
+            <span style="text-align: center; font-size: 12px; padding: 4px 0; border-radius: 9999px; background: var(--button-yellow);">M</span>
+            <span style="text-align: center; font-size: 12px; padding: 4px 0; border-radius: 9999px; background: var(--button-yellow);">M</span>
+            <span style="text-align: center; font-size: 12px; padding: 4px 0; border-radius: 9999px; background: var(--button-yellow);">J</span>
+            <span style="text-align: center; font-size: 12px; padding: 4px 0; border-radius: 9999px; background: var(--button-yellow);">V</span>
+            <span style="text-align: center; font-size: 12px; padding: 3px 0; border-radius: 9999px; background: var(--white); border: 1px dashed var(--brown-500);">S</span>
+            <span style="text-align: center; font-size: 12px; padding: 4px 0; border-radius: 9999px; background: var(--white);">D</span>
+          </div>
+          <p style="margin: 0; font-size: 14px; line-height: 1.45;">Termine ta box pour débloquer le badge Aquarelliste !</p>
+        </section>
+
+        <section aria-label="Ta prochaine box" style="background: var(--blue-100); border-radius: 24px; padding: 20px; display: flex; flex-direction: column; gap: 6px;">
+          <span style="font-size: 12px; line-height: 1.4; font-weight: 600; color: var(--blue-700);">TA PROCHAINE BOX</span>
+          <p style="margin: 0; font-family: var(--font-display); font-weight: 600; font-size: 20px; line-height: 1.3;">Macramé · Intermédiaire</p>
+          <p style="margin: 0; font-size: 14px; line-height: 1.45;">Expédition prévue le 2 décembre</p>
+          <a href="Web-Profil.dc.html" style="font-size: 14px; line-height: 1.45; color: var(--red-700); margin-top: 4px;">Modifier la difficulté</a>
+        </section>
+
+        <section aria-labelledby="badges" style="background: var(--white); border-radius: 24px; padding: 20px; display: flex; flex-direction: column; gap: 12px;">
+          <h2 id="badges" style="margin: 0; font-family: var(--font-display); font-weight: 600; font-size: 18px; line-height: 1.3;">Tes badges</h2>
+          <div style="display: flex; gap: 10px;">
+            <span title="1re box finie" role="img" aria-label="Badge 1re box finie" style="width: 48px; height: 48px; border-radius: 9999px; background: var(--yellow-500); display: flex; align-items: center; justify-content: center;"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"></path><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"></path><path d="M4 22h16"></path><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"></path></svg></span>
+            <span title="Série de 5 jours" role="img" aria-label="Badge Série de 5 jours" style="width: 48px; height: 48px; border-radius: 9999px; background: var(--pink-500); display: flex; align-items: center; justify-content: center;"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"></path></svg></span>
+            <span title="1er sujet posté" role="img" aria-label="Badge 1er sujet posté" style="width: 48px; height: 48px; border-radius: 9999px; background: var(--blue-500); display: flex; align-items: center; justify-content: center;"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"></path></svg></span>
+          </div>
+          <a href="Web-Profil.dc.html" class="mh-link" style="align-self: flex-start; color: var(--red-700); padding-left: 0;">Voir tous mes badges</a>
+        </section>
+      </aside>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

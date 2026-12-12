@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Notifications</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/myhobbees/tokens.css">
+<link rel="stylesheet" href="ds/myhobbees/components/bundle.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:#ef476f}a:hover{color:#b22442}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; position: relative; overflow: hidden; background: var(--cream); color: var(--ink); font-family: var(--font-body); display: flex; flex-direction: column;">
+  <header style="padding: 48px 16px 12px; display: flex; align-items: center; gap: 8px;">
+    <a href="Main.dc.html" class="mh-icon-btn" aria-label="Retour à l’accueil" style="background: var(--white);"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"></path></svg></a>
+    <h1 style="flex: 1; margin: 0; font-family: var(--font-display); font-weight: 600; font-size: 24px; line-height: 1.25;">Notifications</h1>
+    <button type="button" class="mh-link" style="border: 0; background: transparent; color: var(--red-700); cursor: pointer;">Tout lire</button>
+  </header>
+
+  <div style="padding: 0 16px; display: flex; flex-direction: column; gap: 16px;">
+    <section aria-label="Aperçu d’une notification push" style="display: flex; flex-direction: column; gap: 6px;">
+      <span style="font-size: 12px; line-height: 1.4; font-weight: 600; padding-left: 4px;">APERÇU PUSH</span>
+      <div style="background: var(--blue-100); border-radius: 20px; padding: 12px 14px; display: flex; gap: 12px; align-items: flex-start;">
+        <span style="width: 36px; height: 36px; border-radius: 10px; background: var(--yellow-500); display: flex; align-items: center; justify-content: center; font-family: var(--font-display); font-weight: 600; font-size: 14px; flex: none;" aria-hidden="true">MH</span>
+        <div style="flex: 1; display: flex; flex-direction: column; gap: 2px;">
+          <div style="display: flex; justify-content: space-between; font-size: 12px; line-height: 1.4;"><span style="font-weight: 600;">MyHobbees</span><span>maintenant</span></div>
+          <span style="font-size: 14px; line-height: 1.45; font-weight: 600;">Ta box Macramé est en route !</span>
+          <span style="font-size: 14px; line-height: 1.45;">Livraison prévue jeudi. Prépare un petit coin pour créer.</span>
+        </div>
+      </div>
+    </section>
+
+    <section aria-labelledby="today" style="display: flex; flex-direction: column; gap: 4px;">
+      <h2 id="today" style="margin: 0 0 4px 4px; font-family: var(--font-display); font-weight: 600; font-size: 18px; line-height: 1.3;">Aujourd’hui</h2>
+
+      <a href="Profil.dc.html" style="display: flex; gap: 12px; align-items: flex-start; padding: 12px; border-radius: 16px; background: var(--white); text-decoration: none; color: var(--ink);">
+        <span style="width: 40px; height: 40px; border-radius: 9999px; background: var(--blue-100); display: flex; align-items: center; justify-content: center; flex: none;"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"></path><path d="M15 18H9"></path><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"></path><circle cx="17" cy="18" r="2"></circle><circle cx="7" cy="18" r="2"></circle></svg></span>
+        <span style="flex: 1; display: flex; flex-direction: column;"><span style="font-size: 14px; line-height: 1.45;"><strong>Ta box Macramé est expédiée !</strong> Suis ton colis depuis ton profil.</span><span style="font-size: 12px; line-height: 1.4;">il y a 10 min</span></span>
+        <span style="width: 10px; height: 10px; border-radius: 9999px; background: var(--red-700); margin-top: 6px; flex: none;" aria-label="Non lue"></span>
+      </a>
+
+      <a href="Sujet.dc.html" style="display: flex; gap: 12px; align-items: flex-start; padding: 12px; border-radius: 16px; background: var(--white); text-decoration: none; color: var(--ink);">
+        <span style="width: 40px; height: 40px; border-radius: 9999px; background: var(--pink-100); display: flex; align-items: center; justify-content: center; flex: none;"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"></path></svg></span>
+        <span style="flex: 1; display: flex; flex-direction: column;"><span style="font-size: 14px; line-height: 1.45;"><strong>Léa B. et 3 autres</strong> ont aimé ton commentaire.</span><span style="font-size: 12px; line-height: 1.4;">il y a 1 h</span></span>
+        <span style="width: 10px; height: 10px; border-radius: 9999px; background: var(--red-700); margin-top: 6px; flex: none;" aria-label="Non lue"></span>
+      </a>
+
+      <a href="Sujet.dc.html" style="display: flex; gap: 12px; align-items: flex-start; padding: 12px; border-radius: 16px; background: var(--white); text-decoration: none; color: var(--ink);">
+        <span style="width: 40px; height: 40px; border-radius: 9999px; background: var(--yellow-100); display: flex; align-items: center; justify-content: center; flex: none;"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 17 4 12 9 7"></polyline><path d="M20 18v-2a4 4 0 0 0-4-4H4"></path></svg></span>
+        <span style="flex: 1; display: flex; flex-direction: column;"><span style="font-size: 14px; line-height: 1.45;"><strong>Hugo M.</strong> a répondu à ton sujet « Mon ciel coule… »</span><span style="font-size: 12px; line-height: 1.4;">il y a 2 h</span></span>
+        <span style="width: 10px; height: 10px; border-radius: 9999px; background: var(--red-700); margin-top: 6px; flex: none;" aria-label="Non lue"></span>
+      </a>
+    </section>
+
+    <section aria-labelledby="week" style="display: flex; flex-direction: column; gap: 4px;">
+      <h2 id="week" style="margin: 0 0 4px 4px; font-family: var(--font-display); font-weight: 600; font-size: 18px; line-height: 1.3;">Cette semaine</h2>
+
+      <a href="Lecteur.dc.html" style="display: flex; gap: 12px; align-items: flex-start; padding: 12px; border-radius: 16px; text-decoration: none; color: var(--ink);">
+        <span style="width: 40px; height: 40px; border-radius: 9999px; background: var(--white); display: flex; align-items: center; justify-content: center; flex: none;"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"></path></svg></span>
+        <span style="flex: 1; display: flex; flex-direction: column;"><span style="font-size: 14px; line-height: 1.45;"><strong>Ta série est en jeu !</strong> Plus qu’une étape pour finir ta box Aquarelle.</span><span style="font-size: 12px; line-height: 1.4;">mardi</span></span>
+      </a>
+
+      <a href="Profil.dc.html" style="display: flex; gap: 12px; align-items: flex-start; padding: 12px; border-radius: 16px; text-decoration: none; color: var(--ink);">
+        <span style="width: 40px; height: 40px; border-radius: 9999px; background: var(--white); display: flex; align-items: center; justify-content: center; flex: none;"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"></path><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"></path><path d="M4 22h16"></path><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"></path><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"></path><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"></path></svg></span>
+        <span style="flex: 1; display: flex; flex-direction: column;"><span style="font-size: 14px; line-height: 1.45;"><strong>Nouveau badge :</strong> Série de 5 jours. Continue comme ça !</span><span style="font-size: 12px; line-height: 1.4;">lundi</span></span>
+      </a>
+    </section>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

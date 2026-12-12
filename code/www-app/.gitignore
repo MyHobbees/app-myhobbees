@@ -41,3 +41,6 @@ example
 # generated native folders
 /ios
 /android
+
+# screen captures compared with the mockup (scripts/capture-screens.mjs)
+.screens/

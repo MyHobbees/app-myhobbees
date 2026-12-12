@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Profil et réglages</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/myhobbees/tokens.css">
+<link rel="stylesheet" href="ds/myhobbees/components/bundle.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:#ef476f}a:hover{color:#b22442}
+</style>
+</helmet>
+<div style="width: 390px; height: 1180px; position: relative; overflow: hidden; background: var(--pink-100); color: var(--ink); font-family: var(--font-body);">
+  <header style="background: var(--cream); padding: 56px 20px 20px; display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center;">
+    <div style="position: relative;">
+      <span style="width: 96px; height: 96px; border-radius: 9999px; background: var(--yellow-500); display: flex; align-items: center; justify-content: center; font-family: var(--font-display); font-weight: 600; font-size: 36px;" role="img" aria-label="Avatar de Camille">CM</span>
+      <button type="button" class="mh-icon-btn mh-icon-btn--blue" aria-label="Modifier mon avatar" style="position: absolute; right: -4px; bottom: -4px; border-radius: 9999px; border: 3px solid var(--cream);"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"></path></svg></button>
+    </div>
+    <div>
+      <h1 style="margin: 0; font-family: var(--font-display); font-weight: 600; font-size: 24px; line-height: 1.25;">Camille Martin</h1>
+      <p style="margin: 0; font-size: 14px; line-height: 1.45;">@camille.cree · Niveau 3 · Abeille butineuse</p>
+    </div>
+    <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; width: 100%; margin-top: 6px;">
+      <div style="background: var(--white); border-radius: 16px; padding: 10px 4px;"><p style="margin: 0; font-family: var(--font-display); font-weight: 600; font-size: 22px; line-height: 1.2;">14</p><p style="margin: 0; font-size: 12px; line-height: 1.4;">tutos terminés</p></div>
+      <div style="background: var(--white); border-radius: 16px; padding: 10px 4px;"><p style="margin: 0; font-family: var(--font-display); font-weight: 600; font-size: 22px; line-height: 1.2;">3</p><p style="margin: 0; font-size: 12px; line-height: 1.4;">box réalisées</p></div>
+      <div style="background: var(--white); border-radius: 16px; padding: 10px 4px;"><p style="margin: 0; font-family: var(--font-display); font-weight: 600; font-size: 22px; line-height: 1.2;">5 j</p><p style="margin: 0; font-size: 12px; line-height: 1.4;">de série</p></div>
+    </div>
+  </header>
+
+  <div style="padding: 16px 20px 0; display: flex; flex-direction: column; gap: 16px;">
+    <section aria-labelledby="box-title" style="background: var(--white); border-radius: 20px; padding: 16px; display: flex; flex-direction: column; gap: 12px;">
+      <div style="display: flex; align-items: center; gap: 10px;">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7.5 4.27 9 5.15"></path><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"></path><path d="m3.3 7 8.7 5 8.7-5"></path><path d="M12 22V12"></path></svg>
+        <h2 id="box-title" style="margin: 0; font-family: var(--font-display); font-weight: 600; font-size: 18px; line-height: 1.3;">Difficulté de ma prochaine box</h2>
+      </div>
+      <p style="margin: 0; font-size: 14px; line-height: 1.45;">Tes box suivent ton parcours automatiquement. Tu peux choisir un autre niveau pour ta prochaine expédition.</p>
+      <div role="radiogroup" aria-label="Difficulté de la prochaine box" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: 9999px; background: var(--cream);">
+        <sc-for list="{{ levels }}" as="lv" hint-placeholder-count="3">
+          <button type="button" role="radio" aria-checked="{{ lv.checked }}" onClick="{{ lv.pick }}" style="{{ lv.style }}">{{ lv.label }}</button>
+        </sc-for>
+      </div>
+      <div style="display: flex; gap: 10px; align-items: center; background: var(--blue-100); border-radius: 12px; padding: 10px 12px;">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none;"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"></path><path d="M15 18H9"></path><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"></path><circle cx="17" cy="18" r="2"></circle><circle cx="7" cy="18" r="2"></circle></svg>
+        <span style="font-size: 14px; line-height: 1.45;">Box Macramé · <strong>{{ levelName }}</strong> · expédiée le 2 décembre</span>
+      </div>
+    </section>
+
+    <section aria-labelledby="badges-title" style="display: flex; flex-direction: column; gap: 10px;">
+      <h2 id="badges-title" style="margin: 0; font-family: var(--font-display); font-weight: 600; font-size: 18px; line-height: 1.3;">Mes badges · 4 sur 12</h2>
+      <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px;">
+        <div style="display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center;"><span style="width: 52px; height: 52px; border-radius: 9999px; background: var(--yellow-500); display: flex; align-items: center; justify-content: center;"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"></path><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"></path><path d="M4 22h16"></path><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"></path><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"></path><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"></path></svg></span><span style="font-size: 12px; line-height: 1.3;">1re box</span></div>
+        <div style="display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center;"><span style="width: 52px; height: 52px; border-radius: 9999px; background: var(--pink-500); display: flex; align-items: center; justify-content: center;"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"></path></svg></span><span style="font-size: 12px; line-height: 1.3;">Série 5 j</span></div>
+        <div style="display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center;"><span style="width: 52px; height: 52px; border-radius: 9999px; background: var(--blue-500); display: flex; align-items: center; justify-content: center;"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"></path></svg></span><span style="font-size: 12px; line-height: 1.3;">1er sujet</span></div>
+        <div style="display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center;"><span style="width: 52px; height: 52px; border-radius: 9999px; background: var(--white); border: 2px dashed var(--brown-300); box-sizing: border-box; display: flex; align-items: center; justify-content: center;"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg></span><span style="font-size: 12px; line-height: 1.3;">10 avis · bientôt</span></div>
+      </div>
+    </section>
+
+    <section aria-labelledby="infos-title" style="background: var(--white); border-radius: 20px; padding: 6px 16px;">
+      <h2 id="infos-title" style="margin: 10px 0 4px; font-family: var(--font-display); font-weight: 600; font-size: 18px; line-height: 1.3;">Mes informations</h2>
+      <a href="#" style="display: flex; align-items: center; gap: 10px; padding: 12px 0; text-decoration: none; color: var(--ink); border-bottom: 1px solid var(--pink-100);"><span style="flex: 1; display: flex; flex-direction: column;"><span style="font-size: 12px; line-height: 1.4;">Prénom et nom</span><span style="font-size: 14px; line-height: 1.45; font-weight: 600;">Camille Martin</span></span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg></a>
+      <a href="#" style="display: flex; align-items: center; gap: 10px; padding: 12px 0; text-decoration: none; color: var(--ink); border-bottom: 1px solid var(--pink-100);"><span style="flex: 1; display: flex; flex-direction: column;"><span style="font-size: 12px; line-height: 1.4;">E-mail</span><span style="font-size: 14px; line-height: 1.45; font-weight: 600;">camille.martin@exemple.fr</span></span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg></a>
+      <a href="#" style="display: flex; align-items: center; gap: 10px; padding: 12px 0; text-decoration: none; color: var(--ink);"><span style="flex: 1; display: flex; flex-direction: column;"><span style="font-size: 12px; line-height: 1.4;">Adresse de livraison</span><span style="font-size: 14px; line-height: 1.45; font-weight: 600;">[ADRESSE DE LIVRAISON]</span></span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg></a>
+    </section>
+
+    <section aria-labelledby="notif-title" style="background: var(--white); border-radius: 20px; padding: 6px 16px 8px;">
+      <h2 id="notif-title" style="margin: 10px 0 4px; font-family: var(--font-display); font-weight: 600; font-size: 18px; line-height: 1.3;">Notifications push</h2>
+      <sc-for list="{{ toggles }}" as="tg" hint-placeholder-count="3">
+        <div style="display: flex; align-items: center; gap: 12px; padding: 10px 0;">
+          <span style="flex: 1; display: flex; flex-direction: column;"><span style="font-size: 14px; line-height: 1.45; font-weight: 600;">{{ tg.label }}</span><span style="font-size: 12px; line-height: 1.4;">{{ tg.hint }}</span></span>
+          <button type="button" role="switch" aria-checked="{{ tg.checked }}" aria-label="{{ tg.label }}" onClick="{{ tg.flip }}" style="{{ tg.track }}"><span style="{{ tg.knob }}"></span></button>
+        </div>
+      </sc-for>
+    </section>
+  </div>
+
+  <nav aria-label="Navigation principale" style="position: absolute; left: 0; right: 0; bottom: 0; height: 84px; box-sizing: border-box; padding: 8px 12px 20px; background: var(--white); border-top: 1px solid var(--pink-100); display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px;">
+    <a href="Main.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 4px; text-decoration: none; color: var(--ink); font-size: 12px;"><span style="display: flex; align-items: center; justify-content: center; width: 56px; height: 32px; border-radius: 9999px;"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"></path><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg></span>Accueil</a>
+    <a href="Catalogue.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 4px; text-decoration: none; color: var(--ink); font-size: 12px;"><span style="display: flex; align-items: center; justify-content: center; width: 56px; height: 32px; border-radius: 9999px;"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="14" x="3" y="5" rx="2"></rect><polygon points="10 9 15 12 10 15 10 9"></polygon></svg></span>Tutos</a>
+    <a href="Communaute.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 4px; text-decoration: none; color: var(--ink); font-size: 12px;"><span style="display: flex; align-items: center; justify-content: center; width: 56px; height: 32px; border-radius: 9999px;"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M22 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg></span>La ruche</a>
+    <a href="Profil.dc.html" aria-current="page" style="display: flex; flex-direction: column; align-items: center; gap: 4px; text-decoration: none; color: var(--ink); font-size: 12px; font-weight: 600;"><span style="display: flex; align-items: center; justify-content: center; width: 56px; height: 32px; border-radius: 9999px; background: var(--button-yellow);"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg></span>Profil</a>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1180}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { level: 1, notifs: [true, true, false] };
+  }
+  renderVals() {
+    const s = this.state;
+    const names = ['Découverte', 'Intermédiaire', 'Approfondissement'];
+    const shorts = ['Découverte', 'Intermédiaire', 'Approfondi'];
+    const base = 'height: 40px; border-radius: 9999px; border: 0; font-family: var(--font-body); font-size: 13px; color: var(--ink); cursor: pointer; padding: 0 4px; ';
+    const levels = shorts.map((label, i) => ({
+      label,
+      checked: s.level === i ? 'true' : 'false',
+      style: base + (s.level === i ? 'background: var(--button-yellow); font-weight: 600;' : 'background: transparent;'),
+      pick: () => this.setState({ level: i })
+    }));
+    const defs = [
+      ['Expédition de ma box', 'Quand ta prochaine box part de la ruche'],
+      ['Activité dans la ruche', 'Likes, réponses et commentaires'],
+      ['Rappels de progression', 'Un petit coup de pouce pour garder ta série']
+    ];
+    const toggles = defs.map((d, i) => {
+      const on = s.notifs[i];
+      return {
+        label: d[0], hint: d[1],
+        checked: on ? 'true' : 'false',
+        track: 'flex: none; width: 52px; height: 32px; border-radius: 9999px; border: 0; padding: 3px; cursor: pointer; display: flex; justify-content: ' + (on ? 'flex-end' : 'flex-start') + '; background: ' + (on ? 'var(--green-500)' : 'var(--brown-300)') + ';',
+        knob: 'width: 26px; height: 26px; border-radius: 9999px; background: var(--white); display: block;',
+        flip: () => { const n = s.notifs.slice(); n[i] = !n[i]; this.setState({ notifs: n }); }
+      };
+    });
+    return { levels, levelName: names[s.level], toggles };
+  }
+}
+</script>
+</body>
+</html>

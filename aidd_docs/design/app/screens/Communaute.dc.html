@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>La ruche</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/myhobbees/tokens.css">
+<link rel="stylesheet" href="ds/myhobbees/components/bundle.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:#ef476f}a:hover{color:#b22442}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; position: relative; overflow: hidden; background: var(--blue-100); color: var(--ink); font-family: var(--font-body);">
+  <div style="box-sizing: border-box; height: 760px; display: flex; flex-direction: column;">
+    <header style="background: var(--cream); padding: 56px 20px 14px; display: flex; flex-direction: column; gap: 12px;">
+      <div style="display: flex; align-items: center; justify-content: space-between;">
+        <div>
+          <h1 style="margin: 0; font-family: var(--font-display); font-weight: 600; font-size: 24px; line-height: 1.25;">La ruche</h1>
+          <p style="margin: 0; font-size: 14px; line-height: 1.45;">Partage tes créations, pose tes questions !</p>
+        </div>
+        <button type="button" class="mh-icon-btn mh-icon-btn--yellow" aria-label="Rechercher dans la ruche"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg></button>
+      </div>
+      <div style="display: flex; gap: 8px; overflow: hidden;" aria-label="Filtrer par box">
+        <sc-for list="{{ tags }}" as="t" hint-placeholder-count="5">
+          <button type="button" onClick="{{ t.pick }}" aria-pressed="{{ t.pressed }}" style="{{ t.style }}">{{ t.label }}</button>
+        </sc-for>
+      </div>
+    </header>
+
+    <div style="padding: 14px 16px 0; display: flex; flex-direction: column; gap: 12px;">
+      <div style="display: flex; gap: 18px; padding: 0 4px; font-size: 14px; line-height: 1.45;">
+        <span style="font-weight: 600; border-bottom: 2px solid var(--ink); padding-bottom: 2px;">Récents</span>
+        <span>Populaires</span>
+        <span>Mes sujets</span>
+      </div>
+
+      <a href="Sujet.dc.html" style="display: flex; flex-direction: column; gap: 10px; background: var(--white); border-radius: 16px; padding: 14px; text-decoration: none; color: var(--ink);">
+        <div style="display: flex; align-items: center; gap: 10px;">
+          <span style="width: 36px; height: 36px; border-radius: 9999px; background: var(--pink-500); display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 14px;" aria-hidden="true">LB</span>
+          <div style="flex: 1; display: flex; flex-direction: column;">
+            <span style="font-size: 14px; line-height: 1.3; font-weight: 600;">Léa B.</span>
+            <span style="font-size: 12px; line-height: 1.4;">il y a 2 h</span>
+          </div>
+          <span class="mh-badge mh-badge--red" style="color: var(--red-700);">#Aquarelle</span>
+        </div>
+        <p style="margin: 0; font-family: var(--font-display); font-weight: 600; font-size: 16px; line-height: 1.3;">Mon ciel coule toujours sur les arbres, une astuce ?</p>
+        <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px;">
+          <div style="height: 92px; border-radius: 10px; background: var(--pink-100); display: flex; align-items: center; justify-content: center;" role="img" aria-label="Photo de Léa : ciel à l’aquarelle"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"></rect><circle cx="9" cy="9" r="2"></circle><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"></path></svg></div>
+          <div style="height: 92px; border-radius: 10px; background: var(--pink-100); display: flex; align-items: center; justify-content: center;" role="img" aria-label="Photo de Léa : détail des arbres"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"></rect><circle cx="9" cy="9" r="2"></circle><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"></path></svg></div>
+        </div>
+        <div style="display: flex; gap: 16px; font-size: 14px; line-height: 1.45;">
+          <span style="display: flex; align-items: center; gap: 6px;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"></path></svg>12</span>
+          <span style="display: flex; align-items: center; gap: 6px;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"></path></svg>8 réponses</span>
+        </div>
+      </a>
+
+      <a href="Sujet.dc.html" style="display: flex; flex-direction: column; gap: 10px; background: var(--white); border-radius: 16px; padding: 14px; text-decoration: none; color: var(--ink);">
+        <div style="display: flex; align-items: center; gap: 10px;">
+          <span style="width: 36px; height: 36px; border-radius: 9999px; background: var(--blue-500); display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 14px;" aria-hidden="true">HM</span>
+          <div style="flex: 1; display: flex; flex-direction: column;">
+            <span style="font-size: 14px; line-height: 1.3; font-weight: 600;">Hugo M.</span>
+            <span style="font-size: 12px; line-height: 1.4;">hier</span>
+          </div>
+          <span class="mh-badge mh-badge--blue">#Macramé</span>
+        </div>
+        <p style="margin: 0; font-family: var(--font-display); font-weight: 600; font-size: 16px; line-height: 1.3;">Ma première suspension est finie !</p>
+        <p style="margin: 0; font-size: 14px; line-height: 1.45;">Trois soirées et beaucoup de nœuds plats plus tard… Je suis trop fier du résultat.</p>
+        <div style="display: flex; gap: 16px; font-size: 14px; line-height: 1.45;">
+          <span style="display: flex; align-items: center; gap: 6px;"><svg width="18" height="18" viewBox="0 0 24 24" fill="#ef476f" stroke="#b22442" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"></path></svg>34</span>
+          <span style="display: flex; align-items: center; gap: 6px;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"></path></svg>15 réponses</span>
+        </div>
+      </a>
+    </div>
+  </div>
+
+  <a href="NouveauSujet.dc.html" class="mh-btn mh-btn--primary" style="position: absolute; right: 16px; bottom: 100px; height: 52px; padding: 0 20px; font-size: 16px; font-weight: 600;">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg>Nouveau sujet</a>
+
+  <nav aria-label="Navigation principale" style="position: absolute; left: 0; right: 0; bottom: 0; height: 84px; box-sizing: border-box; padding: 8px 12px 20px; background: var(--white); border-top: 1px solid var(--pink-100); display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px;">
+    <a href="Main.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 4px; text-decoration: none; color: var(--ink); font-size: 12px;"><span style="display: flex; align-items: center; justify-content: center; width: 56px; height: 32px; border-radius: 9999px;"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"></path><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg></span>Accueil</a>
+    <a href="Catalogue.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 4px; text-decoration: none; color: var(--ink); font-size: 12px;"><span style="display: flex; align-items: center; justify-content: center; width: 56px; height: 32px; border-radius: 9999px;"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="14" x="3" y="5" rx="2"></rect><polygon points="10 9 15 12 10 15 10 9"></polygon></svg></span>Tutos</a>
+    <a href="Communaute.dc.html" aria-current="page" style="display: flex; flex-direction: column; align-items: center; gap: 4px; text-decoration: none; color: var(--ink); font-size: 12px; font-weight: 600;"><span style="display: flex; align-items: center; justify-content: center; width: 56px; height: 32px; border-radius: 9999px; background: var(--button-yellow);"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M22 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg></span>La ruche</a>
+    <a href="Profil.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 4px; text-decoration: none; color: var(--ink); font-size: 12px;"><span style="display: flex; align-items: center; justify-content: center; width: 56px; height: 32px; border-radius: 9999px;"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg></span>Profil</a>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { tag: 0 }; }
+  renderVals() {
+    const base = 'flex: none; height: 36px; padding: 0 14px; border-radius: 9999px; font-family: var(--font-body); font-size: 14px; color: var(--ink); cursor: pointer; ';
+    const labels = ['Tous', '#Aquarelle', '#Macramé', '#Broderie', '#Bougies'];
+    const tags = labels.map((label, i) => ({
+      label,
+      pressed: this.state.tag === i ? 'true' : 'false',
+      style: base + (this.state.tag === i ? 'background: var(--button-yellow); border: 1px solid var(--button-yellow); font-weight: 600;' : 'background: var(--white); border: 1px solid var(--yellow-500);'),
+      pick: () => this.setState({ tag: i })
+    }));
+    return { tags };
+  }
+}
+</script>
+</body>
+</html>

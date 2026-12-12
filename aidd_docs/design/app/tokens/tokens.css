@@ -1,0 +1,152 @@
+/* MyHobbees — generated from tokens.json */
+:root, [data-theme="light"] {
+  --yellow-700: #9e821d; /* Darkest yellow shade. Measured from the palette capture (no hex on the board). Decorative only; not used in the wireframes. */
+  --yellow-500: #f9c74f; /* Brand yellow (exact, from the board). Colour blocks, Lucide icons on brown, highlight fills. Black text on it is 13.3:1. As a border on white it is 1.6:1, so never rely on it alone to outline a control. */
+  --yellow-200: #ffe29a; /* Hover fill for primary, outline and yellow icon buttons. Measured from the capture. */
+  --yellow-100: #feecba; /* Lightest yellow tint. Measured from the capture. Soft highlight backgrounds. */
+  --blue-700: #28656f; /* Text on `blue-100` and `blue-500` (the blue “prochainement” badge, 5.7:1). Measured from the capture. */
+  --blue-500: #6fb6bf; /* Brand blue (exact). Secondary button and blue icon button (cart) fill, with `ink` text. */
+  --blue-100: #d5f5f9; /* Hover fill for secondary and blue icon buttons; light-blue page sections (“Notre mission”, “Nos valeurs”); blue badge ground. Measured. */
+  --red-700: #b22442; /* Link hover colour; the accessible red for small text (6.5:1 on white, 5.5:1 on `pink-100`). Measured. */
+  --red-500: #ef476f; /* Brand red (exact). Link text and the red badge text. Only 3.6:1 on white and 3.0:1 on `pink-100`: it misses 4.5:1 for body-size text, kept exact from the brand. Prefer `red-700` for long runs of small text. */
+  --red-200: #fba2b9; /* Light red tint. Measured. Decorative only. */
+  --pink-700: #d37164; /* Dark pink shade. Measured. Decorative only. */
+  --pink-500: #fcbfb7; /* Brand pink (exact). Colour blocks and illustration accents. */
+  --pink-100: #fce6e2; /* Pink page sections (hero, FAQ), the selected link background and the red badge ground. Measured. */
+  --green-700: #374b3f; /* Bottom footer band (links, contact, legal). White text on it is 9.4:1. Measured. */
+  --green-500: #4e6e58; /* Brand green (exact). Colour blocks; white text on it is 5.7:1. */
+  --green-200: #a3d9b1; /* Light green tint. Measured. Decorative only. */
+  --brown-700: #473725; /* Darkest brown shade. Measured. Decorative only. */
+  --brown-500: #6d4d2e; /* Brand brown (exact). Upper footer band (“Télécharge l’application”, “Rejoins la ruche !”). White text on it is 7.6:1; `yellow-500` buttons sit on it. */
+  --brown-300: #bc7a39; /* Warm caramel tint. Measured. Decorative only. */
+  --cream: #fef6e3; /* Cream page sections alternating with `pink-100` and `blue-100` in the wireframes, and the header ground. Sampled from the wireframes, not on the palette board. `ink` text is 19.5:1. */
+  --button-yellow: #fbbd50; /* Fill of the primary button and yellow icon button at rest, a touch deeper than `yellow-500`. Measured from the components capture; confirm in Figma. */
+  --ink: #000000; /* All headings, body copy and button labels, on `cream`, `pink-100`, `blue-100`, white and every button fill. */
+  --white: #ffffff; /* Card and outline-button ground; text on `brown-500` and `green-700` footer bands. */
+}
+:root {
+  --radius-sm: 4px; /* Icon buttons (40×40) and the selected link highlight. */
+  --radius-pill: 9999px; /* Every text button and badge: fully rounded ends. */
+  --control-height: 40px; /* Height of every button and icon button. */
+  --control-min-width: 100px; /* Minimum width of a text button. */
+  --badge-height: 20px; /* Height of a badge. */
+  --icon-size: 20px; /* Lucide icon inside an icon button; 16px inside a text button. */
+  --opacity-disabled: 0.5; /* Every disabled button, icon button and link: the rest state at half opacity (measured: label goes to 50% grey, fill to half strength). */
+  --font-display: Fredoka, "Arial Rounded MT Bold", system-ui, sans-serif;
+  --font-body: Hind, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --text-display: 600 64px/1.1 var(--font-display); /* Rare hero statements only. */
+  --text-h1: 600 48px/1.15 var(--font-display); /* Page title in the hero. */
+  --text-h2: 600 36px/1.2 var(--font-display); /* Section titles. */
+  --text-h3: 600 32px/1.2 var(--font-display); /* Feature and story titles inside a section. */
+  --text-h4: 600 24px/1.25 var(--font-display); /* Card titles, FAQ title. */
+  --text-h5: 600 18px/1.3 var(--font-display); /* Footer column titles, small headings. */
+  --text-body: 400 16px/1.5 var(--font-body); /* Default paragraph text. Base value 16. */
+  --text-body-sm: 400 14px/1.45 var(--font-body); /* Button and link labels, card descriptions, footer links. */
+  --text-caption: 400 12px/1.4 var(--font-body); /* Legal lines, fine print. */
+  --text-badge: 600 11px/1.2 var(--font-body); /* Badge labels only. Size measured from the components capture. */
+}
+.display {
+  font-family: var(--font-display);
+  font-size: 64px;
+  line-height: 1.1;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.h1 {
+  font-family: var(--font-display);
+  font-size: 48px;
+  line-height: 1.15;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.h2 {
+  font-family: var(--font-display);
+  font-size: 36px;
+  line-height: 1.2;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.h3 {
+  font-family: var(--font-display);
+  font-size: 32px;
+  line-height: 1.2;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.h4 {
+  font-family: var(--font-display);
+  font-size: 24px;
+  line-height: 1.25;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.h5 {
+  font-family: var(--font-display);
+  font-size: 18px;
+  line-height: 1.3;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.body {
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 1.5;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.body-sm {
+  font-family: var(--font-body);
+  font-size: 14px;
+  line-height: 1.45;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.caption {
+  font-family: var(--font-body);
+  font-size: 12px;
+  line-height: 1.4;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.badge {
+  font-family: var(--font-body);
+  font-size: 11px;
+  line-height: 1.2;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+@font-face {
+  font-family: "Fredoka";
+  src: url("fonts/Fredoka-Variable.woff2") format("woff2");
+  font-weight: 300 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Hind";
+  src: url("fonts/Hind-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Hind";
+  src: url("fonts/Hind-Medium.woff2") format("woff2");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Hind";
+  src: url("fonts/Hind-SemiBold.woff2") format("woff2");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Hind";
+  src: url("fonts/Hind-Bold.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}

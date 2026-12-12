@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Lecteur · Webapp</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/myhobbees/tokens.css">
+<link rel="stylesheet" href="ds/myhobbees/components/bundle.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:#b22442}a:hover{color:#ef476f}
+</style>
+</helmet>
+<div style="min-height: 1000px; background: var(--cream); color: var(--ink); font-family: var(--font-body);">
+  <header style="background: var(--cream); border-bottom: 1px solid var(--pink-500);">
+    <div style="max-width: 1200px; margin: 0 auto; padding: 16px 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 32px;">
+      <a href="Web-Accueil.dc.html" style="font-family: var(--font-display); font-weight: 600; font-size: 26px; color: var(--ink); text-decoration: none;">MyHobbees</a>
+      <nav aria-label="Navigation principale" style="flex: 1; display: flex; flex-wrap: wrap; gap: 8px;">
+        <a href="Web-Accueil.dc.html" class="mh-link" style="color: var(--red-700); font-size: 16px;">Accueil</a>
+        <a href="Web-Catalogue.dc.html" class="mh-link" aria-current="page" style="color: var(--red-700); font-size: 16px; font-weight: 600;">Tutos</a>
+        <a href="Web-Ruche.dc.html" class="mh-link" style="color: var(--red-700); font-size: 16px;">La ruche</a>
+      </nav>
+      <div style="display: flex; gap: 8px; align-items: center;">
+        <a href="Web-Notifications.dc.html" class="mh-icon-btn mh-icon-btn--blue" aria-label="Notifications, 3 non lues" style="position: relative;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"></path><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"></path></svg><span style="position: absolute; top: -6px; right: -6px; min-width: 18px; height: 18px; border-radius: 9999px; background: var(--red-700); color: var(--white); font-size: 11px; font-weight: 600; display: flex; align-items: center; justify-content: center;">3</span></a>
+        <a href="Web-Profil.dc.html" class="mh-icon-btn mh-icon-btn--yellow" aria-label="Mon profil"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg></a>
+      </div>
+    </div>
+  </header>
+
+  <main style="max-width: 1200px; margin: 0 auto; padding: 24px 24px 64px; display: flex; flex-direction: column; gap: 20px;">
+    <nav aria-label="Fil d’Ariane" style="font-size: 14px; line-height: 1.45; display: flex; gap: 8px; flex-wrap: wrap;">
+      <a href="Web-Catalogue.dc.html" style="color: var(--red-700);">Tutos</a><span aria-hidden="true">/</span>
+      <a href="Web-Catalogue.dc.html" style="color: var(--red-700);">Box Aquarelle</a><span aria-hidden="true">/</span>
+      <span aria-current="page">Les finitions</span>
+    </nav>
+
+    <div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start;">
+      <div style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 18px;">
+        <section aria-label="Lecteur vidéo" style="border-radius: 24px; overflow: hidden; background: var(--brown-700); color: var(--white);">
+          <div style="aspect-ratio: 16 / 9; background: var(--brown-500); display: flex; align-items: center; justify-content: center;" role="img" aria-label="Vidéo : les finitions à l’aquarelle">
+            <button type="button" onClick="{{ toggle }}" aria-label="{{ playLabel }}" style="width: 84px; height: 84px; border-radius: 9999px; border: 0; background: var(--button-yellow); color: var(--ink); display: flex; align-items: center; justify-content: center; cursor: pointer;">
+              <sc-if value="{{ playing }}" hint-placeholder-val="{{ false }}"><svg width="32" height="32" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="14" y="4" width="4" height="16" rx="1"></rect><rect x="6" y="4" width="4" height="16" rx="1"></rect></svg></sc-if>
+              <sc-if value="{{ paused }}" hint-placeholder-val="{{ true }}"><svg width="32" height="32" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 3 20 12 6 21 6 3"></polygon></svg></sc-if>
+            </button>
+          </div>
+          <div style="padding: 12px 18px 14px; display: flex; flex-direction: column; gap: 10px;">
+            <div role="slider" tabindex="0" aria-label="Position dans la vidéo" aria-valuenow="31" aria-valuemin="0" aria-valuemax="100" style="height: 6px; border-radius: 9999px; background: var(--brown-300); position: relative;">
+              <div style="width: 31%; height: 100%; border-radius: 9999px; background: var(--yellow-500);"></div>
+              <span style="position: absolute; left: 31%; top: -5px; width: 16px; height: 16px; margin-left: -8px; border-radius: 9999px; background: var(--white);"></span>
+            </div>
+            <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 14px; line-height: 1.45;">
+              <span>02:14 / 07:05</span>
+              <div style="display: flex; gap: 18px; align-items: center;">
+                <span>Sous-titres</span><span>Vitesse 1×</span>
+                <button type="button" aria-label="Plein écran" style="border: 0; background: transparent; color: var(--white); padding: 0; width: 24px; height: 24px; cursor: pointer;"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3"></path><path d="M21 8V5a2 2 0 0 0-2-2h-3"></path><path d="M3 16v3a2 2 0 0 0 2 2h3"></path><path d="M16 21h3a2 2 0 0 0 2-2v-3"></path></svg></button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; justify-content: space-between;">
+          <div style="flex: 1 1 360px;">
+            <h1 style="margin: 0; font-family: var(--font-display); font-weight: 600; font-size: 36px; line-height: 1.2;">Les finitions</h1>
+            <p style="margin: 6px 0 0; font-size: 16px; line-height: 1.5;">Rehausse les contrastes et ajoute les derniers détails à ton paysage. Étape 6 sur 6 · 7 min.</p>
+          </div>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <button type="button" onClick="{{ dl }}" class="mh-btn mh-btn--outline">
+              <sc-if value="{{ downloaded }}" hint-placeholder-val="{{ false }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg></sc-if>
+              <sc-if value="{{ notDownloaded }}" hint-placeholder-val="{{ true }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" x2="12" y1="15" y2="3"></line></svg></sc-if>
+              {{ dlLabel }}</button>
+            <a href="Web-NouveauSujet.dc.html" class="mh-btn mh-btn--secondary"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"></path></svg>Demander à la ruche</a>
+          </div>
+        </div>
+
+        <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center;">
+          <span style="font-size: 14px; line-height: 1.45; font-weight: 600;">Dans ta box :</span>
+          <span class="mh-badge mh-badge--blue">Pinceau n°4</span>
+          <span class="mh-badge mh-badge--blue">Gouache blanche</span>
+          <span class="mh-badge mh-badge--blue">Papier 300 g</span>
+        </div>
+      </div>
+
+      <aside style="flex: 1 1 320px; display: flex; flex-direction: column; gap: 16px;">
+        <section aria-labelledby="steps" style="background: var(--white); border-radius: 24px; padding: 20px; display: flex; flex-direction: column; gap: 12px;">
+          <div style="display: flex; justify-content: space-between; align-items: baseline;">
+            <h2 id="steps" style="margin: 0; font-family: var(--font-display); font-weight: 600; font-size: 20px; line-height: 1.3;">Box Aquarelle</h2>
+            <span style="font-size: 14px; line-height: 1.45;">5 / 6</span>
+          </div>
+          <div role="progressbar" aria-label="Avancement de la box" aria-valuenow="83" aria-valuemin="0" aria-valuemax="100" style="height: 8px; border-radius: 9999px; background: var(--pink-100); overflow: hidden;"><div style="width: 83%; height: 100%; background: var(--green-500);"></div></div>
+          <ol style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column;">
+            <li style="display: flex; align-items: center; gap: 10px; padding: 9px 0; font-size: 14px; line-height: 1.45;"><span style="width: 24px; height: 24px; border-radius: 9999px; background: var(--green-200); display: flex; align-items: center; justify-content: center; flex: none;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg></span><span style="flex: 1;">1. Préparer sa palette</span><span style="font-size: 12px;">4 min</span></li>
+            <li style="display: flex; align-items: center; gap: 10px; padding: 9px 0; font-size: 14px; line-height: 1.45;"><span style="width: 24px; height: 24px; border-radius: 9999px; background: var(--green-200); display: flex; align-items: center; justify-content: center; flex: none;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg></span><span style="flex: 1;">2. Le lavis dégradé</span><span style="font-size: 12px;">6 min</span></li>
+            <li style="display: flex; align-items: center; gap: 10px; padding: 9px 0; font-size: 14px; line-height: 1.45;"><span style="width: 24px; height: 24px; border-radius: 9999px; background: var(--green-200); display: flex; align-items: center; justify-content: center; flex: none;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg></span><span style="flex: 1;">3. Peindre le ciel</span><span style="font-size: 12px;">6 min</span></li>
+            <li style="display: flex; align-items: center; gap: 10px; padding: 9px 0; font-size: 14px; line-height: 1.45;"><span style="width: 24px; height: 24px; border-radius: 9999px; background: var(--green-200); display: flex; align-items: center; justify-content: center; flex: none;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg></span><span style="flex: 1;">4. Les arbres</span><span style="font-size: 12px;">7 min</span></li>
+            <li style="display: flex; align-items: center; gap: 10px; padding: 9px 0; font-size: 14px; line-height: 1.45;"><span style="width: 24px; height: 24px; border-radius: 9999px; background: var(--green-200); display: flex; align-items: center; justify-content: center; flex: none;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg></span><span style="flex: 1;">5. Le premier plan</span><span style="font-size: 12px;">5 min</span></li>
+            <li style="display: flex; align-items: center; gap: 10px; padding: 9px 10px; margin: 0 -10px; border-radius: 12px; background: var(--yellow-100); font-size: 14px; line-height: 1.45; font-weight: 600;"><span style="width: 24px; height: 24px; border-radius: 9999px; background: var(--button-yellow); display: flex; align-items: center; justify-content: center; flex: none; font-size: 12px;">6</span><span style="flex: 1;">6. Les finitions</span><span style="font-size: 12px;">En cours</span></li>
+          </ol>
+          <a href="Web-Evaluation.dc.html" class="mh-btn mh-btn--primary" style="width: 100%; height: 48px; font-size: 16px; font-weight: 600;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg>Valider l’étape finale</a>
+        </section>
+
+        <section aria-labelledby="talk" style="background: var(--blue-100); border-radius: 24px; padding: 20px; display: flex; flex-direction: column; gap: 10px;">
+          <h2 id="talk" style="margin: 0; font-family: var(--font-display); font-weight: 600; font-size: 18px; line-height: 1.3;">Dans la ruche #Aquarelle</h2>
+          <a href="Web-Ruche.dc.html" style="display: flex; flex-direction: column; gap: 2px; background: var(--white); border-radius: 14px; padding: 10px 12px; text-decoration: none; color: var(--ink);"><span style="font-size: 14px; line-height: 1.45; font-weight: 600;">Mon ciel coule toujours sur les arbres</span><span style="font-size: 12px; line-height: 1.4;">Léa B. · 8 réponses</span></a>
+          <a href="Web-Ruche.dc.html" style="display: flex; flex-direction: column; gap: 2px; background: var(--white); border-radius: 14px; padding: 10px 12px; text-decoration: none; color: var(--ink);"><span style="font-size: 14px; line-height: 1.45; font-weight: 600;">Quel blanc pour les reflets ?</span><span style="font-size: 12px; line-height: 1.4;">Sophie N. · 4 réponses</span></a>
+        </section>
+      </aside>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { playing: false, downloaded: false }; }
+  renderVals() {
+    const s = this.state;
+    return {
+      playing: s.playing, paused: !s.playing,
+      playLabel: s.playing ? 'Mettre en pause' : 'Lire la vidéo',
+      toggle: () => this.setState({ playing: !s.playing }),
+      downloaded: s.downloaded, notDownloaded: !s.downloaded,
+      dlLabel: s.downloaded ? 'Disponible hors ligne' : 'Télécharger',
+      dl: () => this.setState({ downloaded: !s.downloaded })
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,240 @@
+{
+  "v": 3,
+  "attachments": {},
+  "boards": {
+    "Catalogue.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "radius": 32,
+      "title": "Catalogue des tutos",
+      "w": 390,
+      "x": 470,
+      "y": 0
+    },
+    "Communaute.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "radius": 32,
+      "title": "La ruche (forum)",
+      "w": 390,
+      "x": 0,
+      "y": 1264
+    },
+    "Evaluation.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "radius": 32,
+      "title": "Évaluation de la box",
+      "w": 390,
+      "x": 1410,
+      "y": 0
+    },
+    "Lecteur.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "radius": 32,
+      "title": "Lecteur vidéo",
+      "w": 390,
+      "x": 940,
+      "y": 0
+    },
+    "Main.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "radius": 32,
+      "title": "Accueil",
+      "w": 390,
+      "x": 0,
+      "y": 0
+    },
+    "Notifications.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "radius": 32,
+      "title": "Notifications",
+      "w": 390,
+      "x": 1880,
+      "y": 1264
+    },
+    "NouveauSujet.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "radius": 32,
+      "title": "Nouveau sujet",
+      "w": 390,
+      "x": 940,
+      "y": 1264
+    },
+    "Profil.dc.html": {
+      "h": 1180,
+      "is_interactive": true,
+      "radius": 32,
+      "title": "Profil et réglages",
+      "w": 390,
+      "x": 1410,
+      "y": 1264
+    },
+    "Sujet.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "radius": 32,
+      "title": "Sujet et fils de discussion",
+      "w": 390,
+      "x": 470,
+      "y": 1264
+    },
+    "Telechargements.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "radius": 32,
+      "title": "Hors ligne",
+      "w": 390,
+      "x": 1880,
+      "y": 0
+    },
+    "Web-Accueil.dc.html": {
+      "expand": "fill",
+      "h": 1000,
+      "is_interactive": true,
+      "title": "Web · Accueil",
+      "w": 1440,
+      "x": 0,
+      "y": 2864
+    },
+    "Web-Catalogue.dc.html": {
+      "expand": "fill",
+      "h": 1000,
+      "is_interactive": true,
+      "title": "Web · Catalogue et hors ligne",
+      "w": 1440,
+      "x": 1520,
+      "y": 2864
+    },
+    "Web-Evaluation.dc.html": {
+      "expand": "fill",
+      "h": 1000,
+      "is_interactive": true,
+      "title": "Web · Évaluation de la box",
+      "w": 1440,
+      "x": 4560,
+      "y": 2864
+    },
+    "Web-Lecteur.dc.html": {
+      "expand": "fill",
+      "h": 1000,
+      "is_interactive": true,
+      "title": "Web · Lecteur vidéo",
+      "w": 1440,
+      "x": 3040,
+      "y": 2864
+    },
+    "Web-Notifications.dc.html": {
+      "expand": "fill",
+      "h": 1000,
+      "is_interactive": true,
+      "title": "Web · Notifications",
+      "w": 1440,
+      "x": 4560,
+      "y": 4384
+    },
+    "Web-NouveauSujet.dc.html": {
+      "expand": "fill",
+      "h": 1000,
+      "is_interactive": true,
+      "title": "Web · Nouveau sujet",
+      "w": 1440,
+      "x": 1520,
+      "y": 4384
+    },
+    "Web-Profil.dc.html": {
+      "expand": "fill",
+      "h": 1000,
+      "is_interactive": true,
+      "title": "Web · Profil et réglages",
+      "w": 1440,
+      "x": 3040,
+      "y": 4384
+    },
+    "Web-Ruche.dc.html": {
+      "expand": "fill",
+      "h": 1000,
+      "is_interactive": true,
+      "title": "Web · La ruche (liste et sujet)",
+      "w": 1440,
+      "x": 0,
+      "y": 4384
+    }
+  },
+  "createdOnFiles": {
+    "at": "2026-11-19T11:48:00Z",
+    "v": 1
+  },
+  "designSystems": [
+    {
+      "artifact": "https://claude.ai/code/artifact/c10bab74-4107-45b3-9c4a-cc5a824a4ecc",
+      "copiedAt": "2026-11-19T11:48:00Z",
+      "namespace": "myhobbees",
+      "title": "MyHobbees",
+      "version": "1795088906-7067"
+    }
+  ],
+  "launch": {
+    "view": "canvas"
+  },
+  "notes": {
+    "row1": {
+      "kind": "title1",
+      "maxW": 2270,
+      "text": "Apprendre : tutos, lecteur, hors ligne",
+      "w": 240,
+      "x": 0,
+      "y": -300
+    },
+    "row2": {
+      "kind": "title1",
+      "maxW": 2270,
+      "text": "Communauté, profil et notifications",
+      "w": 240,
+      "x": 0,
+      "y": 964
+    },
+    "row3": {
+      "kind": "title1",
+      "maxW": 6000,
+      "text": "Webapp desktop : apprendre",
+      "w": 240,
+      "x": 0,
+      "y": 2564
+    },
+    "row4": {
+      "kind": "title1",
+      "maxW": 6000,
+      "text": "Webapp desktop : communauté, profil et notifications",
+      "w": 240,
+      "x": 0,
+      "y": 4084
+    }
+  },
+  "order": [
+    "Main.dc.html",
+    "Catalogue.dc.html",
+    "Lecteur.dc.html",
+    "Evaluation.dc.html",
+    "Telechargements.dc.html",
+    "Communaute.dc.html",
+    "Sujet.dc.html",
+    "NouveauSujet.dc.html",
+    "Profil.dc.html",
+    "Notifications.dc.html",
+    "Web-Accueil.dc.html",
+    "Web-Catalogue.dc.html",
+    "Web-Lecteur.dc.html",
+    "Web-Evaluation.dc.html",
+    "Web-Ruche.dc.html",
+    "Web-NouveauSujet.dc.html",
+    "Web-Profil.dc.html",
+    "Web-Notifications.dc.html"
+  ],
+  "pages": [],
+  "title": "App Apprentissage & Communauté"
+}

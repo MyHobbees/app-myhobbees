@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Évaluation de la box</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/myhobbees/tokens.css">
+<link rel="stylesheet" href="ds/myhobbees/components/bundle.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:#ef476f}a:hover{color:#b22442}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; position: relative; overflow: hidden; background: var(--cream); color: var(--ink); font-family: var(--font-body);">
+  <div aria-hidden="true" style="padding: 48px 16px 0; display: flex; flex-direction: column; gap: 16px;">
+    <div style="height: 40px;"></div>
+    <div style="height: 240px; border-radius: 20px; background: var(--brown-500);"></div>
+    <div style="height: 28px; width: 60%; border-radius: 8px; background: var(--pink-500);"></div>
+    <div style="height: 120px; border-radius: 16px; background: var(--white);"></div>
+  </div>
+  <div aria-hidden="true" style="position: absolute; inset: 0; background: rgba(0, 0, 0, 0.5);"></div>
+
+  <section role="dialog" aria-modal="true" aria-labelledby="eval-title" style="position: absolute; left: 0; right: 0; bottom: 0; background: var(--white); border-radius: 28px 28px 0 0; padding: 12px 24px 36px; display: flex; flex-direction: column; gap: 18px; align-items: center;">
+    <span aria-hidden="true" style="width: 40px; height: 4px; border-radius: 9999px; background: var(--pink-500);"></span>
+
+    <div style="display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center;">
+      <span style="width: 72px; height: 72px; border-radius: 9999px; background: var(--yellow-500); display: flex; align-items: center; justify-content: center;">
+        <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"></path><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"></path><path d="M4 22h16"></path><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"></path><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"></path><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"></path></svg>
+      </span>
+      <h1 id="eval-title" style="margin: 0; font-family: var(--font-display); font-weight: 600; font-size: 24px; line-height: 1.25;">Bravo, box terminée !</h1>
+      <div style="display: flex; gap: 6px; flex-wrap: wrap; justify-content: center;">
+        <span class="mh-badge mh-badge--blue">+50 points</span>
+        <span class="mh-badge mh-badge--red" style="color: var(--red-700);">Badge Aquarelliste débloqué</span>
+      </div>
+    </div>
+
+    <div style="width: 100%; display: flex; flex-direction: column; gap: 10px; align-items: center;">
+      <p style="margin: 0; font-family: var(--font-display); font-weight: 600; font-size: 18px; line-height: 1.3; text-align: center;">Qu’as-tu pensé de la box Aquarelle ?</p>
+      <div role="radiogroup" aria-label="Note de la box sur 5" style="display: flex; gap: 6px;">
+        <sc-for list="{{ stars }}" as="star" hint-placeholder-count="5">
+          <button type="button" role="radio" aria-checked="{{ star.checked }}" aria-label="{{ star.label }}" onClick="{{ star.pick }}" style="width: 48px; height: 48px; border: 0; background: transparent; padding: 0; cursor: pointer; color: var(--yellow-700); display: flex; align-items: center; justify-content: center;">
+            <svg width="38" height="38" viewBox="0 0 24 24" fill="{{ star.fill }}" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
+          </button>
+        </sc-for>
+      </div>
+      <span style="font-size: 14px; line-height: 1.45; height: 20px;">{{ ratingText }}</span>
+    </div>
+
+    <label style="width: 100%; display: flex; flex-direction: column; gap: 6px;">
+      <span style="font-size: 14px; line-height: 1.45; font-weight: 600;">Ton commentaire (facultatif)</span>
+      <textarea rows="3" placeholder="Ce que tu as aimé, ce qui t’a posé problème…" style="box-sizing: border-box; width: 100%; resize: none; border: 1px solid var(--yellow-500); border-radius: 16px; padding: 12px 14px; font-family: var(--font-body); font-size: 14px; line-height: 1.45; color: var(--ink); background: var(--cream);"></textarea>
+    </label>
+
+    <div style="width: 100%; display: flex; flex-direction: column; gap: 8px; align-items: center;">
+      <a href="Main.dc.html" class="mh-btn mh-btn--primary" style="width: 100%; height: 48px; font-size: 16px; font-weight: 600;">Envoyer mon avis</a>
+      <a href="Main.dc.html" class="mh-link" style="color: var(--red-700);">Plus tard</a>
+    </div>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { rating: 4 }; }
+  renderVals() {
+    const r = this.state.rating;
+    const words = ['', 'Bof', 'Moyen', 'Bien', 'Très bien !', 'Coup de cœur !'];
+    const stars = [1, 2, 3, 4, 5].map((n) => ({
+      fill: n <= r ? '#f9c74f' : 'none',
+      checked: n === r ? 'true' : 'false',
+      label: n + (n > 1 ? ' étoiles' : ' étoile'),
+      pick: () => this.setState({ rating: n })
+    }));
+    return { stars, ratingText: words[r] };
+  }
+}
+</script>
+</body>
+</html>

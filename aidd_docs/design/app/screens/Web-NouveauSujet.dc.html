@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Nouveau sujet · Webapp</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/myhobbees/tokens.css">
+<link rel="stylesheet" href="ds/myhobbees/components/bundle.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:#b22442}a:hover{color:#ef476f}
+</style>
+</helmet>
+<div style="position: relative; min-height: 1000px; background: var(--blue-100); color: var(--ink); font-family: var(--font-body); overflow: hidden;">
+  <div aria-hidden="true">
+    <div style="height: 72px; background: var(--cream); border-bottom: 1px solid var(--pink-500);"></div>
+    <div style="max-width: 1200px; margin: 0 auto; padding: 48px 24px; display: flex; flex-direction: column; gap: 20px;">
+      <div style="height: 56px; width: 260px; border-radius: 12px; background: var(--white);"></div>
+      <div style="display: flex; flex-wrap: wrap; gap: 20px;">
+        <div style="flex: 1 1 340px; display: flex; flex-direction: column; gap: 10px;">
+          <div style="height: 120px; border-radius: 18px; background: var(--white);"></div>
+          <div style="height: 120px; border-radius: 18px; background: var(--white);"></div>
+          <div style="height: 120px; border-radius: 18px; background: var(--white);"></div>
+        </div>
+        <div style="flex: 999 1 560px; height: 620px; border-radius: 24px; background: var(--white);"></div>
+      </div>
+    </div>
+  </div>
+  <div aria-hidden="true" style="position: absolute; inset: 0; background: rgba(0, 0, 0, 0.5);"></div>
+
+  <div style="position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 24px;">
+    <section role="dialog" aria-modal="true" aria-labelledby="new-title" style="width: 100%; max-width: 680px; box-sizing: border-box; background: var(--cream); border-radius: 28px; padding: 28px 32px; display: flex; flex-direction: column; gap: 18px;">
+      <div style="display: flex; align-items: center; gap: 12px;">
+        <h1 id="new-title" style="flex: 1; margin: 0; font-family: var(--font-display); font-weight: 600; font-size: 32px; line-height: 1.2;">Nouveau sujet</h1>
+        <a href="Web-Ruche.dc.html" class="mh-icon-btn" aria-label="Fermer sans publier" style="background: var(--white);"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></a>
+      </div>
+
+      <form style="display: flex; flex-direction: column; gap: 16px;">
+        <label style="display: flex; flex-direction: column; gap: 6px;">
+          <span style="font-size: 14px; line-height: 1.45; font-weight: 600;">Titre</span>
+          <input type="text" value="Mon ciel coule sur les arbres, une astuce ?" style="height: 44px; box-sizing: border-box; padding: 0 14px; border-radius: 12px; border: 1px solid var(--yellow-500); background: var(--white); font-family: var(--font-body); font-size: 14px; color: var(--ink);">
+        </label>
+        <label style="display: flex; flex-direction: column; gap: 6px;">
+          <span style="font-size: 14px; line-height: 1.45; font-weight: 600;">Ton message</span>
+          <textarea rows="5" placeholder="Raconte ton projet, ta question ou ta réussite…" style="box-sizing: border-box; resize: vertical; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--yellow-500); background: var(--white); font-family: var(--font-body); font-size: 14px; line-height: 1.45; color: var(--ink);">J’ai suivi l’étape 3 du lavis mais dès que je passe aux arbres, le bleu se mélange au vert. J’attends pourtant que ça sèche…</textarea>
+        </label>
+
+        <fieldset style="border: 0; margin: 0; padding: 0;">
+          <legend style="font-size: 14px; line-height: 1.45; font-weight: 600; padding: 0; margin-bottom: 8px;">Photos <span style="font-weight: 400;">(jusqu’à 4, glisse-les ici)</span></legend>
+          <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px;">
+            <div style="position: relative; aspect-ratio: 1 / 1; border-radius: 14px; background: var(--pink-500); display: flex; align-items: center; justify-content: center;" role="img" aria-label="Photo 1 ajoutée">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"></rect><circle cx="9" cy="9" r="2"></circle><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"></path></svg>
+              <button type="button" aria-label="Retirer la photo 1" style="position: absolute; top: 6px; right: 6px; width: 28px; height: 28px; border-radius: 9999px; border: 0; background: var(--white); display: flex; align-items: center; justify-content: center; cursor: pointer; color: var(--ink);"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></button>
+            </div>
+            <div style="position: relative; aspect-ratio: 1 / 1; border-radius: 14px; background: var(--blue-500); display: flex; align-items: center; justify-content: center;" role="img" aria-label="Photo 2 ajoutée">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"></rect><circle cx="9" cy="9" r="2"></circle><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"></path></svg>
+              <button type="button" aria-label="Retirer la photo 2" style="position: absolute; top: 6px; right: 6px; width: 28px; height: 28px; border-radius: 9999px; border: 0; background: var(--white); display: flex; align-items: center; justify-content: center; cursor: pointer; color: var(--ink);"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></button>
+            </div>
+            <button type="button" style="grid-column: span 2; border-radius: 14px; border: 2px dashed var(--yellow-700); background: var(--yellow-100); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; font-family: var(--font-body); font-size: 14px; color: var(--ink); cursor: pointer;">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" x2="12" y1="3" y2="15"></line></svg>
+              Dépose tes photos ou parcours tes fichiers</button>
+          </div>
+        </fieldset>
+
+        <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap; background: var(--blue-100); border-radius: 14px; padding: 10px 14px;">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"></path><circle cx="7.5" cy="7.5" r=".5" fill="currentColor"></circle></svg>
+          <span style="font-size: 14px; line-height: 1.45;">Tag ajouté automatiquement selon ta dernière box :</span>
+          <span class="mh-badge mh-badge--red" style="color: var(--red-700);">#Aquarelle</span>
+          <button type="button" class="mh-link" style="border: 0; background: transparent; color: var(--red-700); cursor: pointer;">Changer</button>
+        </div>
+
+        <div style="display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap;">
+          <a href="Web-Ruche.dc.html" class="mh-btn mh-btn--outline">Annuler</a>
+          <a href="Web-Ruche.dc.html" class="mh-btn mh-btn--primary" style="font-weight: 600;">Publier dans la ruche</a>
+        </div>
+      </form>
+    </section>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
