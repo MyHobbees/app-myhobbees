@@ -77,3 +77,37 @@ export const authApi = {
     }),
   me: () => apiRequest<MeResponse>('/v1/app/me'),
 };
+
+export type AppProfile = {
+  id: string;
+  email: string;
+  displayName: string;
+  username: string;
+  avatarKey: string | null;
+  avatarUrl: string;
+};
+
+export type AvatarUpload = { key: string; url: string; readUrl?: string; contentType: string };
+
+export const profileApi = {
+  get: () => apiRequest<AppProfile>('/v1/app/me/profile'),
+  update: (displayName: string, username: string) =>
+    apiRequest<AppProfile>('/v1/app/me', { method: 'PATCH', body: { displayName, username } }),
+  presignAvatar: (contentType: string, size: number) =>
+    apiRequest<AvatarUpload>('/v1/app/me/avatar', { method: 'POST', body: { contentType, size } }),
+  completeAvatar: (key: string) =>
+    apiRequest<AppProfile>('/v1/app/me/avatar/complete', { method: 'PUT', body: { key } }),
+};
+
+export async function uploadAvatar(uri: string, contentType: string): Promise<AppProfile> {
+  const blob = await (await fetch(uri)).blob();
+  const upload = await profileApi.presignAvatar(contentType, blob.size);
+  let response: Response;
+  try {
+    response = await fetch(upload.url, { method: 'PUT', headers: { 'Content-Type': contentType }, body: blob });
+  } catch {
+    throw new ApiError(0, "Envoi de l'image impossible");
+  }
+  if (!response.ok) throw new ApiError(response.status, "Envoi de l'image impossible");
+  return profileApi.completeAvatar(upload.key);
+}

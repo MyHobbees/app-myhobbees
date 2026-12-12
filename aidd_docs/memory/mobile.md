@@ -21,7 +21,7 @@ flowchart LR
 
 ## Native access
 
-- `expo-image-picker` for the avatar/post photos (photos permission declared in `app.json`)
+- `expo-image-picker` for the avatar/post photos (photos permission declared in `app.json`); `profile/edit` validates the picked asset client-side (`src/lib/avatar.ts`: jpeg/png/webp, 5 MB) before the pre-signed upload, shows initials on a palette colour without an avatar
 - `expo-video` for tutorial media
 
 ## State and storage

@@ -1,4 +1,5 @@
 import { useRouter } from 'expo-router';
+import { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { DifficultySelector } from '@/components/difficulty-selector';
@@ -12,7 +13,10 @@ import { SectionHeader } from '@/components/ui/section-header';
 import { Fonts, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { badges } from '@/lib/mock/gamification';
+import { profileApi } from '@/lib/api';
+import { initialsOf, paletteColorFor } from '@/lib/avatar';
 import { presetAvatars } from '@/lib/mock/user';
+import { useAuthStore } from '@/stores/use-auth-store';
 import { useProfileStore } from '@/stores/use-profile-store';
 import {
   completedTutorialsCount,
@@ -24,10 +28,19 @@ export default function ProfileScreen() {
   const router = useRouter();
   const theme = useTheme();
   const profile = useProfileStore();
+  const authUser = useAuthStore((s) => s.user);
+  const setAvatarUri = useProfileStore((s) => s.setAvatarUri);
   const xp = useProgressionStore((s) => s.xp);
   const streakDays = useProgressionStore((s) => s.streakDays);
   const stepsDone = useProgressionStore((s) => s.stepsDone);
   const unlockedBadgeIds = useProgressionStore((s) => s.unlockedBadgeIds);
+
+  useEffect(() => {
+    profileApi
+      .get()
+      .then((p) => setAvatarUri(p.avatarUrl || null))
+      .catch(() => {});
+  }, [setAvatarUri]);
 
   const preset = presetAvatars.find((p) => p.id === profile.presetAvatarId);
   const stats = [
@@ -41,9 +54,15 @@ export default function ProfileScreen() {
       <ScreenHeader title="Profil" />
 
       <View style={styles.identity}>
-        <Avatar uri={profile.avatarUri} emoji={preset?.emoji} backgroundColor={preset?.background} size={84} />
+        <Avatar
+          uri={profile.avatarUri}
+          initials={authUser?.displayName ? initialsOf(authUser.displayName) : undefined}
+          emoji={preset?.emoji}
+          backgroundColor={authUser?.displayName ? paletteColorFor(authUser.username) : preset?.background}
+          size={84}
+        />
         <ThemedText type="subtitle" style={styles.name}>
-          {profile.firstName} {profile.lastName}
+          {authUser?.displayName ?? `${profile.firstName} ${profile.lastName}`}
         </ThemedText>
         <View style={[styles.levelChip, { backgroundColor: theme.brandSoft }]}>
           <ThemedText type="smallBold" style={{ color: theme.brand }}>

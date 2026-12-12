@@ -7,11 +7,12 @@ import { useTheme } from '@/hooks/use-theme';
 type AvatarProps = {
   uri?: string | null;
   emoji?: string;
+  initials?: string;
   size?: number;
   backgroundColor?: string;
 };
 
-export function Avatar({ uri, emoji, size = 40, backgroundColor }: AvatarProps) {
+export function Avatar({ uri, emoji, initials, size = 40, backgroundColor }: AvatarProps) {
   const theme = useTheme();
 
   if (uri) {
@@ -28,7 +29,11 @@ export function Avatar({ uri, emoji, size = 40, backgroundColor }: AvatarProps) 
           backgroundColor: backgroundColor ?? theme.brandSoft,
         },
       ]}>
-      <Text style={{ fontSize: size * 0.5 }}>{emoji ?? '🙂'}</Text>
+      {initials ? (
+        <Text style={{ fontSize: size * 0.4, fontWeight: '700', color: '#FFFFFF' }}>{initials}</Text>
+      ) : (
+        <Text style={{ fontSize: size * 0.5 }}>{emoji ?? '🙂'}</Text>
+      )}
     </View>
   );
 }
