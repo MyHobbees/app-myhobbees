@@ -37,8 +37,9 @@ export function AppButton({
       ? theme.primaryHover
       : variant === 'secondary'
         ? theme.secondaryHover
-        : theme.primaryHover;
-  const labelColor = variant === 'ghost' ? theme.text : theme.onPrimary;
+        : theme.surfaceYellow;
+  const filled = variant === 'primary' || variant === 'secondary';
+  const labelColor = filled ? theme.onPrimary : theme.text;
 
   return (
     <Pressable
@@ -66,7 +67,7 @@ export function AppButton({
 
 const styles = StyleSheet.create({
   base: {
-    height: Control.height,
+    minHeight: Control.height,
     minWidth: Control.minWidth,
     paddingHorizontal: 16,
     borderRadius: Radius.full,

@@ -19,6 +19,7 @@ import { IconButton } from '@/components/ui/icon-button';
 import { SearchField } from '@/components/ui/search-field';
 import { Spacing } from '@/constants/theme';
 import { useIsDesktop } from '@/hooks/use-is-desktop';
+import { useTheme } from '@/hooks/use-theme';
 import { matchesSearch } from '@/lib/catalogue';
 import { formatBytes } from '@/lib/offline-downloads';
 import { themeById } from '@/lib/theme-style';
@@ -28,6 +29,7 @@ import { isDownloaded, useDownloadsStore } from '@/stores/use-downloads-store';
 export default function TutosScreen() {
   const router = useRouter();
   const desktop = useIsDesktop();
+  const theme = useTheme();
   const [filter, setFilter] = useState<string | null>(null);
   const [onlyDownloaded, setOnlyDownloaded] = useState(false);
   const [query, setQuery] = useState('');
@@ -79,7 +81,15 @@ export default function TutosScreen() {
             : 'Des vidéos courtes et concrètes, à ton rythme.'}
         </ThemedText>
       </View>
-      {search}
+      <View style={styles.desktopTools}>
+        {search}
+        <IconButton
+          icon={Download}
+          label="Mes téléchargements"
+          tone="blue"
+          onPress={() => router.push('/telechargements')}
+        />
+      </View>
     </View>
   ) : (
     <>
@@ -124,7 +134,7 @@ export default function TutosScreen() {
           {status === 'error' && <CatalogueError message={error} onRetry={load} />}
 
           <Card tone="yellow" radius={16} padding={0} style={styles.banner}>
-            <Info size={20} color="#000000" />
+            <Info size={20} color={theme.text} />
             <ThemedText type="small" style={styles.bannerText}>
               {desktop && offlineRecords.length > 0
                 ? `Télécharge un tuto pour le regarder sans connexion. ${offlineRecords.length} tuto${offlineRecords.length > 1 ? 's' : ''} · ${formatBytes(offlineSize)} déjà téléchargés.`
@@ -141,7 +151,7 @@ export default function TutosScreen() {
           ) : (
             <ResponsiveGrid gap={desktop ? 20 : Spacing.two + 2}>
               {tutorials.map((tutorial) => (
-                <TutorialCard key={tutorial.id} tutorial={tutorial} wide={desktop} />
+                <TutorialCard key={tutorial.id} tutorial={tutorial} tile={desktop} />
               ))}
             </ResponsiveGrid>
           )}
@@ -175,6 +185,12 @@ const styles = StyleSheet.create({
   desktopTitles: {
     flexShrink: 1,
     gap: 6,
+  },
+  desktopTools: {
+    flexShrink: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.two,
   },
   searchDesktop: {
     width: 380,

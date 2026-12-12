@@ -25,11 +25,11 @@ export function Chip({ label, emoji, selected, onPress }: ChipProps) {
       style={({ pressed, hovered }: PressState) => [
         styles.chip,
         {
-          backgroundColor: selected ? theme.primary : hovered || pressed ? theme.primaryHover : theme.backgroundElement,
+          backgroundColor: selected ? theme.primary : hovered || pressed ? theme.surfaceYellow : theme.backgroundElement,
           borderColor: selected ? theme.primary : theme.outline,
         },
       ]}>
-      <ThemedText type={selected ? 'smallBold' : 'small'} style={{ color: theme.text }}>
+      <ThemedText type={selected ? 'smallBold' : 'small'} style={{ color: selected ? theme.onPrimary : theme.text }}>
         {content}
       </ThemedText>
     </Pressable>

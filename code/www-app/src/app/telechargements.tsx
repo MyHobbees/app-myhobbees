@@ -60,7 +60,7 @@ export default function DownloadsScreen() {
     <Screen withTabInset={false} background="blue" header={header}>
       {!online && (
         <Card tone="yellow" radius={Radius.card} padding={0} style={styles.offlineBanner}>
-          <WifiOff size={20} color={Palette.ink} />
+          <WifiOff size={20} color={theme.text} />
           <View style={styles.offlineTexts}>
             <ThemedText type="smallBold">Tu es hors ligne</ThemedText>
             <ThemedText type="small">Pas de panique : tes tutos téléchargés restent disponibles !</ThemedText>

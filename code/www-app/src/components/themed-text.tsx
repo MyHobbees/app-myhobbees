@@ -25,13 +25,12 @@ export type ThemedTextProps = TextProps & {
 
 export function ThemedText({ style, type = 'default', themeColor, ...rest }: ThemedTextProps) {
   const theme = useTheme();
-  const defaultColor = 'text';
 
   return (
     <Text
       style={[
         styles.base,
-        { color: theme[themeColor ?? defaultColor] },
+        { color: theme[themeColor ?? 'text'] },
         type === 'default' && styles.default,
         type === 'title' && styles.title,
         type === 'small' && styles.small,

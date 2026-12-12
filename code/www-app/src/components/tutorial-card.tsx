@@ -14,12 +14,12 @@ import { useProgressionStore } from '@/stores/use-progression-store';
 
 type TutorialCardProps = {
   tutorial: CatalogueTutorial;
-  wide?: boolean;
+  tile?: boolean;
 };
 
 const EMPTY_STEPS: string[] = [];
 
-export function TutorialCard({ tutorial, wide }: TutorialCardProps) {
+export function TutorialCard({ tutorial, tile }: TutorialCardProps) {
   const router = useRouter();
   const theme = useTheme();
   const tutorialKey = String(tutorial.id);
@@ -33,7 +33,7 @@ export function TutorialCard({ tutorial, wide }: TutorialCardProps) {
   const meta = [formatDuration(tutorial.durationSec), status].filter(Boolean).join(' · ');
   const open = () => router.push(`/tutorial/${tutorial.id}`);
 
-  if (wide) {
+  if (tile) {
     return (
       <Pressable
         accessibilityRole="link"
@@ -46,7 +46,7 @@ export function TutorialCard({ tutorial, wide }: TutorialCardProps) {
           </View>
         </View>
         <View style={styles.cardBody}>
-          <Badge label={`#${boxTheme.name}`} tone={boxTheme.tone} />
+          {boxPlan && <Badge label={`#${boxTheme.name}`} tone={boxTheme.tone} />}
           <ThemedText type="h5">{tutorial.title}</ThemedText>
           <ThemedText type="small">{meta}</ThemedText>
           {downloaded && (
@@ -72,7 +72,7 @@ export function TutorialCard({ tutorial, wide }: TutorialCardProps) {
         </View>
       </View>
       <View style={styles.rowTexts}>
-        <Badge label={`#${boxTheme.name}`} tone={boxTheme.tone} />
+        {boxPlan && <Badge label={`#${boxTheme.name}`} tone={boxTheme.tone} />}
         <ThemedText type="h5" style={styles.rowTitle} numberOfLines={2}>
           {tutorial.title}
         </ThemedText>
@@ -80,15 +80,15 @@ export function TutorialCard({ tutorial, wide }: TutorialCardProps) {
       </View>
       {completed ? (
         <View style={[styles.trailing, styles.trailingDone, { backgroundColor: theme.successSoft }]}>
-          <Check size={Control.iconSize} color={Palette.ink} />
+          <Check size={Control.iconSize} color={theme.text} />
         </View>
       ) : downloaded ? (
         <View style={[styles.trailing, { backgroundColor: theme.background }]}>
-          <Download size={Control.iconSize} color={Palette.ink} />
+          <Download size={Control.iconSize} color={theme.text} />
         </View>
       ) : (
         <View style={[styles.trailing, { backgroundColor: theme.background }]}>
-          <Play size={Control.iconSize} color={Palette.ink} />
+          <Play size={Control.iconSize} color={theme.text} />
         </View>
       )}
     </Pressable>

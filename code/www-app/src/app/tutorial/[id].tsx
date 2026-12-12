@@ -35,6 +35,7 @@ export default function TutorialScreen() {
   const theme = useTheme();
   const desktop = useIsDesktop();
   const catalogueData = useCatalogueStore((s) => s.data);
+  const allStepsDone = useProgressionStore((s) => s.stepsDone);
   const tutorialKey = id ?? '';
   const [tutorial, setTutorial] = useState<TutorialDetail | null>(null);
   const [failure, setFailure] = useState<ApiError | null>(null);
@@ -170,7 +171,7 @@ export default function TutorialScreen() {
   const boxTutorials = tutorialsOfBox(catalogueData, tutorial.boxPlanId);
   const position = Math.max(1, boxTutorials.findIndex((t) => t.id === tutorial.id) + 1);
   const firstOpenStep = tutorial.steps.find((step) => !stepsDone.includes(String(step.id)));
-  const boxDone = boxTutorials.filter((t) => t.id !== tutorial.id && t.status === 'completed').length;
+  const boxDone = boxTutorials.filter((t) => t.id !== tutorial.id && tutorialProgress(allStepsDone, String(t.id)) >= 1).length;
 
   async function onCompleteStep(stepId: string) {
     setStepError(null);
@@ -214,7 +215,7 @@ export default function TutorialScreen() {
           <ThemedText type="smallBold" style={styles.topTitle} numberOfLines={1}>
             {box?.name ?? boxTheme.name}
           </ThemedText>
-          {boxTutorials.length > 0 && <Badge label={`Étape ${position} sur ${boxTutorials.length}`} tone="blue" />}
+          {boxTutorials.length > 0 && <Badge label={`Tuto ${position} sur ${boxTutorials.length}`} tone="blue" />}
         </>
       )}
     </View>
@@ -242,13 +243,13 @@ export default function TutorialScreen() {
 
   const duration = formatDuration(tutorial.durationSec);
   const intro = (
-    <View style={styles.intro}>
+    <View style={[styles.intro, desktop && styles.introDesktop]}>
       <ThemedText type={desktop ? 'h2' : 'h4'} accessibilityRole="header">
         {tutorial.title}
       </ThemedText>
       {tutorial.description || duration ? (
         <ThemedText type={desktop ? 'default' : 'small'}>
-          {[tutorial.description, duration].filter(Boolean).join(desktop ? ' · ' : ' ')}
+          {[tutorial.description, duration].filter(Boolean).join(' · ')}
         </ThemedText>
       ) : null}
     </View>
@@ -332,6 +333,12 @@ export default function TutorialScreen() {
           {stepError}
         </ThemedText>
       )}
+      {firstOpenStep && (
+        <AppButton
+          label={stepsDone.length === tutorial.steps.length - 1 ? 'Valider l’étape finale' : 'Valider l’étape'}
+          onPress={() => onCompleteStep(String(firstOpenStep.id))}
+        />
+      )}
       <View>
         {tutorial.steps.map((step, index) => {
           const done = stepsDone.includes(String(step.id));
@@ -353,7 +360,7 @@ export default function TutorialScreen() {
                   { backgroundColor: done ? theme.successSoft : current ? theme.primary : theme.background },
                 ]}>
                 {done ? (
-                  <Check size={14} color={Palette.ink} strokeWidth={3} />
+                  <Check size={14} color={theme.text} strokeWidth={3} />
                 ) : (
                   <ThemedText type="caption">{index + 1}</ThemedText>
                 )}
@@ -388,7 +395,7 @@ export default function TutorialScreen() {
       <View>
         {boxTutorials.map((t, index) => {
           const current = t.id === tutorial.id;
-          const done = t.status === 'completed' || (current && progress >= 1);
+          const done = current ? progress >= 1 : tutorialProgress(allStepsDone, String(t.id)) >= 1;
           return (
             <Pressable
               key={t.id}
@@ -406,7 +413,7 @@ export default function TutorialScreen() {
                   { backgroundColor: done ? theme.successSoft : current ? theme.primary : theme.background },
                 ]}>
                 {done ? (
-                  <Check size={14} color={Palette.ink} strokeWidth={3} />
+                  <Check size={14} color={theme.text} strokeWidth={3} />
                 ) : (
                   <ThemedText type="caption">{index + 1}</ThemedText>
                 )}
@@ -505,6 +512,10 @@ const styles = StyleSheet.create({
   intro: {
     flexShrink: 1,
     gap: 4,
+  },
+  introDesktop: {
+    flexBasis: 360,
+    flexGrow: 1,
   },
   introRow: {
     flexDirection: 'row',
