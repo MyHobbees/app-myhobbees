@@ -134,22 +134,6 @@ variable "stripe_publishable_key" {
   default = ""
 }
 
-variable "easypost_api_key" {
-  type      = string
-  sensitive = true
-  default   = ""
-}
-
-variable "easypost_from_address" {
-  type    = string
-  default = ""
-}
-
-variable "easypost_parcel" {
-  type    = string
-  default = ""
-}
-
 variable "boxtal_access_key" {
   type      = string
   sensitive = true

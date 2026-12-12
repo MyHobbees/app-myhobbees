@@ -543,7 +543,7 @@ func createOrderLabel(w http.ResponseWriter, req *http.Request) {
 	var name, line1, line2, zip, city, country, email *string
 	var amountCents *int32
 	err = pool.QueryRow(ctx, `
-		SELECT o.easypost_shipment_id, o.label_url, o.tracking_code, o.shipping_name, o.shipping_line1, o.shipping_line2, o.shipping_postal_code,
+		SELECT o.shipping_order_id, o.label_url, o.tracking_code, o.shipping_name, o.shipping_line1, o.shipping_line2, o.shipping_postal_code,
 			o.shipping_city, o.shipping_country, c.email, o.amount_cents
 		FROM orders o JOIN customers c ON c.id = o.customer_id
 		WHERE o.id = $1
@@ -608,7 +608,7 @@ func createOrderLabel(w http.ResponseWriter, req *http.Request) {
 		shippingID = created.ID
 
 		tag, err := pool.Exec(ctx, `
-			UPDATE orders SET easypost_shipment_id = $1 WHERE id = $2 AND easypost_shipment_id IS NULL
+			UPDATE orders SET shipping_order_id = $1 WHERE id = $2 AND shipping_order_id IS NULL
 		`, shippingID, id)
 		if err != nil {
 			log.Printf("orders: store shipping order for order %d (boxtal %s): %v", id, shippingID, err)
@@ -627,7 +627,7 @@ func createOrderLabel(w http.ResponseWriter, req *http.Request) {
 	if errors.Is(err, errLabelNotReady) {
 		if boxtalOrderCancelled(ctx, client, shippingID) {
 			if _, err := pool.Exec(ctx, `
-				UPDATE orders SET easypost_shipment_id = NULL WHERE id = $1 AND label_url IS NULL AND easypost_shipment_id = $2
+				UPDATE orders SET shipping_order_id = NULL WHERE id = $1 AND label_url IS NULL AND shipping_order_id = $2
 			`, id, shippingID); err != nil {
 				log.Printf("orders: reset cancelled boxtal order %s for order %d: %v", shippingID, id, err)
 				httpjson.Error(w, http.StatusBadGateway, "Could not create label")

@@ -83,7 +83,7 @@ func boxtalNotReady(w http.ResponseWriter) {
 func storedShipping(t *testing.T, pool *pgxpool.Pool, orderID int64) (shipment, label, tracking *string) {
 	t.Helper()
 	if err := pool.QueryRow(context.Background(),
-		`SELECT easypost_shipment_id, label_url, tracking_code FROM orders WHERE id = $1`, orderID,
+		`SELECT shipping_order_id, label_url, tracking_code FROM orders WHERE id = $1`, orderID,
 	).Scan(&shipment, &label, &tracking); err != nil {
 		t.Fatal(err)
 	}
@@ -332,7 +332,7 @@ func TestOrders_CreateLabel_ConcurrentRaceCancelsDuplicate(t *testing.T) {
 		switch {
 		case r.Method == http.MethodPost && r.URL.Path == boxtalPrefix:
 			if _, err := pool.Exec(context.Background(),
-				`UPDATE orders SET easypost_shipment_id = 'BX_WINNER' WHERE id = $1`, f.orderID); err != nil {
+				`UPDATE orders SET shipping_order_id = 'BX_WINNER' WHERE id = $1`, f.orderID); err != nil {
 				t.Errorf("simulate concurrent request: %v", err)
 			}
 			w.Write([]byte(`{"content":{"id":"BX_DUP","status":"PENDING"}}`))
