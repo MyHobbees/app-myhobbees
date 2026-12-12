@@ -435,3 +435,114 @@ func TestStripeWebhook_CheckoutCompleted_StoresAmountAndShipping(t *testing.T) {
 		t.Fatalf("unexpected order: %d %s %s", cents, cur, city)
 	}
 }
+
+func TestOrders_CreateLabel_SecondPostFillsMissingTracking(t *testing.T) {
+	pool := checkoutDBPool(t)
+	f := seedPaidOrder(t, pool, "one_off", true)
+
+	var creates atomic.Int32
+	var trackingReady atomic.Bool
+	stubBoxtal(t, func(w http.ResponseWriter, r *http.Request) {
+		switch {
+		case r.Method == http.MethodPost && r.URL.Path == boxtalPrefix:
+			creates.Add(1)
+			w.Write([]byte(`{"content":{"id":"BX_T","status":"PENDING"}}`))
+		case r.URL.Path == boxtalPrefix+"/BX_T/shipping-document":
+			w.Write([]byte(`{"content":[{"type":"LABEL","format":"PDF_A4","url":"https://label/t"}]}`))
+		case r.URL.Path == boxtalPrefix+"/BX_T/tracking":
+			if !trackingReady.Load() {
+				boxtalNotReady(w)
+				return
+			}
+			w.Write([]byte(`{"content":[{"trackingNumber":"TRKT","packageTrackingUrl":"https://track/t"}]}`))
+		default:
+			http.NotFound(w, r)
+		}
+	})
+
+	path := "/" + strconv.FormatInt(f.orderID, 10) + "/label"
+	if rec := serve(Orders(), http.MethodPost, path); rec.Code != http.StatusOK {
+		t.Fatalf("label: %d %s", rec.Code, rec.Body.String())
+	}
+	_, _, tracking := storedShipping(t, pool, f.orderID)
+	if tracking != nil {
+		t.Fatalf("tracking must be empty, got %v", *tracking)
+	}
+
+	rec := serve(Orders(), http.MethodPost, path)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("still missing tracking must answer 200, got %d %s", rec.Code, rec.Body.String())
+	}
+	var resp map[string]any
+	_ = json.Unmarshal(rec.Body.Bytes(), &resp)
+	if resp["labelUrl"] != "https://label/t" || resp["trackingCode"] != "" {
+		t.Fatalf("unexpected response: %s", rec.Body.String())
+	}
+
+	trackingReady.Store(true)
+	rec = serve(Orders(), http.MethodPost, path)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("refetch: %d %s", rec.Code, rec.Body.String())
+	}
+	_ = json.Unmarshal(rec.Body.Bytes(), &resp)
+	if resp["labelUrl"] != "https://label/t" || resp["trackingCode"] != "TRKT" || resp["trackingUrl"] != "https://track/t" {
+		t.Fatalf("unexpected response: %s", rec.Body.String())
+	}
+	_, _, tracking = storedShipping(t, pool, f.orderID)
+	if tracking == nil || *tracking != "TRKT" {
+		t.Fatalf("tracking not stored: %v", tracking)
+	}
+
+	if rec := serve(Orders(), http.MethodPost, path); rec.Code != http.StatusConflict {
+		t.Fatalf("label and tracking stored: expected 409, got %d", rec.Code)
+	}
+	if creates.Load() != 1 {
+		t.Fatalf("expected a single purchase, got %d", creates.Load())
+	}
+}
+
+func TestOrders_CreateLabel_CancelledBoxtalOrderIsReset(t *testing.T) {
+	pool := checkoutDBPool(t)
+	f := seedPaidOrder(t, pool, "one_off", true)
+
+	var creates atomic.Int32
+	stubBoxtal(t, func(w http.ResponseWriter, r *http.Request) {
+		switch {
+		case r.Method == http.MethodPost && r.URL.Path == boxtalPrefix:
+			creates.Add(1)
+			w.Write([]byte(`{"content":{"id":"BX_C","status":"PENDING"}}`))
+		case r.Method == http.MethodGet && r.URL.Path == boxtalPrefix+"/BX_C":
+			w.Write([]byte(`{"content":{"id":"BX_C","status":"CANCELLED"}}`))
+		case strings.HasPrefix(r.URL.Path, boxtalPrefix+"/BX_C/"):
+			boxtalNotReady(w)
+		default:
+			http.NotFound(w, r)
+		}
+	})
+
+	path := "/" + strconv.FormatInt(f.orderID, 10) + "/label"
+	rec := serve(Orders(), http.MethodPost, path)
+	if rec.Code != http.StatusConflict || !strings.Contains(rec.Body.String(), "Commande Boxtal annulée, relancez la création de l'étiquette") {
+		t.Fatalf("expected cancelled 409, got %d %s", rec.Code, rec.Body.String())
+	}
+	shipment, label, _ := storedShipping(t, pool, f.orderID)
+	if shipment != nil || label != nil {
+		t.Fatalf("shipping order id must be cleared: %v %v", shipment, label)
+	}
+
+	serve(Orders(), http.MethodPost, path)
+	if creates.Load() != 2 {
+		t.Fatalf("expected a new purchase after reset, got %d", creates.Load())
+	}
+}
+
+func TestRecipientAddress_SingleTokenName(t *testing.T) {
+	a := recipientAddress("Madonna", "1 rue", "", "75001", "Paris", "FR", "")
+	if a.Contact.FirstName != "Madonna" || a.Contact.LastName != "Madonna" {
+		t.Fatalf("unexpected contact: %+v", a.Contact)
+	}
+	a = recipientAddress("Jean Dupont", "1 rue", "", "75001", "Paris", "FR", "")
+	if a.Contact.FirstName != "Jean" || a.Contact.LastName != "Dupont" {
+		t.Fatalf("unexpected contact: %+v", a.Contact)
+	}
+}

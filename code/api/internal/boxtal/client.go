@@ -38,8 +38,6 @@ type Client struct {
 	http      *http.Client
 }
 
-// FromEnv targets the sandbox unless BOXTAL_ENV=production, so that nothing is
-// ever bought by default.
 func FromEnv() (*Client, error) {
 	accessKey := os.Getenv("BOXTAL_ACCESS_KEY")
 	secretKey := os.Getenv("BOXTAL_SECRET_KEY")
@@ -154,7 +152,6 @@ type Address struct {
 	Location Location `json:"location"`
 }
 
-// Parcel dimensions are in centimetres and weight in kilograms.
 type Parcel struct {
 	Weight float64 `json:"weight"`
 	Length float64 `json:"length"`
@@ -229,7 +226,6 @@ func (c *Client) CreateShippingOrder(ctx context.Context, r OrderRequest) (*Ship
 	return &out.Content, nil
 }
 
-// ShippingDocuments returns no documents (and no error) while the label is not ready.
 func (c *Client) ShippingDocuments(ctx context.Context, orderID string) ([]Document, error) {
 	var out struct {
 		Content []Document `json:"content"`
@@ -244,7 +240,6 @@ func (c *Client) ShippingDocuments(ctx context.Context, orderID string) ([]Docum
 	return out.Content, nil
 }
 
-// Tracking returns no entries (and no error) while tracking is not available.
 func (c *Client) Tracking(ctx context.Context, orderID string) ([]Tracking, error) {
 	var out struct {
 		Content []Tracking `json:"content"`
@@ -257,6 +252,16 @@ func (c *Client) Tracking(ctx context.Context, orderID string) ([]Tracking, erro
 		return nil, err
 	}
 	return out.Content, nil
+}
+
+func (c *Client) GetShippingOrder(ctx context.Context, orderID string) (*ShippingOrder, error) {
+	var out struct {
+		Content ShippingOrder `json:"content"`
+	}
+	if err := c.do(ctx, http.MethodGet, "/shipping-order/"+url.PathEscape(orderID), nil, &out); err != nil {
+		return nil, err
+	}
+	return &out.Content, nil
 }
 
 func (c *Client) CancelShippingOrder(ctx context.Context, orderID string) error {

@@ -179,3 +179,23 @@ func TestHelpers_EmptyResults(t *testing.T) {
 		t.Fatal("expected no tracking")
 	}
 }
+
+func TestClient_GetShippingOrder(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodGet || r.URL.Path != "/shipping/v3.1/shipping-order/ORD-1" {
+			http.NotFound(w, r)
+			return
+		}
+		_, _ = w.Write([]byte(`{"content":{"id":"ORD-1","status":"CANCELLED"}}`))
+	}))
+	defer srv.Close()
+
+	c := New("ak", "sk", srv.URL)
+	order, err := c.GetShippingOrder(context.Background(), "ORD-1")
+	if err != nil || order.ID != "ORD-1" || order.Status != "CANCELLED" {
+		t.Fatalf("unexpected order: %+v %v", order, err)
+	}
+	if _, err := c.GetShippingOrder(context.Background(), "ORD-2"); err == nil {
+		t.Fatal("expected error for unknown order")
+	}
+}

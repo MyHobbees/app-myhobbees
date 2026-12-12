@@ -1,6 +1,7 @@
 import os
 import sys
 import json
+import shlex
 
 # ------------------------------------------------------------ Inputs
 SERVICES = ['fronts', 'database', 'api']
@@ -40,7 +41,7 @@ def execute(command):
     exit(-1)
 
 def tf_var(name, value):
-  return f"-var='{name}={value}'"
+  return f"-var={shlex.quote(f'{name}={value}')}"
 
 # ------------------------------------------------------------ Paths
 home_repo = os.getcwd()

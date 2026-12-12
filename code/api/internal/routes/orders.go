@@ -14,6 +14,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/myhobbees/api/internal/boxtal"
 	"github.com/myhobbees/api/internal/db"
@@ -429,6 +430,8 @@ var (
 	labelPollDelay    = 2 * time.Second
 )
 
+const labelRequestTimeout = 24 * time.Second
+
 var errLabelNotReady = errors.New("label not ready")
 
 func senderAddress() boxtal.Address {
@@ -474,6 +477,8 @@ func recipientAddress(name, line1, line2, zip, city, country, email string) boxt
 	first, last := "", strings.TrimSpace(name)
 	if i := strings.Index(last, " "); i > 0 {
 		first, last = last[:i], strings.TrimSpace(last[i+1:])
+	} else {
+		first = last
 	}
 	street := line1
 	if line2 != "" {
@@ -524,7 +529,8 @@ func createOrderLabel(w http.ResponseWriter, req *http.Request) {
 	if !ok {
 		return
 	}
-	ctx := req.Context()
+	ctx, cancel := context.WithTimeout(req.Context(), labelRequestTimeout)
+	defer cancel()
 
 	pool, err := db.Pool(ctx)
 	if err != nil {
@@ -533,15 +539,15 @@ func createOrderLabel(w http.ResponseWriter, req *http.Request) {
 		return
 	}
 
-	var shippingOrderID, labelURL *string
+	var shippingOrderID, labelURL, trackingCode *string
 	var name, line1, line2, zip, city, country, email *string
 	var amountCents *int32
 	err = pool.QueryRow(ctx, `
-		SELECT o.easypost_shipment_id, o.label_url, o.shipping_name, o.shipping_line1, o.shipping_line2, o.shipping_postal_code,
+		SELECT o.easypost_shipment_id, o.label_url, o.tracking_code, o.shipping_name, o.shipping_line1, o.shipping_line2, o.shipping_postal_code,
 			o.shipping_city, o.shipping_country, c.email, o.amount_cents
 		FROM orders o JOIN customers c ON c.id = o.customer_id
 		WHERE o.id = $1
-	`, id).Scan(&shippingOrderID, &labelURL, &name, &line1, &line2, &zip, &city, &country, &email, &amountCents)
+	`, id).Scan(&shippingOrderID, &labelURL, &trackingCode, &name, &line1, &line2, &zip, &city, &country, &email, &amountCents)
 	if errors.Is(err, pgx.ErrNoRows) {
 		httpjson.Error(w, http.StatusNotFound, "Commande introuvable")
 		return
@@ -551,7 +557,7 @@ func createOrderLabel(w http.ResponseWriter, req *http.Request) {
 		httpjson.Error(w, http.StatusBadGateway, "Could not create label")
 		return
 	}
-	if shippingOrderID != nil && labelURL != nil {
+	if shippingOrderID != nil && labelURL != nil && trackingCode != nil {
 		httpjson.Error(w, http.StatusConflict, "Étiquette déjà créée")
 		return
 	}
@@ -568,6 +574,11 @@ func createOrderLabel(w http.ResponseWriter, req *http.Request) {
 		}
 		log.Printf("orders: boxtal client: %v", err)
 		httpjson.Error(w, http.StatusBadGateway, "Could not create label")
+		return
+	}
+
+	if shippingOrderID != nil && labelURL != nil {
+		refreshOrderTracking(ctx, w, pool, client, id, *shippingOrderID, *labelURL)
 		return
 	}
 
@@ -614,6 +625,17 @@ func createOrderLabel(w http.ResponseWriter, req *http.Request) {
 
 	label, tracking, err := waitForLabel(ctx, client, shippingID)
 	if errors.Is(err, errLabelNotReady) {
+		if boxtalOrderCancelled(ctx, client, shippingID) {
+			if _, err := pool.Exec(ctx, `
+				UPDATE orders SET easypost_shipment_id = NULL WHERE id = $1 AND label_url IS NULL
+			`, id); err != nil {
+				log.Printf("orders: reset cancelled boxtal order %s for order %d: %v", shippingID, id, err)
+				httpjson.Error(w, http.StatusBadGateway, "Could not create label")
+				return
+			}
+			httpjson.Error(w, http.StatusConflict, "Commande Boxtal annulée, relancez la création de l'étiquette")
+			return
+		}
 		httpjson.Error(w, http.StatusConflict, "Étiquette en cours de génération, réessayez dans quelques instants")
 		return
 	}
@@ -637,6 +659,41 @@ func createOrderLabel(w http.ResponseWriter, req *http.Request) {
 		return
 	}
 
+	httpjson.OK(w, http.StatusOK, map[string]any{
+		"ok":           true,
+		"labelUrl":     label,
+		"trackingCode": tracking.TrackingNumber,
+		"trackingUrl":  tracking.PackageTrackingURL,
+	})
+}
+
+func boxtalOrderCancelled(ctx context.Context, client *boxtal.Client, shippingOrderID string) bool {
+	order, err := client.GetShippingOrder(ctx, shippingOrderID)
+	if err != nil {
+		log.Printf("orders: boxtal order status %s: %v", shippingOrderID, err)
+		return false
+	}
+	return strings.EqualFold(order.Status, "CANCELLED")
+}
+
+func refreshOrderTracking(ctx context.Context, w http.ResponseWriter, pool *pgxpool.Pool, client *boxtal.Client, id int64, shippingID, label string) {
+	entries, err := client.Tracking(ctx, shippingID)
+	if err != nil {
+		log.Printf("orders: boxtal tracking for order %d (boxtal %s): %v", id, shippingID, err)
+		httpjson.Error(w, http.StatusBadGateway, "Could not create label")
+		return
+	}
+	var tracking boxtal.Tracking
+	if t, ok := boxtal.FirstTracking(entries); ok {
+		tracking = t
+		if _, err := pool.Exec(ctx, `
+			UPDATE orders SET tracking_code = $1, tracking_url = $2 WHERE id = $3 AND tracking_code IS NULL
+		`, tracking.TrackingNumber, nullIfEmpty(tracking.PackageTrackingURL), id); err != nil {
+			log.Printf("orders: store tracking for order %d (boxtal %s): %v", id, shippingID, err)
+			httpjson.Error(w, http.StatusBadGateway, "Could not create label")
+			return
+		}
+	}
 	httpjson.OK(w, http.StatusOK, map[string]any{
 		"ok":           true,
 		"labelUrl":     label,
