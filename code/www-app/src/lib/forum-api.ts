@@ -45,6 +45,15 @@ export type ForumComment = {
 
 export type LikeTarget = 'topic' | 'comment';
 
+export type ReportReason = 'spam' | 'inappropriate' | 'harassment' | 'other';
+
+export const reportReasons: { id: ReportReason; label: string }[] = [
+  { id: 'spam', label: 'Spam ou publicité' },
+  { id: 'inappropriate', label: 'Contenu inapproprié' },
+  { id: 'harassment', label: 'Harcèlement' },
+  { id: 'other', label: 'Autre' },
+];
+
 export type TopicPage = { items: Topic[]; nextCursor: string | null };
 
 export type BoxTag = { id: number; name: string; theme: string };
@@ -106,6 +115,9 @@ export const forumApi = {
       method: liked ? 'PUT' : 'DELETE',
       body: { targetType, targetId },
     }),
+
+  reportContent: (input: { targetType: LikeTarget; targetId: number; reason: ReportReason; details?: string }) =>
+    apiRequest<{ reported: boolean }>(`${BASE}/reports`, { method: 'POST', body: input }),
 
   presignUpload: (contentType: string, size: number) =>
     apiRequest<PresignedUpload>(`${BASE}/uploads`, { method: 'POST', body: { contentType, size } }),

@@ -133,3 +133,32 @@ func TestBuildCommentTree(t *testing.T) {
 		t.Fatalf("unexpected tree: %+v", roots)
 	}
 }
+
+func TestReportReachesThreshold(t *testing.T) {
+	if reportReachesThreshold(2) || !reportReachesThreshold(3) {
+		t.Fatal("threshold must be 3")
+	}
+}
+
+func TestValidateReportInput(t *testing.T) {
+	cases := []struct {
+		name, targetType string
+		id               int
+		reason, details  string
+		ok               bool
+	}{
+		{"topic", "topic", 1, "spam", "", true},
+		{"comment with details", "comment", 2, "other", "précision", true},
+		{"bad type", "user", 1, "spam", "", false},
+		{"bad id", "topic", 0, "spam", "", false},
+		{"bad reason", "topic", 1, "nope", "", false},
+		{"details too long", "topic", 1, "spam", strings.Repeat("a", forumMaxReportDetails+1), false},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			if got := validateReportInput(c.targetType, c.id, c.reason, c.details) == ""; got != c.ok {
+				t.Fatalf("ok=%v, want %v", got, c.ok)
+			}
+		})
+	}
+}
