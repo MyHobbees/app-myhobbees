@@ -308,3 +308,31 @@ func TestForum_ListPagination(t *testing.T) {
 		t.Fatalf("popular page 2: %v", popular2)
 	}
 }
+
+func TestForum_DeletedParentKeepsReplies(t *testing.T) {
+	f := newForumFixture(t)
+	_, topic := f.call(t, http.MethodPost, "/topics", f.tokenA, map[string]any{"title": "t", "body": "b"})
+	topicID := int(topic["id"].(float64))
+	path := fmt.Sprintf("/topics/%d/comments", topicID)
+	_, root := f.call(t, http.MethodPost, path, f.tokenA, map[string]any{"body": "racine"})
+	rootID := int(root["id"].(float64))
+	f.call(t, http.MethodPost, path, f.tokenB, map[string]any{"body": "reponse", "parentId": rootID})
+
+	if status, _ := f.call(t, http.MethodDelete, fmt.Sprintf("/comments/%d", rootID), f.tokenA, nil); status != http.StatusNoContent {
+		t.Fatalf("delete comment: %d", status)
+	}
+	_, detail := f.call(t, http.MethodGet, fmt.Sprintf("/topics/%d", topicID), f.tokenB, nil)
+	comments := detail["comments"].([]any)
+	if len(comments) != 1 {
+		t.Fatalf("placeholder missing: %v", comments)
+	}
+	parent := comments[0].(map[string]any)
+	if parent["body"] != "" || len(parent["replies"].([]any)) != 1 {
+		t.Fatalf("placeholder content: %v", parent)
+	}
+
+	status, _ := f.call(t, http.MethodPut, "/likes", f.tokenB, map[string]any{"targetType": "comment", "targetId": rootID})
+	if status != http.StatusNotFound {
+		t.Fatalf("like on deleted comment: %d", status)
+	}
+}

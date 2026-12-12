@@ -132,9 +132,6 @@ func (c *Client) PresignUpload(ctx context.Context, bucketKind string, objectKey
 	return req.URL, time.Now().Add(presignUploadTTL), nil
 }
 
-// PresignImageUpload returns a presigned PUT URL for the image bucket that
-// pins Content-Type and Content-Length: S3 rejects an upload whose headers
-// differ, which is how the size and type limits are enforced.
 func (c *Client) PresignImageUpload(ctx context.Context, objectKey, contentType string, size int64) (string, time.Time, error) {
 	if c.imageBucket == "" || c.s3 == nil {
 		return "", time.Time{}, ErrNotConfigured

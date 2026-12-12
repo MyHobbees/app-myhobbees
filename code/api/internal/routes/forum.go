@@ -51,8 +51,6 @@ type forumTopic struct {
 	Images        []forumImage `json:"images"`
 }
 
-// Forum is only ever mounted inside App(), itself inside app.go's /v1/app
-// group which already applies auth.AppMiddleware.
 func Forum() chi.Router {
 	r := chi.NewRouter()
 
@@ -100,8 +98,6 @@ func forumServerError(w http.ResponseWriter, what string, err error) {
 	httpjson.Error(w, http.StatusInternalServerError, "Erreur serveur")
 }
 
-// forumWriter authenticates the caller and refuses a suspended member with
-// 403 and the end date of the suspension.
 func forumWriter(w http.ResponseWriter, req *http.Request) (int, *pgxpool.Pool, bool) {
 	userID, ok := forumUserID(w, req)
 	if !ok {
@@ -318,7 +314,8 @@ func getForumTopic(w http.ResponseWriter, req *http.Request) {
 		       EXISTS (SELECT 1 FROM forum_likes l WHERE l.app_user_id = $1 AND l.target_type = 'comment' AND l.target_id = c.id)
 		FROM forum_comments c
 		JOIN app_users u ON u.id = c.author_id
-		WHERE c.topic_id = $2 AND (c.status = 'visible' OR c.author_id = $1)
+		WHERE c.topic_id = $2 AND (c.status = 'visible' OR c.author_id = $1
+			OR c.id IN (SELECT r.parent_id FROM forum_comments r WHERE r.topic_id = $2 AND r.status = 'visible' AND r.parent_id IS NOT NULL))
 		ORDER BY c.created_at, c.id`, userID, topicID)
 	if err != nil {
 		forumServerError(w, "list comments", err)
@@ -333,6 +330,9 @@ func getForumTopic(w http.ResponseWriter, req *http.Request) {
 			&c.Author.ID, &c.Author.Username, &c.Author.DisplayName, &c.Author.AvatarKey, &c.LikedByMe); err != nil {
 			forumServerError(w, "scan comment", err)
 			return
+		}
+		if c.Status != "visible" && c.Author.ID != userID {
+			c.Body, c.ImageKey, c.Author = "", nil, forumAuthor{}
 		}
 		if c.ImageKey != nil {
 			c.ImageURL = imageURL(*c.ImageKey)
@@ -643,7 +643,12 @@ func setForumLike(w http.ResponseWriter, req *http.Request, liked bool) {
 	defer tx.Rollback(ctx)
 
 	var visible bool
-	err = tx.QueryRow(ctx, fmt.Sprintf(`SELECT status = 'visible' FROM %s WHERE id = $1 FOR UPDATE`, table), body.TargetID).Scan(&visible)
+	visibleSQL := `SELECT status = 'visible' FROM forum_topics WHERE id = $1 FOR UPDATE`
+	if body.TargetType == "comment" {
+		visibleSQL = `SELECT c.status = 'visible' AND t.status = 'visible' FROM forum_comments c
+			JOIN forum_topics t ON t.id = c.topic_id WHERE c.id = $1 FOR UPDATE OF c`
+	}
+	err = tx.QueryRow(ctx, visibleSQL, body.TargetID).Scan(&visible)
 	if errors.Is(err, pgx.ErrNoRows) || (err == nil && !visible) {
 		httpjson.Error(w, http.StatusNotFound, "Contenu introuvable")
 		return
@@ -757,7 +762,8 @@ func automaticTopicTag(ctx context.Context, pool *pgxpool.Pool, userID int) (*in
 		return nil, err
 	}
 	shipped, err := optionalInt(ctx, pool, `
-		SELECT o.box_plan_id FROM orders o JOIN app_users u ON u.customer_id = o.customer_id
+		SELECT COALESCE((SELECT oi.box_plan_id FROM order_items oi WHERE oi.order_id = o.id ORDER BY oi.id LIMIT 1), o.box_plan_id)
+		FROM orders o JOIN app_users u ON u.customer_id = o.customer_id
 		WHERE u.id = $1 AND o.shipped_at IS NOT NULL
 		ORDER BY o.shipped_at DESC, o.id DESC LIMIT 1`, userID)
 	if err != nil {
