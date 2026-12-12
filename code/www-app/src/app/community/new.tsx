@@ -1,25 +1,32 @@
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
-import { useRouter } from 'expo-router';
+import { Stack, useRouter } from 'expo-router';
+import { ImagePlus, Info, X } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { DialogFrame } from '@/components/dialog-frame';
-import { ThemedText } from '@/components/themed-text';
-import { AppButton } from '@/components/ui/app-button';
-import { AppInput } from '@/components/ui/app-input';
-import { Chip } from '@/components/ui/chip';
-import { MaxContentWidth, Radius, Spacing } from '@/constants/theme';
-import { useTheme } from '@/hooks/use-theme';
+import { CText } from '@/components/community/c-text';
+import { DialogShell } from '@/components/community/dialog-shell';
+import { FilterChip } from '@/components/community/filter-chip';
+import { FormField } from '@/components/community/form-field';
+import { PillButton } from '@/components/community/pill-button';
+import { TagBadge } from '@/components/community/tag-badge';
+import { TopBar } from '@/components/community/top-bar';
+import { CommunityColors, CommunityRadius } from '@/constants/community-style';
+import { MaxContentWidth } from '@/constants/theme';
+import { useIsDesktop } from '@/hooks/use-is-desktop';
+import { tagLabel, tagToneFor } from '@/lib/community';
 import { uploadForumImage } from '@/lib/forum-api';
-import { boxThemes } from '@/lib/theme-style';
+import { gridItemWidth } from '@/lib/layout';
 import { useForumStore } from '@/stores/use-forum-store';
 
 const MAX_PHOTOS = 4;
 
 export default function NewTopicScreen() {
   const router = useRouter();
-  const theme = useTheme();
+  const desktop = useIsDesktop();
+  const insets = useSafeAreaInsets();
   const createTopic = useForumStore((s) => s.createTopic);
   const boxTags = useForumStore((s) => s.boxTags);
   const loadBoxTags = useForumStore((s) => s.loadBoxTags);
@@ -29,8 +36,10 @@ export default function NewTopicScreen() {
   const [photos, setPhotos] = useState<ImagePicker.ImagePickerAsset[]>([]);
   const [progress, setProgress] = useState<number[]>([]);
   const [tagId, setTagId] = useState<number | null>(null);
+  const [choosingTag, setChoosingTag] = useState(false);
   const [publishing, setPublishing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [gridWidth, setGridWidth] = useState(0);
 
   useEffect(() => {
     loadBoxTags();
@@ -75,153 +84,234 @@ export default function NewTopicScreen() {
     }
   }
 
-  return (
-    <DialogFrame title="Nouveau sujet">
-    <ScrollView
-      style={{ backgroundColor: theme.background }}
-      contentContainerStyle={styles.scroll}>
-      <View style={styles.inner}>
-        <AppInput
-          value={title}
-          onChangeText={setTitle}
-          placeholder="Titre de votre sujet"
-          maxLength={120}
-          style={styles.titleInput}
-        />
-        <AppInput
-          value={body}
-          onChangeText={setBody}
-          placeholder="Racontez votre création, posez votre question…"
-          multiline
-          maxLength={5000}
-          style={styles.bodyInput}
-        />
+  const canPublish = !!title.trim() && !!body.trim() && !publishing;
+  const columns = desktop ? 4 : 3;
+  const gap = desktop ? 10 : 8;
+  const tileSize = gridItemWidth(gridWidth, columns, gap);
+  const tileHeight = desktop ? tileSize : 100;
+  const selectedTag = boxTags.find((box) => box.id === tagId);
 
-        <View style={styles.photos}>
+  const form = (
+    <View style={styles.form}>
+      <FormField label="Titre" value={title} onChangeText={setTitle} placeholder="Titre de ton sujet" maxLength={120} />
+      <FormField
+        label="Ton message"
+        value={body}
+        onChangeText={setBody}
+        placeholder="Raconte ton projet, ta question ou ta réussite…"
+        multiline
+        maxLength={5000}
+      />
+
+      <View style={styles.photosBlock}>
+        <CText variant="smallStrong">
+          Photos <CText variant="small">(jusqu’à {MAX_PHOTOS})</CText>
+        </CText>
+        <View style={[styles.grid, { gap }]} onLayout={(event) => setGridWidth(event.nativeEvent.layout.width)}>
           {photos.map((photo, index) => (
-            <View key={photo.uri} style={styles.photoWrap}>
-              <Image source={{ uri: photo.uri }} style={styles.preview} contentFit="cover" />
+            <View key={photo.uri} style={{ width: tileSize || undefined, height: tileHeight }}>
+              <Image source={{ uri: photo.uri }} style={[styles.tile, { height: tileHeight }]} contentFit="cover" />
               {publishing ? (
-                <View style={[styles.progress, { backgroundColor: theme.background }]}>
-                  <ThemedText type="smallBold" style={{ color: theme.brand }}>
-                    {Math.round((progress[index] ?? 0) * 100)} %
-                  </ThemedText>
+                <View style={styles.progress}>
+                  <CText variant="captionStrong">{Math.round((progress[index] ?? 0) * 100)} %</CText>
                 </View>
               ) : (
                 <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`Retirer la photo ${index + 1}`}
                   onPress={() => setPhotos((current) => current.filter((_, i) => i !== index))}
-                  style={[styles.removeImage, { backgroundColor: theme.background }]}>
-                  <ThemedText type="smallBold" style={{ color: theme.brand }}>
-                    ✕
-                  </ThemedText>
+                  style={styles.remove}>
+                  <X size={16} color={CommunityColors.ink} />
                 </Pressable>
               )}
             </View>
           ))}
+          {photos.length < MAX_PHOTOS && (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Ajouter des photos"
+              disabled={publishing}
+              onPress={pickImages}
+              style={[styles.addTile, { width: tileSize || undefined, height: tileHeight }]}>
+              <ImagePlus size={22} color={CommunityColors.ink} />
+              <CText variant="caption">Ajouter</CText>
+            </Pressable>
+          )}
         </View>
-        {photos.length < MAX_PHOTOS && (
-          <AppButton
-            label={`📷 Ajouter des photos (${photos.length}/${MAX_PHOTOS})`}
-            variant="secondary"
-            disabled={publishing}
-            onPress={pickImages}
-            style={styles.photoButton}
-          />
-        )}
+      </View>
 
-        <ThemedText type="smallBold" style={styles.tagTitle}>
-          Passion concernée
-        </ThemedText>
-        <ThemedText type="small" themeColor="textSecondary">
-          Par défaut, la box de votre dernier tuto terminé (ou de votre dernière box reçue).
-        </ThemedText>
-        <View style={styles.tags}>
-          <Chip label="Automatique" selected={tagId === null} onPress={() => setTagId(null)} />
-          {boxTags.map((box) => (
-            <Chip
-              key={box.id}
-              label={box.name}
-              emoji={boxThemes.find((t) => t.id === box.theme)?.emoji}
-              selected={tagId === box.id}
-              onPress={() => setTagId(box.id)}
-            />
-          ))}
+      <View style={styles.tagBox}>
+        <Info size={20} color={CommunityColors.blue700} style={styles.tagIcon} />
+        <View style={styles.tagContent}>
+          <CText variant="small">
+            {selectedTag
+              ? 'Tag choisi pour ce sujet :'
+              : 'Tag ajouté automatiquement selon ta dernière box (tuto terminé ou box reçue).'}
+          </CText>
+          <View style={styles.tagActions}>
+            {selectedTag ? <TagBadge label={tagLabel(selectedTag.name)} tone={tagToneFor(selectedTag.theme)} /> : null}
+            <Pressable accessibilityRole="button" hitSlop={8} onPress={() => setChoosingTag((open) => !open)}>
+              <CText variant="captionStrong" color={CommunityColors.red700}>
+                {choosingTag ? 'Fermer' : 'Changer'}
+              </CText>
+            </Pressable>
+          </View>
+          {choosingTag && (
+            <View style={styles.tagChoices}>
+              <FilterChip label="Automatique" selected={tagId === null} onPress={() => setTagId(null)} />
+              {boxTags.map((box) => (
+                <FilterChip
+                  key={box.id}
+                  label={tagLabel(box.name)}
+                  selected={tagId === box.id}
+                  onPress={() => setTagId(box.id)}
+                />
+              ))}
+            </View>
+          )}
         </View>
+      </View>
 
-        {error && (
-          <ThemedText type="small" style={{ color: theme.brand }}>
-            {error}
-          </ThemedText>
-        )}
+      {error && (
+        <CText variant="small" color={CommunityColors.red700}>
+          {error}
+        </CText>
+      )}
+    </View>
+  );
 
-        <AppButton
-          label={publishing ? 'Publication…' : 'Publier'}
-          disabled={!title.trim() || !body.trim() || publishing}
+  const publishLabel = publishing ? 'Publication…' : 'Publier dans la ruche';
+
+  if (desktop) {
+    return (
+      <DialogShell title="Nouveau sujet">
+        {form}
+        <View style={styles.desktopActions}>
+          <PillButton label="Annuler" variant="outline" onPress={() => router.back()} />
+          <PillButton label={publishLabel} disabled={!canPublish} onPress={publish} />
+        </View>
+      </DialogShell>
+    );
+  }
+
+  return (
+    <KeyboardAvoidingView style={styles.page} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <Stack.Screen options={{ headerShown: false }} />
+      <TopBar title="Nouveau sujet" titleSize="h5" close />
+      <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
+        <View style={styles.inner}>{form}</View>
+      </ScrollView>
+      <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 12) + 8 }]}>
+        <PillButton
+          label={publishLabel}
+          disabled={!canPublish}
           onPress={publish}
+          height={48} style={[styles.fullWidth]}
         />
       </View>
-    </ScrollView>
-    </DialogFrame>
+    </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
+  page: {
+    flex: 1,
+    backgroundColor: CommunityColors.cream,
+  },
   scroll: {
-    padding: Spacing.three,
+    paddingHorizontal: 20,
+    paddingTop: 4,
+    paddingBottom: 24,
     alignItems: 'center',
   },
   inner: {
     width: '100%',
     maxWidth: MaxContentWidth,
-    gap: Spacing.three,
   },
-  titleInput: {
-    fontSize: 17,
-    fontWeight: '600',
+  form: {
+    gap: 16,
   },
-  bodyInput: {
-    minHeight: 120,
+  photosBlock: {
+    gap: 8,
   },
-  photos: {
+  grid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: Spacing.two,
   },
-  photoWrap: {
-    width: 96,
-    height: 96,
+  tile: {
+    width: '100%',
+    borderRadius: CommunityRadius.input,
   },
-  preview: {
-    width: 96,
-    height: 96,
-    borderRadius: Radius.lg,
-  },
-  removeImage: {
+  remove: {
     position: 'absolute',
-    top: Spacing.one,
-    right: Spacing.one,
-    width: 26,
-    height: 26,
-    borderRadius: Radius.full,
+    top: 4,
+    right: 4,
+    width: 28,
+    height: 28,
+    borderRadius: CommunityRadius.pill,
+    backgroundColor: CommunityColors.white,
     alignItems: 'center',
     justifyContent: 'center',
   },
   progress: {
     position: 'absolute',
-    bottom: Spacing.one,
+    bottom: 4,
     alignSelf: 'center',
-    borderRadius: Radius.full,
-    paddingHorizontal: Spacing.two,
+    borderRadius: CommunityRadius.pill,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    backgroundColor: CommunityColors.white,
   },
-  photoButton: {
-    alignSelf: 'flex-start',
+  addTile: {
+    borderRadius: CommunityRadius.input,
+    borderWidth: 2,
+    borderStyle: 'dashed',
+    borderColor: CommunityColors.yellow700,
+    backgroundColor: CommunityColors.yellow100,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 4,
   },
-  tagTitle: {
-    fontSize: 15,
+  tagBox: {
+    flexDirection: 'row',
+    gap: 10,
+    alignItems: 'flex-start',
+    backgroundColor: CommunityColors.blue100,
+    borderRadius: CommunityRadius.card,
+    paddingVertical: 12,
+    paddingHorizontal: 14,
   },
-  tags: {
+  tagIcon: {
+    marginTop: 1,
+  },
+  tagContent: {
+    flex: 1,
+    gap: 6,
+  },
+  tagActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  tagChoices: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: Spacing.two,
+    gap: 8,
+    marginTop: 4,
+  },
+  footer: {
+    paddingHorizontal: 20,
+    paddingTop: 12,
+    backgroundColor: CommunityColors.white,
+    borderTopWidth: 1,
+    borderTopColor: CommunityColors.pink100,
+  },
+  fullWidth: {
+    alignSelf: 'stretch',
+  },
+  desktopActions: {
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+    gap: 10,
   },
 });

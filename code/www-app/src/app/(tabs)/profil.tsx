@@ -1,62 +1,69 @@
 import { useRouter } from 'expo-router';
-import { Flame } from 'lucide-react-native';
-import { useEffect } from 'react';
-import { StyleSheet, Switch, View } from 'react-native';
+import { ChevronRight, Lock, Pencil } from 'lucide-react-native';
+import { useEffect, type ReactNode } from 'react';
+import { Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { CText } from '@/components/community/c-text';
+import { IconButton } from '@/components/community/icon-button';
+import { InitialsAvatar } from '@/components/community/initials-avatar';
+import { PillButton } from '@/components/community/pill-button';
+import { ToggleSwitch } from '@/components/community/toggle-switch';
 import { DifficultySelector } from '@/components/difficulty-selector';
 import { MyBoxesList } from '@/components/my-boxes-list';
 import { PushPreference } from '@/components/push-opt-in';
-import { ScreenHeader } from '@/components/screen-header';
-import { ResponsiveColumns, SideColumn } from '@/components/responsive-columns';
-import { Screen } from '@/components/screen';
-import { ThemedText } from '@/components/themed-text';
-import { AppButton } from '@/components/ui/app-button';
-import { Avatar } from '@/components/ui/avatar';
-import { BadgeMedal } from '@/components/ui/badge-medal';
-import { SectionHeader } from '@/components/ui/section-header';
-import { Fonts, Radius, Spacing } from '@/constants/theme';
-import { useTheme } from '@/hooks/use-theme';
+import { BadgeIcon } from '@/components/ui/badge-medal';
+import { BottomTabInset } from '@/constants/theme';
+import { CommunityAccents, CommunityColors, CommunityFonts, CommunityRadius } from '@/constants/community-style';
+import { useIsDesktop } from '@/hooks/use-is-desktop';
 import { profileApi } from '@/lib/api';
-import { initialsOf, paletteColorFor } from '@/lib/avatar';
+import { accentKeyFor } from '@/lib/community';
+import { DESKTOP_MAX_WIDTH } from '@/lib/layout';
 import { type PreferenceKey } from '@/lib/notifications-api';
-import { presetAvatars } from '@/lib/mock/user';
 import { useAuthStore } from '@/stores/use-auth-store';
 import { useCatalogue } from '@/stores/use-catalogue-store';
 import { useNotificationsStore } from '@/stores/use-notifications-store';
 import { useProfileStore } from '@/stores/use-profile-store';
 import { completedTutorialsCount, useProgressionStore } from '@/stores/use-progression-store';
 
-const notificationToggles: { key: PreferenceKey; label: string }[] = [
-  { key: 'shipment', label: 'Expédition' },
-  { key: 'community', label: 'Communauté' },
-  { key: 'reminders', label: 'Rappels' },
+const notificationToggles: { key: PreferenceKey; label: string; hint: string }[] = [
+  { key: 'shipment', label: 'Expédition de ma box', hint: 'Quand ta prochaine box part de la ruche' },
+  { key: 'community', label: 'Activité dans la ruche', hint: 'Likes, réponses et commentaires' },
+  { key: 'reminders', label: 'Rappels de progression', hint: 'Un petit coup de pouce pour garder ta série' },
 ];
+
+function Card({ title, desktop, children }: { title?: string; desktop: boolean; children: ReactNode }) {
+  return (
+    <View style={[styles.card, desktop && styles.cardDesktop]}>
+      {title ? <CText variant={desktop ? 'h4' : 'h5'}>{title}</CText> : null}
+      {children}
+    </View>
+  );
+}
 
 export default function ProfileScreen() {
   const router = useRouter();
-  const theme = useTheme();
-  const profile = useProfileStore();
+  const desktop = useIsDesktop();
+  const insets = useSafeAreaInsets();
   const authUser = useAuthStore((s) => s.user);
+  const avatarUri = useProfileStore((s) => s.avatarUri);
   const setAvatarUri = useProfileStore((s) => s.setAvatarUri);
   const progress = useProgressionStore((s) => s.progress);
   const refresh = useProgressionStore((s) => s.refresh);
-  useCatalogue();
   const stepsDone = useProgressionStore((s) => s.stepsDone);
-
-  useEffect(() => {
-    refresh();
-  }, [refresh]);
+  useCatalogue();
 
   const preferences = useNotificationsStore((s) => s.preferences);
   const loadPreferences = useNotificationsStore((s) => s.loadPreferences);
   const setPreference = useNotificationsStore((s) => s.setPreference);
 
   useEffect(() => {
+    refresh();
+  }, [refresh]);
+
+  useEffect(() => {
     loadPreferences();
   }, [loadPreferences]);
-
-  const xp = progress?.points ?? 0;
-  const streakDays = progress?.streak ?? 0;
 
   useEffect(() => {
     profileApi
@@ -65,168 +72,362 @@ export default function ProfileScreen() {
       .catch(() => {});
   }, [setAvatarUri]);
 
-  const preset = presetAvatars.find((p) => p.id === profile.presetAvatarId);
+  const name = authUser?.displayName ?? '';
+  const handle = authUser?.username ? `@${authUser.username} · Niveau ${progress?.level ?? 1}` : `Niveau ${progress?.level ?? 1}`;
+  const badges = progress?.badges ?? [];
+  const unlocked = badges.filter((badge) => badge.unlocked).length;
+  const edit = () => router.push('/profile/edit');
+
   const stats = [
-    { label: 'XP', value: String(xp) },
-    { label: 'Série', value: `${streakDays} j`, icon: Flame },
-    { label: 'Tutos terminés', value: String(completedTutorialsCount(stepsDone)) },
+    { value: String(completedTutorialsCount(stepsDone)), label: desktop ? 'tutos' : 'tutos terminés' },
+    { value: String(progress?.points ?? 0), label: 'points XP' },
+    { value: `${progress?.streak ?? 0} j`, label: 'de série' },
   ];
 
-  return (
-    <Screen>
-      <ScreenHeader title="Profil" />
+  const avatar = (size: number) => (
+    <View>
+      <InitialsAvatar name={name} uri={avatarUri} size={size} color={CommunityColors.yellow500} />
+      <IconButton
+        icon={Pencil}
+        tone="blue"
+        label="Modifier mon avatar"
+        onPress={edit}
+        style={[styles.avatarEdit, desktop && styles.avatarEditDesktop]}
+      />
+    </View>
+  );
 
-      <ResponsiveColumns sideFirst sideWidth={320}>
-      <SideColumn>
-      <View style={styles.identity}>
-        <Avatar
-          uri={profile.avatarUri}
-          initials={authUser?.displayName ? initialsOf(authUser.displayName) : undefined}
-          emoji={preset?.emoji}
-          backgroundColor={authUser?.displayName ? paletteColorFor(authUser.username) : preset?.background}
-          size={84}
-        />
-        <ThemedText type="subtitle" style={styles.name}>
-          {authUser?.displayName ?? `${profile.firstName} ${profile.lastName}`}
-        </ThemedText>
-        <View style={[styles.levelChip, { backgroundColor: theme.brandSoft }]}>
-          <ThemedText type="smallBold" style={{ color: theme.brand }}>
-            Niveau {progress?.level ?? 1}
-          </ThemedText>
-        </View>
-        <ThemedText type="small" themeColor="textSecondary" style={styles.bio}>
-          {profile.bio}
-        </ThemedText>
+  const identity = (
+    <View style={[styles.identity, desktop && styles.identityDesktop]}>
+      {avatar(desktop ? 120 : 96)}
+      <View style={styles.centerText}>
+        <CText variant={desktop ? 'h4' : 'h4'} style={styles.centered}>
+          {name}
+        </CText>
+        <CText variant="small" style={styles.centered}>
+          {handle}
+        </CText>
       </View>
-
-      <View style={styles.statsRow}>
+      <View style={styles.stats}>
         {stats.map((stat) => (
-          <View key={stat.label} style={[styles.stat, { backgroundColor: theme.backgroundElement }]}>
-            <View style={styles.statValueRow}>
-              <ThemedText type="smallBold" style={styles.statValue}>
-                {stat.value}
-              </ThemedText>
-              {stat.icon && <stat.icon size={16} color={theme.brand} />}
-            </View>
-            <ThemedText type="small" themeColor="textSecondary">
+          <View key={stat.label} style={styles.stat}>
+            <CText variant={desktop ? 'h4' : 'h5'} style={[styles.centered, styles.statValue]}>
+              {stat.value}
+            </CText>
+            <CText variant="caption" style={styles.centered}>
               {stat.label}
-            </ThemedText>
+            </CText>
           </View>
         ))}
       </View>
-      </SideColumn>
+    </View>
+  );
 
-      <View>
-        <SectionHeader title="Mes badges" />
+  const badgesBlock = (
+    <>
+      <CText variant="h5">
+        Mes badges{badges.length > 0 ? ` · ${unlocked} sur ${badges.length}` : ''}
+      </CText>
+      {badges.length === 0 ? (
+        <CText variant="small">Tes badges apparaîtront ici au fil de tes créations.</CText>
+      ) : (
         <View style={styles.badgeGrid}>
-          {(progress?.badges ?? []).map((badge) => (
+          {badges.map((badge) => (
             <View key={badge.id} style={styles.badgeCell}>
-              <BadgeMedal
-                badgeId={badge.id}
-                title={badge.title}
-                description={badge.description}
-                unlocked={badge.unlocked}
-              />
+              {badge.unlocked ? (
+                <View style={[styles.badgeCircle, { backgroundColor: CommunityAccents[accentKeyFor(badge.id)] }]}>
+                  <BadgeIcon badgeId={badge.id} size={24} color={CommunityColors.ink} />
+                </View>
+              ) : (
+                <View style={[styles.badgeCircle, styles.badgeLocked]}>
+                  <Lock size={20} color={CommunityColors.ink} />
+                </View>
+              )}
+              <CText variant="caption" style={styles.centered} numberOfLines={2}>
+                {badge.title}
+              </CText>
             </View>
           ))}
         </View>
-      </View>
+      )}
+    </>
+  );
 
-      <View>
-        <SectionHeader title="Difficulté de ma prochaine box" />
-        <DifficultySelector />
-      </View>
+  const infoRows = [
+    { label: 'Nom affiché', value: name },
+    { label: 'Pseudo dans la ruche', value: authUser?.username ?? '' },
+    { label: 'E-mail', value: authUser?.email ?? '' },
+  ];
 
-      <View>
-        <SectionHeader title="Mes box" />
-        <MyBoxesList />
+  const info = desktop ? (
+    <Card title="Mes informations" desktop>
+      <View style={styles.infoGrid}>
+        {infoRows.map((row) => (
+          <View key={row.label} style={styles.infoCell}>
+            <CText variant="caption">{row.label}</CText>
+            <CText variant="bodyStrong">{row.value || '—'}</CText>
+          </View>
+        ))}
       </View>
+      <View style={styles.actionEnd}>
+        <PillButton label="Modifier mes informations" onPress={edit} />
+      </View>
+    </Card>
+  ) : (
+    <View style={styles.card}>
+      <CText variant="h5" style={styles.infoTitle}>
+        Mes informations
+      </CText>
+      {infoRows.map((row, index) => (
+        <Pressable
+          key={row.label}
+          accessibilityRole={row.label === 'E-mail' ? undefined : 'button'}
+          disabled={row.label === 'E-mail'}
+          onPress={edit}
+          style={[styles.infoRow, index < infoRows.length - 1 && styles.infoRowBorder]}>
+          <View style={styles.grow}>
+            <CText variant="caption">{row.label}</CText>
+            <CText variant="smallStrong">{row.value || '—'}</CText>
+          </View>
+          {row.label === 'E-mail' ? null : <ChevronRight size={20} color={CommunityColors.ink} />}
+        </Pressable>
+      ))}
+    </View>
+  );
 
+  const notifications = (
+    <Card title={desktop ? 'Notifications' : 'Notifications push'} desktop={desktop}>
       <View>
-        <SectionHeader title="Notifications" />
-        <View style={[styles.prefs, { backgroundColor: theme.backgroundElement }]}>
-          {notificationToggles.map(({ key, label }) => (
-            <View key={key} style={styles.prefRow}>
-              <ThemedText type="small">{label}</ThemedText>
-              <Switch
-                value={preferences?.[key] ?? true}
-                disabled={!preferences}
-                onValueChange={(value) => setPreference(key, value)}
-                trackColor={{ true: theme.brand }}
-              />
+        {notificationToggles.map(({ key, label, hint }) => (
+          <View key={key} style={styles.toggleRow}>
+            <View style={styles.grow}>
+              <CText variant={desktop ? 'bodyStrong' : 'smallStrong'}>{label}</CText>
+              <CText variant={desktop ? 'small' : 'caption'}>{hint}</CText>
             </View>
-          ))}
-        </View>
-        <ThemedText type="small" themeColor="textSecondary" style={styles.prefsHelp}>
-          Les avis de modération sont toujours envoyés.
-        </ThemedText>
+            <ToggleSwitch
+              label={label}
+              value={preferences?.[key] ?? true}
+              disabled={!preferences}
+              onValueChange={(value) => setPreference(key, value)}
+            />
+          </View>
+        ))}
         <PushPreference />
       </View>
+      <CText variant="caption">Les avis de modération sont toujours envoyés.</CText>
+    </Card>
+  );
 
-      <AppButton label="Modifier mes informations" variant="secondary" onPress={() => router.push('/profile/edit')} />
-      </ResponsiveColumns>
-    </Screen>
+  const difficulty = (
+    <Card title="Difficulté de ma prochaine box" desktop={desktop}>
+      <CText variant={desktop ? 'body' : 'small'}>
+        Tes box suivent ton parcours automatiquement. Tu peux choisir un autre niveau pour ta prochaine expédition.
+      </CText>
+      <DifficultySelector />
+    </Card>
+  );
+
+  const boxes = (
+    <Card title="Mes box" desktop={desktop}>
+      <MyBoxesList />
+    </Card>
+  );
+
+  if (desktop) {
+    return (
+      <ScrollView style={styles.desktopPage} contentContainerStyle={styles.desktopContent}>
+        <View style={styles.desktopInner}>
+          <View style={styles.aside}>
+            {identity}
+            <Card desktop>{badgesBlock}</Card>
+          </View>
+          <View style={styles.main}>
+            {difficulty}
+            {info}
+            {boxes}
+            {notifications}
+          </View>
+        </View>
+      </ScrollView>
+    );
+  }
+
+  const bottom = Platform.OS === 'ios' ? 32 : BottomTabInset + insets.bottom + 32;
+
+  return (
+    <ScrollView style={styles.mobilePage} contentContainerStyle={{ paddingBottom: bottom }}>
+      <View style={[styles.mobileHeader, { paddingTop: Platform.OS === 'web' ? 32 : insets.top + 16 }]}>{identity}</View>
+      <View style={styles.mobileBody}>
+        {difficulty}
+        <View style={styles.badgesMobile}>{badgesBlock}</View>
+        {info}
+        {boxes}
+        {notifications}
+      </View>
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  identity: {
-    alignItems: 'center',
-    gap: Spacing.two,
+  grow: {
+    flex: 1,
   },
-  name: {
-    fontSize: 24,
-    lineHeight: 32,
-  },
-  levelChip: {
-    paddingVertical: 4,
-    paddingHorizontal: Spacing.three,
-    borderRadius: Radius.full,
-  },
-  bio: {
+  centered: {
     textAlign: 'center',
   },
-  statsRow: {
+  centerText: {
+    alignItems: 'center',
+    gap: 2,
+  },
+  mobilePage: {
+    flex: 1,
+    backgroundColor: CommunityColors.pink100,
+  },
+  mobileHeader: {
+    backgroundColor: CommunityColors.cream,
+    paddingHorizontal: 20,
+    paddingBottom: 20,
+  },
+  mobileBody: {
+    paddingHorizontal: 20,
+    paddingTop: 16,
+    gap: 16,
+  },
+  badgesMobile: {
+    gap: 10,
+  },
+  identity: {
+    alignItems: 'center',
+    gap: 10,
+  },
+  identityDesktop: {
+    backgroundColor: CommunityColors.cream,
+    borderRadius: CommunityRadius.cardLg,
+    paddingVertical: 28,
+    paddingHorizontal: 20,
+    gap: 12,
+  },
+  avatarEdit: {
+    position: 'absolute',
+    right: -4,
+    bottom: -4,
+    borderRadius: CommunityRadius.pill,
+    borderWidth: 3,
+    borderColor: CommunityColors.cream,
+  },
+  avatarEditDesktop: {
+    right: 0,
+    bottom: 0,
+  },
+  stats: {
     flexDirection: 'row',
-    gap: Spacing.two,
+    gap: 8,
+    alignSelf: 'stretch',
+    marginTop: 6,
   },
   stat: {
     flex: 1,
-    alignItems: 'center',
-    borderRadius: Radius.lg,
-    paddingVertical: Spacing.three,
-    gap: 2,
-  },
-  statValueRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.one,
+    backgroundColor: CommunityColors.white,
+    borderRadius: CommunityRadius.card,
+    paddingVertical: 10,
+    paddingHorizontal: 4,
   },
   statValue: {
-    fontSize: 17,
-    fontFamily: Fonts.rounded,
+    fontFamily: CommunityFonts.display,
   },
-  prefs: {
-    borderRadius: Radius.lg,
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.one,
+  card: {
+    backgroundColor: CommunityColors.white,
+    borderRadius: 20,
+    padding: 16,
+    gap: 12,
   },
-  prefRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingVertical: Spacing.two,
-  },
-  prefsHelp: {
-    marginTop: Spacing.two,
+  cardDesktop: {
+    borderRadius: CommunityRadius.cardLg,
+    padding: 24,
+    gap: 14,
   },
   badgeGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: Spacing.two,
+    rowGap: 12,
   },
   badgeCell: {
-    flexBasis: '31%',
+    width: '25%',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 4,
+  },
+  badgeCircle: {
+    width: 52,
+    height: 52,
+    borderRadius: CommunityRadius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  badgeLocked: {
+    backgroundColor: CommunityColors.white,
+    borderWidth: 2,
+    borderStyle: 'dashed',
+    borderColor: CommunityColors.brown300,
+  },
+  infoTitle: {
+    marginTop: 4,
+  },
+  infoRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingVertical: 12,
+  },
+  infoRowBorder: {
+    borderBottomWidth: 1,
+    borderBottomColor: CommunityColors.pink100,
+  },
+  infoGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 14,
+  },
+  infoCell: {
     flexGrow: 1,
+    flexBasis: 240,
+    gap: 2,
+  },
+  actionEnd: {
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+  },
+  toggleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingVertical: 10,
+  },
+  desktopPage: {
+    flex: 1,
+    backgroundColor: CommunityColors.cream,
+  },
+  desktopContent: {
+    alignItems: 'center',
+  },
+  desktopInner: {
+    width: '100%',
+    maxWidth: DESKTOP_MAX_WIDTH,
+    paddingHorizontal: 24,
+    paddingTop: 40,
+    paddingBottom: 64,
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 24,
+  },
+  aside: {
+    flexBasis: 320,
+    flexShrink: 0,
+    gap: 16,
+  },
+  main: {
+    flex: 1,
+    minWidth: 0,
+    gap: 16,
   },
 });
