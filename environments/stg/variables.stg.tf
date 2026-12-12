@@ -224,6 +224,12 @@ variable "webpush_vapid_private_key" {
   default   = ""
 }
 
+variable "jobs_secret" {
+  type      = string
+  sensitive = true
+  default   = ""
+}
+
 variable "posthog_host" {
   default = "https://eu.posthog.com"
 }

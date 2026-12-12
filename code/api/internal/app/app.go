@@ -68,6 +68,9 @@ func New() *chi.Mux {
 		// STRIPE_WEBHOOK_SECRET, not a JWT — Stripe itself is the caller.
 		r.Post("/webhooks/stripe", routes.StripeWebhook)
 		r.Post("/webhooks/boxtal", routes.BoxtalWebhook)
+		// ProgressRemindersJob: verified by X-Jobs-Secret against JOBS_SECRET
+		// (404 while unset), not a JWT — EventBridge Scheduler is the caller.
+		r.Post("/internal/jobs/progress-reminders", routes.ProgressRemindersJob)
 		r.Post("/customer-portal/request", routes.CustomerPortalRequest)
 		r.Post("/customer-portal/session", routes.CustomerPortalSession)
 		r.Get("/box-plans/public", routes.ListPublicBoxPlans)

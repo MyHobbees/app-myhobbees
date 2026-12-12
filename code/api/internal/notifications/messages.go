@@ -69,6 +69,28 @@ func Badge(title, description string) Payload {
 	}
 }
 
+// --- Reminders ---
+
+func StreakAtRisk(days int) Payload {
+	return Payload{
+		Title: fmt.Sprintf("Ta série de %d jours est en jeu !", days),
+		Body:  "Termine une étape aujourd'hui pour la garder.",
+		Link:  "/tutos",
+	}
+}
+
+func TutorialAlmostDone(tutorialID int, title string, remaining int) Payload {
+	lead := "Plus qu'une étape"
+	if remaining > 1 {
+		lead = fmt.Sprintf("Plus que %d étapes", remaining)
+	}
+	return Payload{
+		Title: fmt.Sprintf("%s pour finir « %s »", lead, title),
+		Body:  "Reprends là où tu t'es arrêté.",
+		Link:  fmt.Sprintf("/tutorial/%d", tutorialID),
+	}
+}
+
 // --- Moderation ---
 
 func ContentHidden(topicID int, text string) Payload {

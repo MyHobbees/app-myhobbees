@@ -20,6 +20,7 @@
 - `routes/app_content_seed_test.go` (app content seeder) needs a disposable Postgres with all migrations (`TEST_DB_PORT`, e.g. a throwaway `postgres` container on a free port) and inserts then removes its own `box_plans`/buyer fixtures
 - Notification tests (`internal/notifications`, `routes/app_notifications_test.go`) skip when Postgres or the `notifications` table (migration 027) is missing; apply all migrations to the disposable DB first
 - Web Push tests (`internal/webpush`, `routes/app_push_test.go`) need migration 029 and skip without it; they use `httptest` as push service (the real library encrypts and signs against it, no outside network) and VAPID/subscription keys generated at test time. Run with `-race`; `cd code/www-app && npm test` covers `src/lib/__tests__/web-push.test.ts`
+- Reminder tests (`internal/reminders`, `internal/app/jobs_test.go`) need migration 030 and skip without it (the 401/404 route tests need no database). Use a disposable Postgres on a free port with all migrations applied and `TEST_DB_PORT=<port>`, never 5433; assertions are per test user, except the batch test, which asserts the global summary and needs a database free of other eligible users
 - `cd code/www-back-office && npm run test`
 
 ## Browser QA
