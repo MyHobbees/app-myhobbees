@@ -190,6 +190,10 @@ variable "www_shop_base_url" {
   default = "https://www.myhobbees.fr"
 }
 
+variable "www_app_base_url" {
+  default = "https://www.myhobbees.fr"
+}
+
 variable "api_url" {
   default = "https://vf2adqr38k.execute-api.eu-west-3.amazonaws.com"
 }

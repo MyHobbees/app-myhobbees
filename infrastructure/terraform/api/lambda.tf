@@ -74,6 +74,7 @@ resource "aws_lambda_function" "Api" {
       CREDENTIAL_SHARE_SECRET = var.credential_share_secret
 
       WWW_SHOP_BASE_URL = var.www_shop_base_url
+      APP_BASE_URL      = var.www_app_base_url
 
       POSTHOG_PERSONAL_API_KEY = var.posthog_personal_api_key
       POSTHOG_PROJECT_ID       = var.posthog_project_id

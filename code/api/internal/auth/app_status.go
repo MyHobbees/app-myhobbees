@@ -66,6 +66,11 @@ func appUserAllowed(w http.ResponseWriter, r *http.Request, userID string) bool 
 			return false
 		}
 		appStatusMu.Lock()
+		for k, e := range appStatusCache {
+			if !now.Before(e.expires) {
+				delete(appStatusCache, k)
+			}
+		}
 		appStatusCache[userID] = appStatusEntry{status: status, expires: now.Add(appStatusTTL)}
 		appStatusMu.Unlock()
 	}

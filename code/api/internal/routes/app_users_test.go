@@ -13,9 +13,11 @@ import (
 
 	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"golang.org/x/crypto/bcrypt"
 
 	"github.com/myhobbees/api/internal/auth"
 	"github.com/myhobbees/api/internal/jwt"
+	"github.com/myhobbees/api/internal/mail"
 )
 
 type appUsersFixture struct {
@@ -25,13 +27,17 @@ type appUsersFixture struct {
 	email     string
 	username  string
 	appServer *httptest.Server
+	authSrv   *httptest.Server
 }
 
 func newAppUsersFixture(t *testing.T, status string) *appUsersFixture {
 	t.Helper()
 	pool := forumTestPool(t)
 	t.Setenv("JWT_SECRET", forumTestSecret)
-	t.Setenv("APP_ACTIVATION_URL", "https://app.test/activate")
+	t.Setenv("APP_BASE_URL", "https://app.test")
+	prevCost := AppBcryptCost
+	AppBcryptCost = bcrypt.MinCost
+	t.Cleanup(func() { AppBcryptCost = prevCost })
 	ctx := context.Background()
 	suffix := time.Now().UnixNano()
 
@@ -67,6 +73,8 @@ func newAppUsersFixture(t *testing.T, status string) *appUsersFixture {
 	appRouter.Use(auth.AppMiddleware)
 	appRouter.Mount("/", App())
 	f.appServer = httptest.NewServer(appRouter)
+	f.authSrv = httptest.NewServer(AppAuth())
+	t.Cleanup(f.authSrv.Close)
 	t.Cleanup(f.appServer.Close)
 	return f
 }
@@ -179,22 +187,84 @@ func TestAppUsers_ResendAccessInvalidatesPreviousToken(t *testing.T) {
 	}
 }
 
-func TestAppUsers_ResendAccessMailFailureKeepsOldToken(t *testing.T) {
+func TestAppUsers_ResendAccessMailFailureLeavesOneValidToken(t *testing.T) {
 	f := newAppUsersFixture(t, "pending_activation")
 	fake := useFakeMailer(t)
 	fake.SetErr(fmt.Errorf("ses down"))
-	ctx := context.Background()
-	hash := fmt.Sprintf("keep_%d", f.userID)
-	if _, err := f.pool.Exec(ctx, `INSERT INTO app_user_tokens (app_user_id, purpose, token_hash, expires_at) VALUES ($1, 'activation', $2, NOW() + interval '1 day')`, f.userID, hash); err != nil {
-		t.Fatal(err)
-	}
 	status, _ := f.call(t, http.MethodPost, f.userPath("/resend-access"), nil)
 	if status != http.StatusBadGateway {
 		t.Fatalf("expected 502, got %d", status)
 	}
+	var live int
+	if err := f.pool.QueryRow(context.Background(), `SELECT COUNT(*) FROM app_user_tokens WHERE app_user_id = $1 AND purpose = 'activation' AND consumed_at IS NULL`, f.userID).Scan(&live); err != nil || live != 1 {
+		t.Fatalf("expected 1 live token after a failed mail, got %d %v", live, err)
+	}
+}
+
+func (f *appUsersFixture) activate(t *testing.T, token string) int {
+	t.Helper()
+	res := doJSON(t, http.MethodPost, f.authSrv.URL+"/activate", "", map[string]string{"token": token, "password": "a-long-enough-pass"})
+	defer res.Body.Close()
+	return res.StatusCode
+}
+
+func mailedToken(t *testing.T, fake *mail.Fake) string {
+	t.Helper()
+	msgs := fake.Sent()
+	if len(msgs) == 0 {
+		t.Fatal("no mail sent")
+	}
+	text := msgs[len(msgs)-1].Text
+	i := strings.Index(text, "token=")
+	if i < 0 {
+		t.Fatalf("no token in mail: %s", text)
+	}
+	rest := text[i+len("token="):]
+	return strings.Fields(rest)[0]
+}
+
+func TestAppUsers_ResendAccessMailedTokenActivatesAndOldOneIsDead(t *testing.T) {
+	f := newAppUsersFixture(t, "pending_activation")
+	fake := useFakeMailer(t)
+	ctx := context.Background()
+
+	oldToken, err := IssueAppUserToken(ctx, f.pool, int64(f.userID), appTokenPurposeActivation, AppActivationTTL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if status, _ := f.call(t, http.MethodPost, f.userPath("/resend-access"), nil); status != http.StatusOK {
+		t.Fatalf("resend: %d", status)
+	}
+	newToken := mailedToken(t, fake)
+
+	if got := f.activate(t, oldToken); got != http.StatusNotFound {
+		t.Fatalf("old token: expected 404, got %d", got)
+	}
+	if got := f.activate(t, newToken); got != http.StatusOK {
+		t.Fatalf("mailed token: expected 200, got %d", got)
+	}
+	var status string
+	if err := f.pool.QueryRow(ctx, `SELECT status FROM app_users WHERE id = $1`, f.userID).Scan(&status); err != nil || status != "active" {
+		t.Fatalf("expected active, got %q %v", status, err)
+	}
+}
+
+func TestAppUsers_DisabledPendingUserCannotActivate(t *testing.T) {
+	f := newAppUsersFixture(t, "pending_activation")
+	fake := useFakeMailer(t)
+	if status, _ := f.call(t, http.MethodPost, f.userPath("/resend-access"), nil); status != http.StatusOK {
+		t.Fatalf("resend: %d", status)
+	}
+	token := mailedToken(t, fake)
+	if status, _ := f.call(t, http.MethodPost, f.userPath("/disable"), nil); status != http.StatusOK {
+		t.Fatalf("disable: %d", status)
+	}
+	if got := f.activate(t, token); got != http.StatusNotFound {
+		t.Fatalf("disabled user: expected 404, got %d", got)
+	}
 	var consumed bool
-	if err := f.pool.QueryRow(ctx, `SELECT consumed_at IS NOT NULL FROM app_user_tokens WHERE token_hash = $1`, hash).Scan(&consumed); err != nil || consumed {
-		t.Fatalf("old token must stay valid when the mail fails: %v %v", consumed, err)
+	if err := f.pool.QueryRow(context.Background(), `SELECT consumed_at IS NOT NULL FROM app_user_tokens WHERE token_hash = $1`, hashAppToken(token)).Scan(&consumed); err != nil || consumed {
+		t.Fatalf("token must stay untouched: %v %v", consumed, err)
 	}
 }
 

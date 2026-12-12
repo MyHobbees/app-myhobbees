@@ -2,15 +2,9 @@ package routes
 
 import (
 	"context"
-	"crypto/rand"
-	"crypto/sha256"
-	"encoding/base64"
-	"encoding/hex"
 	"errors"
 	"log"
 	"net/http"
-	"net/url"
-	"os"
 	"strconv"
 	"strings"
 	"time"
@@ -28,12 +22,9 @@ import (
 
 const (
 	appUserSearchLimit    = 50
-	activationTokenTTL    = 72 * time.Hour
-	activationPurpose     = "activation"
 	appUserStatusPending  = "pending_activation"
 	appUserStatusActive   = "active"
 	appUserStatusDisabled = "disabled"
-	activationURLEnv      = "APP_ACTIVATION_URL"
 )
 
 type appUserSummaryJSON struct {
@@ -267,28 +258,6 @@ func getAppUser(w http.ResponseWriter, req *http.Request) {
 	httpjson.OK(w, http.StatusOK, d)
 }
 
-func newActivationToken() (token, hash string, err error) {
-	buf := make([]byte, 32)
-	if _, err = rand.Read(buf); err != nil {
-		return "", "", err
-	}
-	token = base64.RawURLEncoding.EncodeToString(buf)
-	sum := sha256.Sum256([]byte(token))
-	return token, hex.EncodeToString(sum[:]), nil
-}
-
-func activationLink(token string) (string, bool) {
-	base := strings.TrimSpace(os.Getenv(activationURLEnv))
-	if base == "" {
-		return "", false
-	}
-	sep := "?"
-	if strings.Contains(base, "?") {
-		sep = "&"
-	}
-	return base + sep + "token=" + url.QueryEscape(token), true
-}
-
 func resendAppUserAccess(w http.ResponseWriter, req *http.Request) {
 	id, ok := parseID(w, req)
 	if !ok {
@@ -328,44 +297,31 @@ func resendAppUserAccess(w http.ResponseWriter, req *http.Request) {
 		return
 	}
 
-	token, hash, err := newActivationToken()
-	if err != nil {
-		httpjson.Error(w, http.StatusInternalServerError, "Could not resend access")
-		return
-	}
-	link, ok := activationLink(token)
-	if !ok {
-		log.Printf("app-users: %s is not set", activationURLEnv)
-		httpjson.Error(w, http.StatusInternalServerError, "Activation URL not configured")
-		return
-	}
-
 	if _, err := tx.Exec(ctx, `
 		UPDATE app_user_tokens SET consumed_at = NOW()
 		WHERE app_user_id = $1 AND purpose = $2 AND consumed_at IS NULL
-	`, id, activationPurpose); err != nil {
+	`, id, appTokenPurposeActivation); err != nil {
 		log.Printf("app-users: invalidate tokens %d: %v", id, err)
 		httpjson.Error(w, http.StatusBadGateway, "Could not resend access")
 		return
 	}
-	if _, err := tx.Exec(ctx, `
-		INSERT INTO app_user_tokens (app_user_id, purpose, token_hash, expires_at) VALUES ($1, $2, $3, $4)
-	`, id, activationPurpose, hash, time.Now().Add(activationTokenTTL)); err != nil {
-		log.Printf("app-users: insert token %d: %v", id, err)
+	token, err := IssueAppUserToken(ctx, tx, id, appTokenPurposeActivation, AppActivationTTL)
+	if err != nil {
+		log.Printf("app-users: issue token %d: %v", id, err)
+		httpjson.Error(w, http.StatusBadGateway, "Could not resend access")
+		return
+	}
+	if err := tx.Commit(ctx); err != nil {
+		log.Printf("app-users: commit resend %d: %v", id, err)
 		httpjson.Error(w, http.StatusBadGateway, "Could not resend access")
 		return
 	}
 
 	mailCtx, cancel := mailContext(ctx)
 	defer cancel()
-	if err := svc.SendAccountActivation(mailCtx, mail.AccountActivation{To: email, Name: displayName, URL: link}); err != nil {
+	if err := svc.SendAccountActivation(mailCtx, mail.AccountActivation{To: email, Name: displayName, URL: appLink("/activate", token)}); err != nil {
 		log.Printf("app-users: activation mail %d: %v", id, err)
 		httpjson.Error(w, http.StatusBadGateway, "Could not send the activation email")
-		return
-	}
-	if err := tx.Commit(ctx); err != nil {
-		log.Printf("app-users: commit resend %d: %v", id, err)
-		httpjson.Error(w, http.StatusBadGateway, "Could not resend access")
 		return
 	}
 	httpjson.OK(w, http.StatusOK, map[string]any{"sent": true})
