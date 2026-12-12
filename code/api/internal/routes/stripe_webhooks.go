@@ -141,6 +141,7 @@ type checkoutSessionPayload struct {
 	CustomerDetails *struct {
 		Email string `json:"email"`
 		Name  string `json:"name"`
+		Phone string `json:"phone"`
 	} `json:"customer_details"`
 	PaymentIntent  string `json:"payment_intent"`
 	Subscription   string `json:"subscription"`
@@ -167,20 +168,25 @@ type shippingAddress struct {
 	City       string
 	State      string
 	Country    string
+	Phone      string
 }
 
 func (s checkoutSessionPayload) shipping() shippingAddress {
+	var phone string
+	if s.CustomerDetails != nil {
+		phone = s.CustomerDetails.Phone
+	}
 	details := s.ShippingDetails
 	if details == nil && s.CollectedInfo != nil {
 		details = s.CollectedInfo.ShippingDetails
 	}
 	if details == nil || details.Address == nil {
-		return shippingAddress{}
+		return shippingAddress{Phone: phone}
 	}
 	a := details.Address
 	return shippingAddress{
 		Name: details.Name, Line1: a.Line1, Line2: a.Line2,
-		PostalCode: a.PostalCode, City: a.City, State: a.State, Country: a.Country,
+		PostalCode: a.PostalCode, City: a.City, State: a.State, Country: a.Country, Phone: phone,
 	}
 }
 
@@ -195,8 +201,8 @@ func upsertCustomer(ctx context.Context, tx pgx.Tx, stripeCustomerID, email, nam
 
 	var id int64
 	err := tx.QueryRow(ctx, `
-		INSERT INTO customers (email, stripe_customer_id, name, shipping_name, shipping_line1, shipping_line2, shipping_postal_code, shipping_city, shipping_state, shipping_country)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+		INSERT INTO customers (email, stripe_customer_id, name, shipping_name, shipping_line1, shipping_line2, shipping_postal_code, shipping_city, shipping_state, shipping_country, shipping_phone)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
 		ON CONFLICT (stripe_customer_id) DO UPDATE SET
 			email = EXCLUDED.email,
 			name = COALESCE(EXCLUDED.name, customers.name),
@@ -206,10 +212,11 @@ func upsertCustomer(ctx context.Context, tx pgx.Tx, stripeCustomerID, email, nam
 			shipping_postal_code = COALESCE(EXCLUDED.shipping_postal_code, customers.shipping_postal_code),
 			shipping_city = COALESCE(EXCLUDED.shipping_city, customers.shipping_city),
 			shipping_state = CASE WHEN EXCLUDED.shipping_line1 IS NULL THEN customers.shipping_state ELSE EXCLUDED.shipping_state END,
-			shipping_country = COALESCE(EXCLUDED.shipping_country, customers.shipping_country)
+			shipping_country = COALESCE(EXCLUDED.shipping_country, customers.shipping_country),
+			shipping_phone = COALESCE(EXCLUDED.shipping_phone, customers.shipping_phone)
 		RETURNING id
 	`, email, stripeCustomerID, nullIfEmpty(name), nullIfEmpty(ship.Name), nullIfEmpty(ship.Line1), nullIfEmpty(ship.Line2),
-		nullIfEmpty(ship.PostalCode), nullIfEmpty(ship.City), nullIfEmpty(ship.State), nullIfEmpty(ship.Country)).Scan(&id)
+		nullIfEmpty(ship.PostalCode), nullIfEmpty(ship.City), nullIfEmpty(ship.State), nullIfEmpty(ship.Country), nullIfEmpty(ship.Phone)).Scan(&id)
 	return id, err
 }
 
@@ -241,13 +248,13 @@ func handleCheckoutSessionCompleted(ctx context.Context, tx pgx.Tx, raw json.Raw
 		var orderID int64
 		err = tx.QueryRow(ctx, `
 			INSERT INTO orders (box_plan_id, customer_id, order_type, stripe_payment_intent_id, amount_cents, currency,
-				shipping_name, shipping_line1, shipping_line2, shipping_postal_code, shipping_city, shipping_state, shipping_country, tax_cents)
-			VALUES ($1, $2, 'one_off', $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
+				shipping_name, shipping_line1, shipping_line2, shipping_postal_code, shipping_city, shipping_state, shipping_country, shipping_phone, tax_cents)
+			VALUES ($1, $2, 'one_off', $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
 			ON CONFLICT (stripe_payment_intent_id) DO NOTHING
 			RETURNING id
 		`, items[0].BoxPlanID, customerID, session.PaymentIntent, session.AmountTotal, nullIfEmpty(session.Currency),
 			nullIfEmpty(ship.Name), nullIfEmpty(ship.Line1), nullIfEmpty(ship.Line2), nullIfEmpty(ship.PostalCode),
-			nullIfEmpty(ship.City), nullIfEmpty(ship.State), nullIfEmpty(ship.Country), session.taxCents()).Scan(&orderID)
+			nullIfEmpty(ship.City), nullIfEmpty(ship.State), nullIfEmpty(ship.Country), nullIfEmpty(ship.Phone), session.taxCents()).Scan(&orderID)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return provisionAppUserIfPaid(ctx, tx, customerID, session.PaymentStatus)
 		}
@@ -361,13 +368,13 @@ func createCartBoxOrder(ctx context.Context, tx pgx.Tx, customerID int64, checko
 	var orderID int64
 	err := tx.QueryRow(ctx, `
 		INSERT INTO orders (box_plan_id, customer_id, order_type, stripe_checkout_session_id, amount_cents, currency,
-			shipping_name, shipping_line1, shipping_line2, shipping_postal_code, shipping_city, shipping_state, shipping_country, tax_cents)
-		VALUES ($1, $2, 'one_off', $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
+			shipping_name, shipping_line1, shipping_line2, shipping_postal_code, shipping_city, shipping_state, shipping_country, shipping_phone, tax_cents)
+		VALUES ($1, $2, 'one_off', $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
 		ON CONFLICT (stripe_checkout_session_id) DO NOTHING
 		RETURNING id
 	`, items[0].BoxPlanID, customerID, checkoutSessionID, totalCents, nullIfEmpty(currency),
 		nullIfEmpty(ship.Name), nullIfEmpty(ship.Line1), nullIfEmpty(ship.Line2), nullIfEmpty(ship.PostalCode),
-		nullIfEmpty(ship.City), nullIfEmpty(ship.State), nullIfEmpty(ship.Country), taxCents).Scan(&orderID)
+		nullIfEmpty(ship.City), nullIfEmpty(ship.State), nullIfEmpty(ship.Country), nullIfEmpty(ship.Phone), taxCents).Scan(&orderID)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil
 	}
@@ -498,9 +505,9 @@ func createSubscriptionOrder(ctx context.Context, tx pgx.Tx, localSubscriptionID
 
 	tag, err := tx.Exec(ctx, `
 		INSERT INTO orders (box_plan_id, subscription_id, customer_id, order_type, stripe_invoice_id, amount_cents, currency,
-			shipping_name, shipping_line1, shipping_line2, shipping_postal_code, shipping_city, shipping_state, shipping_country, tax_cents)
+			shipping_name, shipping_line1, shipping_line2, shipping_postal_code, shipping_city, shipping_state, shipping_country, shipping_phone, tax_cents)
 		SELECT $1, $2, $3, 'subscription', $4, $5, $6,
-			shipping_name, shipping_line1, shipping_line2, shipping_postal_code, shipping_city, shipping_state, shipping_country, $7
+			shipping_name, shipping_line1, shipping_line2, shipping_postal_code, shipping_city, shipping_state, shipping_country, shipping_phone, $7
 		FROM customers WHERE id = $3
 		ON CONFLICT (stripe_invoice_id) DO NOTHING
 	`, boxPlanID, localSubscriptionID, customerID, invoiceID, amountCents, nullIfEmpty(currency), taxCents)

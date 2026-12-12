@@ -306,6 +306,7 @@ export function OrderDetailPage() {
                       .join(' ')}
                   </span>
                   {order.address.country && <span>{order.address.country}</span>}
+                  {order.address.phone && <span>{order.address.phone}</span>}
                 </div>
               ) : (
                 <span className="text-muted-foreground">
