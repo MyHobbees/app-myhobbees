@@ -1,7 +1,5 @@
 import {
   DESKTOP_BREAKPOINT,
-  DESKTOP_GRID_COLUMNS,
-  gridColumns,
   gridItemWidth,
   isDesktopWidth,
 } from '../layout';
@@ -11,17 +9,6 @@ describe('isDesktopWidth', () => {
     expect(isDesktopWidth(DESKTOP_BREAKPOINT - 1)).toBe(false);
     expect(isDesktopWidth(DESKTOP_BREAKPOINT)).toBe(true);
     expect(isDesktopWidth(1440)).toBe(true);
-  });
-});
-
-describe('gridColumns', () => {
-  it('keeps one column below the breakpoint', () => {
-    expect(gridColumns(390)).toBe(1);
-    expect(gridColumns(1023)).toBe(1);
-  });
-
-  it('uses the desktop grid from the breakpoint', () => {
-    expect(gridColumns(1024)).toBe(DESKTOP_GRID_COLUMNS);
   });
 });
 

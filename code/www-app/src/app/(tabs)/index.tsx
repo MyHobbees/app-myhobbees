@@ -6,6 +6,7 @@ import Animated, { FadeInDown } from 'react-native-reanimated';
 
 import { CatalogueError, CatalogueLoading, CatalogueLocked } from '@/components/catalogue-state';
 import { ScreenHeader } from '@/components/screen-header';
+import { ResponsiveGrid } from '@/components/responsive-grid';
 import { ResponsiveColumns, SideColumn } from '@/components/responsive-columns';
 import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
@@ -16,6 +17,7 @@ import { ProgressBar } from '@/components/ui/progress-bar';
 import { ProgressRing } from '@/components/ui/progress-ring';
 import { SectionHeader } from '@/components/ui/section-header';
 import { Fonts, Radius, Spacing } from '@/constants/theme';
+import { useIsDesktop } from '@/hooks/use-is-desktop';
 import { useTheme } from '@/hooks/use-theme';
 import { findTutorial, tutorialsOfBox } from '@/lib/catalogue';
 import { themeById } from '@/lib/theme-style';
@@ -26,6 +28,7 @@ import { boxCompletion, tutorialProgress, useProgressionStore } from '@/stores/u
 export default function HomeScreen() {
   const router = useRouter();
   const theme = useTheme();
+  const desktop = useIsDesktop();
   const firstName = useProfileStore((s) => s.firstName);
   const progress = useProgressionStore((s) => s.progress);
   const refresh = useProgressionStore((s) => s.refresh);
@@ -148,6 +151,13 @@ export default function HomeScreen() {
 
             <Animated.View entering={FadeInDown.delay(160).duration(400)}>
               <SectionHeader title="Continuer un tutoriel" actionLabel="Tout voir" onAction={() => router.push('/tutos')} />
+              {desktop ? (
+                <ResponsiveGrid>
+                  {currentTutorials.map((t) => (
+                    <TutorialCard key={t.id} tutorial={t} wide />
+                  ))}
+                </ResponsiveGrid>
+              ) : (
               <FlatList
                 horizontal
                 showsHorizontalScrollIndicator={false}
@@ -156,6 +166,7 @@ export default function HomeScreen() {
                 contentContainerStyle={styles.tutorialList}
                 renderItem={({ item }) => <TutorialCard tutorial={item} />}
               />
+              )}
             </Animated.View>
           </>
         )

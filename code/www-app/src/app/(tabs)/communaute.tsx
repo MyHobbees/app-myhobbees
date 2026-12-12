@@ -141,7 +141,7 @@ export default function CommunityScreen() {
         <View style={styles.listPane}>{list}</View>
         <View style={[styles.detailPane, { backgroundColor: theme.backgroundElement }]}>
           {selectedId !== null ? (
-            <TopicDetail id={selectedId} />
+            <TopicDetail key={selectedId} id={selectedId} />
           ) : (
             <View style={styles.placeholder}>
               <ThemedText type="small" themeColor="textSecondary">

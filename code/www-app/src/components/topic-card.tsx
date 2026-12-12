@@ -26,7 +26,7 @@ export function TopicCard({ topic, onSelect, selected }: { topic: Topic; onSelec
       style={({ pressed }) => [
         styles.card,
         { backgroundColor: theme.backgroundElement },
-        selected && { borderColor: theme.brand, borderWidth: 2 },
+        { borderColor: selected ? theme.brand : 'transparent' },
         pressed && styles.pressed,
       ]}>
       <View style={styles.header}>
@@ -80,6 +80,7 @@ export function TopicCard({ topic, onSelect, selected }: { topic: Topic; onSelec
 
 const styles = StyleSheet.create({
   card: {
+    borderWidth: 2,
     borderRadius: Radius.lg,
     padding: Spacing.three,
     gap: Spacing.two,
