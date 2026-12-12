@@ -17,12 +17,14 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CommentRow } from '@/components/comment-row';
 import { ThemedText } from '@/components/themed-text';
 import { AppInput } from '@/components/ui/app-input';
+import { ReportModal, type ReportTarget } from '@/components/report-modal';
 import { Avatar } from '@/components/ui/avatar';
 import { MaxContentWidth, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { authorName, uploadForumImage } from '@/lib/forum-api';
 import { boxThemes } from '@/lib/theme-style';
 import { timeAgo } from '@/lib/utils';
+import { useAuthStore } from '@/stores/use-auth-store';
 import { useForumStore } from '@/stores/use-forum-store';
 
 export default function TopicScreen() {
@@ -37,6 +39,8 @@ export default function TopicScreen() {
   const toggleCommentLike = useForumStore((s) => s.toggleCommentLike);
   const addComment = useForumStore((s) => s.addComment);
 
+  const currentUserId = useAuthStore((s) => Number(s.user?.id));
+  const [reportTarget, setReportTarget] = useState<ReportTarget | null>(null);
   const [text, setText] = useState('');
   const [replyTo, setReplyTo] = useState<{ commentId: number; author: string } | null>(null);
   const [photo, setPhoto] = useState<ImagePicker.ImagePickerAsset | null>(null);
@@ -123,6 +127,7 @@ export default function TopicScreen() {
             ) : null,
           )}
 
+          <View style={styles.likeRow}>
           <Pressable onPress={() => toggleTopicLike(id)} style={styles.likeRow} hitSlop={8}>
             <Heart
               size={17}
@@ -133,6 +138,14 @@ export default function TopicScreen() {
               {topic.likesCount} j’aime
             </ThemedText>
           </Pressable>
+          {topic.author.id !== currentUserId && (
+            <Pressable onPress={() => setReportTarget({ type: 'topic', id })} hitSlop={8}>
+              <ThemedText type="small" themeColor="textSecondary">
+                Signaler
+              </ThemedText>
+            </Pressable>
+          )}
+          </View>
 
           <View style={[styles.separator, { backgroundColor: theme.backgroundSelected }]} />
 
@@ -147,6 +160,7 @@ export default function TopicScreen() {
                   comment={comment}
                   onLike={() => toggleCommentLike(id, comment.id)}
                   onReply={() => setReplyTo({ commentId: comment.id, author: authorName(comment.author) })}
+                  onReport={comment.author.id !== currentUserId ? () => setReportTarget({ type: 'comment', id: comment.id }) : undefined}
                 />
                 {comment.replies.map((reply) => (
                   <CommentRow
@@ -154,6 +168,7 @@ export default function TopicScreen() {
                     comment={reply}
                     nested
                     onLike={() => toggleCommentLike(id, reply.id)}
+                    onReport={reply.author.id !== currentUserId ? () => setReportTarget({ type: 'comment', id: reply.id }) : undefined}
                   />
                 ))}
               </View>
@@ -222,6 +237,7 @@ export default function TopicScreen() {
           </Pressable>
         </View>
       </View>
+      <ReportModal target={reportTarget} onClose={() => setReportTarget(null)} />
     </KeyboardAvoidingView>
   );
 }
@@ -264,7 +280,7 @@ const styles = StyleSheet.create({
   likeRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: Spacing.one,
+    gap: Spacing.three,
     marginTop: Spacing.one,
   },
   separator: {

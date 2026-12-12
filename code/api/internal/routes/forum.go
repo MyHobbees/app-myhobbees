@@ -62,6 +62,7 @@ func Forum() chi.Router {
 	r.Delete("/comments/{id}", deleteForumComment)
 	r.Put("/likes", func(w http.ResponseWriter, req *http.Request) { setForumLike(w, req, true) })
 	r.Delete("/likes", func(w http.ResponseWriter, req *http.Request) { setForumLike(w, req, false) })
+	r.Post("/reports", createForumReport)
 	r.Post("/uploads", presignForumUpload)
 
 	return r
@@ -694,6 +695,97 @@ func setForumLike(w http.ResponseWriter, req *http.Request, liked bool) {
 		return
 	}
 	httpjson.OK(w, http.StatusOK, map[string]any{"liked": liked, "likesCount": likes})
+}
+
+// --- Reports ---
+
+func createForumReport(w http.ResponseWriter, req *http.Request) {
+	userID, pool, ok := forumWriter(w, req)
+	if !ok {
+		return
+	}
+
+	var body struct {
+		TargetType string `json:"targetType"`
+		TargetID   int    `json:"targetId"`
+		Reason     string `json:"reason"`
+		Details    string `json:"details"`
+	}
+	if !decodeForumBody(w, req, &body) {
+		return
+	}
+	details := strings.TrimSpace(body.Details)
+	if msg := validateReportInput(body.TargetType, body.TargetID, body.Reason, details); msg != "" {
+		httpjson.Error(w, http.StatusBadRequest, msg)
+		return
+	}
+
+	ctx := req.Context()
+	tx, err := pool.Begin(ctx)
+	if err != nil {
+		forumServerError(w, "begin", err)
+		return
+	}
+	defer tx.Rollback(ctx)
+
+	table := "forum_topics"
+	targetSQL := `SELECT author_id, status = 'visible' FROM forum_topics WHERE id = $1 FOR UPDATE`
+	if body.TargetType == "comment" {
+		table = "forum_comments"
+		targetSQL = `SELECT c.author_id, c.status = 'visible' AND t.status = 'visible' FROM forum_comments c
+			JOIN forum_topics t ON t.id = c.topic_id WHERE c.id = $1 FOR UPDATE OF c`
+	}
+	var authorID int
+	var visible bool
+	err = tx.QueryRow(ctx, targetSQL, body.TargetID).Scan(&authorID, &visible)
+	if errors.Is(err, pgx.ErrNoRows) || (err == nil && !visible) {
+		httpjson.Error(w, http.StatusNotFound, "Contenu introuvable")
+		return
+	}
+	if err != nil {
+		forumServerError(w, "load target", err)
+		return
+	}
+	if authorID == userID {
+		httpjson.Error(w, http.StatusForbidden, "Vous ne pouvez pas signaler votre propre contenu")
+		return
+	}
+
+	var detailsArg *string
+	if details != "" {
+		detailsArg = &details
+	}
+	inserted, err := tx.Exec(ctx, `
+		INSERT INTO forum_reports (reporter_id, target_type, target_id, reason, details)
+		VALUES ($1, $2, $3, $4, $5) ON CONFLICT (reporter_id, target_type, target_id) DO NOTHING`,
+		userID, body.TargetType, body.TargetID, body.Reason, detailsArg)
+	if err != nil {
+		forumServerError(w, "insert report", err)
+		return
+	}
+	if inserted.RowsAffected() == 0 {
+		httpjson.Error(w, http.StatusConflict, "Contenu déjà signalé")
+		return
+	}
+
+	var open int
+	if err := tx.QueryRow(ctx, `
+		SELECT COUNT(DISTINCT reporter_id) FROM forum_reports
+		WHERE target_type = $1 AND target_id = $2 AND status = 'open'`, body.TargetType, body.TargetID).Scan(&open); err != nil {
+		forumServerError(w, "count reports", err)
+		return
+	}
+	if reportReachesThreshold(open) {
+		if _, err := tx.Exec(ctx, fmt.Sprintf(`UPDATE %s SET status = 'hidden' WHERE id = $1 AND status = 'visible'`, table), body.TargetID); err != nil {
+			forumServerError(w, "hide target", err)
+			return
+		}
+	}
+	if err := tx.Commit(ctx); err != nil {
+		forumServerError(w, "commit", err)
+		return
+	}
+	httpjson.OK(w, http.StatusCreated, map[string]any{"reported": true})
 }
 
 // --- Uploads ---

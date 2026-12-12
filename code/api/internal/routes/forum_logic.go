@@ -10,14 +10,16 @@ import (
 )
 
 const (
-	forumMaxTitleLen     = 120
-	forumMaxTopicBodyLen = 5000
-	forumMaxCommentLen   = 2000
-	forumMaxImages       = 4
-	forumMaxUploadBytes  = 10 * 1024 * 1024
-	forumPageSize        = 20
-	forumTopicsPerHour   = 10
-	forumCommentsPerHour = 60
+	forumMaxTitleLen         = 120
+	forumMaxTopicBodyLen     = 5000
+	forumMaxCommentLen       = 2000
+	forumMaxImages           = 4
+	forumMaxUploadBytes      = 10 * 1024 * 1024
+	forumPageSize            = 20
+	forumTopicsPerHour       = 10
+	forumCommentsPerHour     = 60
+	forumReportHideThreshold = 3
+	forumMaxReportDetails    = 1000
 )
 
 var (
@@ -50,6 +52,28 @@ func suspensionActive(until *time.Time, now time.Time) bool {
 
 func rateLimitReached(count, limit int) bool {
 	return count >= limit
+}
+
+// --- Reports ---
+
+var forumReportReasons = map[string]bool{"spam": true, "inappropriate": true, "harassment": true, "other": true}
+
+func reportReachesThreshold(openReports int) bool {
+	return openReports >= forumReportHideThreshold
+}
+
+func validateReportInput(targetType string, targetID int, reason, details string) string {
+	switch {
+	case targetType != "topic" && targetType != "comment":
+		return "targetType doit être \"topic\" ou \"comment\""
+	case targetID <= 0:
+		return "targetId invalide"
+	case !forumReportReasons[reason]:
+		return "reason invalide"
+	case len([]rune(details)) > forumMaxReportDetails:
+		return fmt.Sprintf("details limités à %d caractères", forumMaxReportDetails)
+	}
+	return ""
 }
 
 // --- Reply depth ---

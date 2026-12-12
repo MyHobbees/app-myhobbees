@@ -14,9 +14,10 @@ type CommentRowProps = {
   nested?: boolean;
   onLike: () => void;
   onReply?: () => void;
+  onReport?: () => void;
 };
 
-export function CommentRow({ comment, nested, onLike, onReply }: CommentRowProps) {
+export function CommentRow({ comment, nested, onLike, onReply, onReport }: CommentRowProps) {
   const theme = useTheme();
   const name = authorName(comment.author);
   const removed = comment.body === '';
@@ -52,6 +53,13 @@ export function CommentRow({ comment, nested, onLike, onReply }: CommentRowProps
             <Pressable onPress={onReply} hitSlop={8}>
               <ThemedText type="small" style={{ color: theme.brand }}>
                 Répondre
+              </ThemedText>
+            </Pressable>
+          )}
+          {onReport && !removed && (
+            <Pressable onPress={onReport} hitSlop={8}>
+              <ThemedText type="small" themeColor="textSecondary">
+                Signaler
               </ThemedText>
             </Pressable>
           )}
