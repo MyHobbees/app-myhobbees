@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
 import { BoxPlansPage } from './box-plans'
@@ -71,6 +71,45 @@ describe('BoxPlansPage', () => {
       price_cents: 2990,
       active: true,
     })
+  })
+
+  it('offers Couture and Peinture and creates a couture plan', async () => {
+    const user = await openForm()
+    const select = screen.getByLabelText(/thème/i)
+    expect(
+      within(select).getByRole('option', { name: 'Couture' }),
+    ).toBeInTheDocument()
+    expect(
+      within(select).getByRole('option', { name: 'Peinture' }),
+    ).toBeInTheDocument()
+
+    const created: api.BoxPlan = {
+      ...existing,
+      id: 3,
+      theme: 'couture',
+      level: 1,
+      name: 'Couture debutant',
+      price_cents: 2490,
+    }
+    vi.mocked(api.createBoxPlan).mockResolvedValue(created)
+
+    await user.selectOptions(select, 'couture')
+    await user.selectOptions(screen.getByLabelText(/niveau/i), '1')
+    await user.type(screen.getByLabelText(/^nom$/i), 'Couture debutant')
+    await user.type(screen.getByLabelText(/prix/i), '24,90')
+    await user.click(screen.getByRole('button', { name: /enregistrer/i }))
+
+    await waitFor(() =>
+      expect(api.createBoxPlan).toHaveBeenCalledWith({
+        theme: 'couture',
+        level: 1,
+        name: 'Couture debutant',
+        description: null,
+        price_cents: 2490,
+        active: true,
+      }),
+    )
+    expect(await screen.findByText('Couture debutant')).toBeInTheDocument()
   })
 
   it('shows the Stripe error in the form and does not add the plan', async () => {

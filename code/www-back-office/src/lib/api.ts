@@ -64,7 +64,14 @@ export type CustomerDetail = CustomerSummary & {
   }[]
 }
 
-export const boxThemes = ['crochet', 'tricot', 'broderie', 'macrame'] as const
+export const boxThemes = [
+  'crochet',
+  'tricot',
+  'broderie',
+  'macrame',
+  'couture',
+  'peinture',
+] as const
 export type BoxTheme = (typeof boxThemes)[number]
 
 export type BoxPlan = {

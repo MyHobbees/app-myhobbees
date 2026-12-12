@@ -197,6 +197,27 @@ func TestBoxPlanStripeSync(t *testing.T) {
 	}
 }
 
+func TestBoxPlanCoutureAndPeintureCreateAndSyncToStripe(t *testing.T) {
+	pool := plansTestPool(t)
+	fake := newFakeStripe(t)
+	srv := plansServer(t)
+	token := tokenFor(t, 1, "admin@myhobbees.fr", false)
+
+	for _, theme := range []string{"couture", "peinture"} {
+		res := doJSON(t, http.MethodPost, srv.URL+"/box-plans", token, map[string]any{"theme": theme, "level": 1, "name": theme + " debutant", "price_cents": 2490})
+		if res.StatusCode != http.StatusCreated {
+			t.Fatalf("%s: expected 201, got %d", theme, res.StatusCode)
+		}
+		created := decodeJSON[boxPlanJSON](t, res)
+		if row := stripeRow(t, pool, "box_plans", created.ID); row.productID == "" || row.priceID == "" {
+			t.Fatalf("%s: stripe ids not stored: %+v", theme, row)
+		}
+	}
+	if n := len(fake.callsTo(http.MethodPost, "/v1/prices")); n != 2 {
+		t.Fatalf("expected 2 prices, got %d", n)
+	}
+}
+
 func TestBoxPlanStripeFailureSavesNothing(t *testing.T) {
 	pool := plansTestPool(t)
 	fake := newFakeStripe(t)
