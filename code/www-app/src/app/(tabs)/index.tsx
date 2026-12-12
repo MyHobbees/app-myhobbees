@@ -6,6 +6,7 @@ import Animated, { FadeInDown } from 'react-native-reanimated';
 
 import { CatalogueError, CatalogueLoading, CatalogueLocked } from '@/components/catalogue-state';
 import { NextBoxCard } from '@/components/next-box-card';
+import { PushOptInBanner } from '@/components/push-opt-in';
 import { ScreenHeader } from '@/components/screen-header';
 import { ResponsiveGrid } from '@/components/responsive-grid';
 import { ResponsiveColumns, SideColumn } from '@/components/responsive-columns';
@@ -114,6 +115,8 @@ export default function HomeScreen() {
       </SideColumn>
 
       <NextBoxCard />
+
+      <PushOptInBanner />
 
       {!data ? (
         status === 'error' ? <CatalogueError message={error} onRetry={load} /> : <CatalogueLoading />

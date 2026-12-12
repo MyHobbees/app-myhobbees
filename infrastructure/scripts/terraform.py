@@ -9,7 +9,7 @@ ENVIRONMENTS = ['stg', 'prd']
 SERVICE_SECRETS = {
     'fronts':   ['cloudfront_video_public_key'],
     'database': ['db_password'],
-    'api':      ['db_app_password', 'jwt_secret', 'admin_email', 'admin_password_hash', 'credential_share_secret', 'posthog_personal_api_key', 'posthog_project_id', 'github_actions_token', 'stripe_secret_key', 'stripe_webhook_secret', 'stripe_publishable_key', 'boxtal_access_key', 'boxtal_secret_key', 'boxtal_env', 'boxtal_offer_code', 'boxtal_from_address', 'boxtal_parcel', 'boxtal_auto_label', 'mail_enabled', 'mail_from', 'mail_reply_to', 'cloudfront_video_private_key', 'cloudfront_video_key_id']
+    'api':      ['db_app_password', 'jwt_secret', 'admin_email', 'admin_password_hash', 'credential_share_secret', 'posthog_personal_api_key', 'posthog_project_id', 'github_actions_token', 'stripe_secret_key', 'stripe_webhook_secret', 'stripe_publishable_key', 'boxtal_access_key', 'boxtal_secret_key', 'boxtal_env', 'boxtal_offer_code', 'boxtal_from_address', 'boxtal_parcel', 'boxtal_auto_label', 'mail_enabled', 'mail_from', 'mail_reply_to', 'webpush_vapid_public_key', 'webpush_vapid_private_key', 'cloudfront_video_private_key', 'cloudfront_video_key_id']
 }
 
 # Secrets not required for this (service, env): admin login, Boxtal labels, SES
@@ -18,8 +18,8 @@ SERVICE_SECRETS = {
 # video key id (assigned by AWS only once `fronts` has been applied once)
 # stay disabled until these are provided; Terraform falls back to the variable defaults.
 OPTIONAL_SECRETS = {
-    ('api', 'prd'): ['boxtal_access_key', 'boxtal_secret_key', 'boxtal_env', 'boxtal_offer_code', 'boxtal_from_address', 'boxtal_parcel', 'boxtal_auto_label', 'mail_enabled', 'mail_from', 'mail_reply_to', 'admin_email', 'admin_password_hash', 'posthog_personal_api_key', 'posthog_project_id', 'github_actions_token', 'cloudfront_video_key_id'],
-    ('api', 'stg'): ['boxtal_access_key', 'boxtal_secret_key', 'boxtal_env', 'boxtal_offer_code', 'boxtal_from_address', 'boxtal_parcel', 'boxtal_auto_label', 'mail_enabled', 'mail_from', 'mail_reply_to', 'posthog_personal_api_key', 'posthog_project_id', 'github_actions_token', 'cloudfront_video_key_id'],
+    ('api', 'prd'): ['boxtal_access_key', 'boxtal_secret_key', 'boxtal_env', 'boxtal_offer_code', 'boxtal_from_address', 'boxtal_parcel', 'boxtal_auto_label', 'mail_enabled', 'mail_from', 'mail_reply_to', 'webpush_vapid_public_key', 'webpush_vapid_private_key', 'admin_email', 'admin_password_hash', 'posthog_personal_api_key', 'posthog_project_id', 'github_actions_token', 'cloudfront_video_key_id'],
+    ('api', 'stg'): ['boxtal_access_key', 'boxtal_secret_key', 'boxtal_env', 'boxtal_offer_code', 'boxtal_from_address', 'boxtal_parcel', 'boxtal_auto_label', 'mail_enabled', 'mail_from', 'mail_reply_to', 'webpush_vapid_public_key', 'webpush_vapid_private_key', 'posthog_personal_api_key', 'posthog_project_id', 'github_actions_token', 'cloudfront_video_key_id'],
 }
 
 if len(sys.argv) != 3:

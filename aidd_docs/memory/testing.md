@@ -18,6 +18,7 @@
 
 - `cd code/api && go test ./...`; plan tests wipe `box_plans`/`subscription_plans`, so point them at a disposable Postgres with `TEST_DB_PORT` (default `5433`) and use the `httptest` fake Stripe (`newFakeStripe`, via `STRIPE_API_BASE`), never a real Stripe account
 - Notification tests (`internal/notifications`, `routes/app_notifications_test.go`) skip when Postgres or the `notifications` table (migration 027) is missing; apply all migrations to the disposable DB first
+- Web Push tests (`internal/webpush`, `routes/app_push_test.go`) need migration 028 and skip without it; they use `httptest` as push service (the real library encrypts and signs against it, no outside network) and VAPID/subscription keys generated at test time. Run with `-race`; `cd code/www-app && npm test` covers `src/lib/__tests__/web-push.test.ts`
 - `cd code/www-back-office && npm run test`
 
 ## Browser QA
