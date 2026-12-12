@@ -7,14 +7,13 @@ import { ThemedText } from '@/components/themed-text';
 import { ProgressBar } from '@/components/ui/progress-bar';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import { boxById } from '@/lib/mock/boxes';
-import { DifficultyLabels } from '@/lib/mock/gamification';
-import { themeById } from '@/lib/mock/themes';
-import { type Tutorial } from '@/lib/mock/tutorials';
+import { findBoxPlan, formatDuration, type CatalogueTutorial } from '@/lib/catalogue';
+import { themeById } from '@/lib/theme-style';
+import { useCatalogueStore } from '@/stores/use-catalogue-store';
 import { tutorialProgress, useProgressionStore } from '@/stores/use-progression-store';
 
 type TutorialCardProps = {
-  tutorial: Tutorial;
+  tutorial: CatalogueTutorial;
   wide?: boolean;
 };
 
@@ -22,9 +21,11 @@ export function TutorialCard({ tutorial, wide }: TutorialCardProps) {
   const router = useRouter();
   const theme = useTheme();
   const stepsDone = useProgressionStore((s) => s.stepsDone);
-  const download = useProgressionStore((s) => s.downloads[tutorial.id]);
-  const boxTheme = themeById(boxById(tutorial.boxId)?.themeId ?? '');
-  const progress = tutorialProgress(stepsDone, tutorial.id);
+  const tutorialKey = String(tutorial.id);
+  const download = useProgressionStore((s) => s.downloads[tutorialKey]);
+  const boxPlan = useCatalogueStore((s) => findBoxPlan(s.data, tutorial.boxPlanId));
+  const boxTheme = themeById(boxPlan?.theme ?? '');
+  const progress = tutorialProgress(stepsDone, tutorialKey);
 
   return (
     <Pressable
@@ -51,7 +52,7 @@ export function TutorialCard({ tutorial, wide }: TutorialCardProps) {
           {tutorial.title}
         </ThemedText>
         <ThemedText type="small" themeColor="textSecondary">
-          {tutorial.durationMin} min · {DifficultyLabels[tutorial.level]} · +{tutorial.xp} XP
+          {[formatDuration(tutorial.durationSec), `+${tutorial.xp} XP`].filter(Boolean).join(' · ')}
         </ThemedText>
         <ProgressBar progress={progress} height={4} />
       </View>

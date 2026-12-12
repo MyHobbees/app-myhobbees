@@ -216,7 +216,8 @@ func TestStripeWebhook_CheckoutSessionCompleted_OneOff(t *testing.T) {
 		"customer_details": map[string]any{
 			"email": uniqueID("oneoff-test") + "@test.invalid",
 		},
-		"metadata": map[string]any{"box_plan_id": fmt.Sprintf("%d", boxPlanID)},
+		"metadata":      map[string]any{"box_plan_id": fmt.Sprintf("%d", boxPlanID)},
+		"total_details": map[string]any{"amount_tax": 498},
 	})
 
 	rec := postWebhook(t, body)
@@ -243,6 +244,14 @@ func TestStripeWebhook_CheckoutSessionCompleted_OneOff(t *testing.T) {
 	}
 	if subscriptionID != nil {
 		t.Fatalf("expected subscription_id NULL, got %v", *subscriptionID)
+	}
+
+	var taxCents *int32
+	if err := pool.QueryRow(context.Background(), `SELECT tax_cents FROM orders WHERE stripe_payment_intent_id = $1`, paymentIntentID).Scan(&taxCents); err != nil {
+		t.Fatalf("query tax_cents: %v", err)
+	}
+	if taxCents == nil || *taxCents != 498 {
+		t.Fatalf("expected tax_cents 498, got %v", taxCents)
 	}
 }
 

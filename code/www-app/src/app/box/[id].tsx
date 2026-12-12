@@ -3,6 +3,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { ArrowLeft } from 'lucide-react-native';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { CatalogueError, CatalogueLoading, CatalogueLocked } from '@/components/catalogue-state';
 import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
 import { TutorialCard } from '@/components/tutorial-card';
@@ -12,19 +13,36 @@ import { SectionHeader } from '@/components/ui/section-header';
 import { StarRating } from '@/components/ui/star-rating';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import { boxById } from '@/lib/mock/boxes';
-import { themeById } from '@/lib/mock/themes';
-import { tutorialsByBox } from '@/lib/mock/tutorials';
+import { findBoxPlan, tutorialsOfBox } from '@/lib/catalogue';
+import { themeById } from '@/lib/theme-style';
+import { useCatalogue } from '@/stores/use-catalogue-store';
 import { boxCompletion, useProgressionStore } from '@/stores/use-progression-store';
 
 export default function BoxScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const theme = useTheme();
-  const box = boxById(id ?? '');
+  const { data, status, error, load } = useCatalogue();
+  const box = findBoxPlan(data, id);
 
   const stepsDone = useProgressionStore((s) => s.stepsDone);
-  const rating = useProgressionStore((s) => (box ? s.ratings[box.id] : undefined));
+  const rating = useProgressionStore((s) => (box ? s.ratings[String(box.id)] : undefined));
+
+  if (!data) {
+    return (
+      <Screen withTabInset={false}>
+        {status === 'error' ? <CatalogueError message={error} onRetry={load} /> : <CatalogueLoading />}
+      </Screen>
+    );
+  }
+
+  if (data.locked) {
+    return (
+      <Screen withTabInset={false}>
+        <CatalogueLocked />
+      </Screen>
+    );
+  }
 
   if (!box) {
     return (
@@ -37,9 +55,9 @@ export default function BoxScreen() {
     );
   }
 
-  const boxTheme = themeById(box.themeId);
+  const boxTheme = themeById(box.theme);
   const completion = boxCompletion(stepsDone, box.id);
-  const boxTutorials = tutorialsByBox(box.id);
+  const boxTutorials = tutorialsOfBox(data, box.id);
 
   return (
     <Screen withTabInset={false}>
@@ -49,10 +67,10 @@ export default function BoxScreen() {
         </Pressable>
         <Text style={styles.heroEmoji}>{boxTheme.emoji}</Text>
         <ThemedText type="small" style={styles.onGradientMuted}>
-          {box.monthLabel} · {boxTheme.name}
+          {boxTheme.name} · Niveau {box.level}
         </ThemedText>
         <ThemedText type="subtitle" style={styles.heroTitle}>
-          {box.title}
+          {box.name}
         </ThemedText>
         <View style={styles.heroProgress}>
           <ProgressBar progress={completion} color="#ffffff" trackColor="rgba(255,255,255,0.25)" />

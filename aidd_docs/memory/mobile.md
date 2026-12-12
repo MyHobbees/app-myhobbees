@@ -27,7 +27,8 @@ flowchart LR
 ## State and storage
 
 - `zustand` stores (`src/stores/use-profile-store.ts`, `use-progression-store.ts`) hold profile and progression (XP, badges, downloads, ratings) in memory only, with no `persist` middleware — state resets on app restart
-- All data comes from static fixtures in `src/lib/mock/`; the app does not call the Go API yet
+- The community tab, topic and new-topic screens call `/v1/app/forum` through `src/lib/forum-api.ts` and `src/stores/use-forum-store.ts` (cursor-paginated feeds, optimistic likes with rollback, photo uploads through pre-signed PUT with progress)
+- Everything else still comes from static fixtures in `src/lib/mock/`
 
 ## Build and release
 
