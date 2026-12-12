@@ -1,16 +1,17 @@
 import * as ImagePicker from 'expo-image-picker';
-import { useRouter } from 'expo-router';
+import { Stack, useRouter } from 'expo-router';
+import { ImagePlus } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
-import { ThemedText } from '@/components/themed-text';
-import { AppButton } from '@/components/ui/app-button';
-import { AppInput } from '@/components/ui/app-input';
-import { Avatar } from '@/components/ui/avatar';
-import { MaxContentWidth, Spacing } from '@/constants/theme';
-import { useTheme } from '@/hooks/use-theme';
+import { CText } from '@/components/community/c-text';
+import { FormField } from '@/components/community/form-field';
+import { InitialsAvatar } from '@/components/community/initials-avatar';
+import { PillButton } from '@/components/community/pill-button';
+import { TopBar } from '@/components/community/top-bar';
+import { CommunityColors, CommunityRadius } from '@/constants/community-style';
 import { ApiError, profileApi, uploadAvatar, type AppProfile } from '@/lib/api';
-import { initialsOf, isValidUsername, paletteColorFor, USERNAME_ERROR, validateAvatarAsset } from '@/lib/avatar';
+import { isValidUsername, USERNAME_ERROR, validateAvatarAsset } from '@/lib/avatar';
 import { useAuthStore } from '@/stores/use-auth-store';
 import { useProfileStore } from '@/stores/use-profile-store';
 
@@ -18,7 +19,6 @@ type PickedAvatar = { uri: string; contentType: string };
 
 export default function EditProfileScreen() {
   const router = useRouter();
-  const theme = useTheme();
   const avatarUri = useProfileStore((s) => s.avatarUri);
   const setAvatarUri = useProfileStore((s) => s.setAvatarUri);
   const authUser = useAuthStore((s) => s.user);
@@ -97,64 +97,74 @@ export default function EditProfileScreen() {
   const name = displayName || authUser?.displayName || username;
 
   return (
-    <ScrollView style={{ backgroundColor: theme.background }} contentContainerStyle={styles.scroll}>
-      <View style={styles.inner}>
-        <View style={styles.avatarBlock}>
-          <Avatar
-            uri={picked?.uri ?? avatarUri}
-            initials={initialsOf(name)}
-            backgroundColor={paletteColorFor(username)}
-            size={92}
+    <View style={styles.page}>
+      <Stack.Screen options={{ headerShown: false }} />
+      <TopBar title="Mes informations" titleSize="h4" close />
+      <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
+        <View style={styles.inner}>
+          <View style={styles.avatarBlock}>
+            <InitialsAvatar name={name} uri={picked?.uri ?? avatarUri} size={96} color={CommunityColors.yellow500} />
+            <PillButton label="Choisir une photo" variant="secondary" icon={ImagePlus} onPress={pickAvatar} />
+          </View>
+
+          <View style={styles.card}>
+            <FormField label="Nom affiché" value={displayName} onChangeText={setDisplayName} maxLength={60} />
+            <FormField
+              label="Pseudo dans la ruche"
+              value={username}
+              onChangeText={setUsername}
+              autoCapitalize="none"
+              autoCorrect={false}
+              maxLength={30}
+            />
+            <FormField label="E-mail" value={email} editable={false} />
+          </View>
+
+          {error ? (
+            <CText variant="small" color={CommunityColors.red700}>
+              {error}
+            </CText>
+          ) : null}
+
+          <PillButton
+            label={saving ? 'Enregistrement…' : 'Enregistrer'}
+            height={48}
+            onPress={save}
+            disabled={saving}
+            style={styles.save}
           />
-          <AppButton label="📷 Choisir une photo" variant="secondary" small onPress={pickAvatar} />
         </View>
-
-        <View style={styles.field}>
-          <ThemedText type="small" themeColor="textSecondary">
-            Nom affiché
-          </ThemedText>
-          <AppInput value={displayName} onChangeText={setDisplayName} maxLength={60} />
-        </View>
-        <View style={styles.field}>
-          <ThemedText type="small" themeColor="textSecondary">
-            Nom d&apos;utilisateur (ruche)
-          </ThemedText>
-          <AppInput value={username} onChangeText={setUsername} autoCapitalize="none" autoCorrect={false} maxLength={30} />
-        </View>
-        <View style={styles.field}>
-          <ThemedText type="small" themeColor="textSecondary">
-            Email
-          </ThemedText>
-          <AppInput value={email} editable={false} />
-        </View>
-
-        {error ? (
-          <ThemedText type="small" style={{ color: theme.brand }}>
-            {error}
-          </ThemedText>
-        ) : null}
-
-        <AppButton label={saving ? 'Enregistrement…' : 'Enregistrer'} onPress={save} disabled={saving} />
-      </View>
-    </ScrollView>
+      </ScrollView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  page: {
+    flex: 1,
+    backgroundColor: CommunityColors.cream,
+  },
   scroll: {
-    padding: Spacing.three,
+    paddingHorizontal: 20,
+    paddingBottom: 32,
     alignItems: 'center',
   },
   inner: {
     width: '100%',
-    maxWidth: MaxContentWidth,
-    gap: Spacing.three,
+    maxWidth: 560,
+    gap: 16,
   },
   avatarBlock: {
     alignItems: 'center',
-    gap: Spacing.three,
+    gap: 12,
   },
-  field: {
-    gap: Spacing.one,
+  card: {
+    backgroundColor: CommunityColors.white,
+    borderRadius: CommunityRadius.card,
+    padding: 16,
+    gap: 14,
+  },
+  save: {
+    alignSelf: 'stretch',
   },
 });
