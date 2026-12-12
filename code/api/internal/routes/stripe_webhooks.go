@@ -175,6 +175,14 @@ func (s checkoutSessionPayload) shipping() shippingAddress {
 }
 
 func upsertCustomer(ctx context.Context, tx pgx.Tx, stripeCustomerID, email, name string, ship shippingAddress) (int64, error) {
+	if _, err := tx.Exec(ctx, `
+		UPDATE customers SET stripe_customer_id = $2
+		WHERE email = $1 AND stripe_customer_id <> $2
+			AND NOT EXISTS (SELECT 1 FROM customers WHERE stripe_customer_id = $2)
+	`, email, stripeCustomerID); err != nil {
+		return 0, err
+	}
+
 	var id int64
 	err := tx.QueryRow(ctx, `
 		INSERT INTO customers (email, stripe_customer_id, name, shipping_name, shipping_line1, shipping_line2, shipping_postal_code, shipping_city, shipping_state, shipping_country)
