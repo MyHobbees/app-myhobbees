@@ -127,6 +127,13 @@ type stripeShippingDetails struct {
 	} `json:"address"`
 }
 
+func (s checkoutSessionPayload) taxCents() *int64 {
+	if s.TotalDetails == nil {
+		return nil
+	}
+	return &s.TotalDetails.AmountTax
+}
+
 type checkoutSessionPayload struct {
 	ID              string `json:"id"`
 	Mode            string `json:"mode"`
@@ -135,12 +142,15 @@ type checkoutSessionPayload struct {
 		Email string `json:"email"`
 		Name  string `json:"name"`
 	} `json:"customer_details"`
-	PaymentIntent   string                 `json:"payment_intent"`
-	Subscription    string                 `json:"subscription"`
-	Invoice         string                 `json:"invoice"`
-	PaymentStatus   string                 `json:"payment_status"`
-	AmountTotal     *int64                 `json:"amount_total"`
-	AmountSubtotal  *int64                 `json:"amount_subtotal"`
+	PaymentIntent  string `json:"payment_intent"`
+	Subscription   string `json:"subscription"`
+	Invoice        string `json:"invoice"`
+	PaymentStatus  string `json:"payment_status"`
+	AmountTotal    *int64 `json:"amount_total"`
+	AmountSubtotal *int64 `json:"amount_subtotal"`
+	TotalDetails   *struct {
+		AmountTax int64 `json:"amount_tax"`
+	} `json:"total_details"`
 	Currency        string                 `json:"currency"`
 	Metadata        map[string]string      `json:"metadata"`
 	ShippingDetails *stripeShippingDetails `json:"shipping_details"`
@@ -231,13 +241,13 @@ func handleCheckoutSessionCompleted(ctx context.Context, tx pgx.Tx, raw json.Raw
 		var orderID int64
 		err = tx.QueryRow(ctx, `
 			INSERT INTO orders (box_plan_id, customer_id, order_type, stripe_payment_intent_id, amount_cents, currency,
-				shipping_name, shipping_line1, shipping_line2, shipping_postal_code, shipping_city, shipping_state, shipping_country)
-			VALUES ($1, $2, 'one_off', $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+				shipping_name, shipping_line1, shipping_line2, shipping_postal_code, shipping_city, shipping_state, shipping_country, tax_cents)
+			VALUES ($1, $2, 'one_off', $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
 			ON CONFLICT (stripe_payment_intent_id) DO NOTHING
 			RETURNING id
 		`, items[0].BoxPlanID, customerID, session.PaymentIntent, session.AmountTotal, nullIfEmpty(session.Currency),
 			nullIfEmpty(ship.Name), nullIfEmpty(ship.Line1), nullIfEmpty(ship.Line2), nullIfEmpty(ship.PostalCode),
-			nullIfEmpty(ship.City), nullIfEmpty(ship.State), nullIfEmpty(ship.Country)).Scan(&orderID)
+			nullIfEmpty(ship.City), nullIfEmpty(ship.State), nullIfEmpty(ship.Country), session.taxCents()).Scan(&orderID)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return provisionAppUserIfPaid(ctx, tx, customerID, session.PaymentStatus)
 		}
@@ -311,6 +321,8 @@ func handleCheckoutSessionCompleted(ctx context.Context, tx pgx.Tx, raw json.Raw
 		}
 
 		subscriptionAmount := session.AmountTotal
+		subscriptionTax := session.taxCents()
+		var boxesTax *int64
 		var boxesTotal, boxesPaid int64
 		for _, item := range boxes {
 			boxesTotal += int64(item.Quantity) * int64(item.UnitCents)
@@ -326,31 +338,36 @@ func handleCheckoutSessionCompleted(ctx context.Context, tx pgx.Tx, raw json.Raw
 			}
 			remainder := total - boxesPaid
 			subscriptionAmount = &remainder
+			if subscriptionTax != nil && total > 0 {
+				boxesShare := (*subscriptionTax*boxesPaid + total/2) / total
+				remainderTax := *subscriptionTax - boxesShare
+				subscriptionTax, boxesTax = &remainderTax, &boxesShare
+			}
 		}
 
-		if err := createSubscriptionOrder(ctx, tx, localSubscriptionID, customerID, kind, nil, 1, session.Invoice, subscriptionAmount, session.Currency); err != nil {
+		if err := createSubscriptionOrder(ctx, tx, localSubscriptionID, customerID, kind, nil, 1, session.Invoice, subscriptionAmount, subscriptionTax, session.Currency); err != nil {
 			return err
 		}
 		if len(boxes) == 0 {
 			return nil
 		}
-		return createCartBoxOrder(ctx, tx, customerID, session.ID, boxes, boxesPaid, session.Currency, ship)
+		return createCartBoxOrder(ctx, tx, customerID, session.ID, boxes, boxesPaid, boxesTax, session.Currency, ship)
 	}
 
 	return nil
 }
 
-func createCartBoxOrder(ctx context.Context, tx pgx.Tx, customerID int64, checkoutSessionID string, items []cartItem, totalCents int64, currency string, ship shippingAddress) error {
+func createCartBoxOrder(ctx context.Context, tx pgx.Tx, customerID int64, checkoutSessionID string, items []cartItem, totalCents int64, taxCents *int64, currency string, ship shippingAddress) error {
 	var orderID int64
 	err := tx.QueryRow(ctx, `
 		INSERT INTO orders (box_plan_id, customer_id, order_type, stripe_checkout_session_id, amount_cents, currency,
-			shipping_name, shipping_line1, shipping_line2, shipping_postal_code, shipping_city, shipping_state, shipping_country)
-		VALUES ($1, $2, 'one_off', $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+			shipping_name, shipping_line1, shipping_line2, shipping_postal_code, shipping_city, shipping_state, shipping_country, tax_cents)
+		VALUES ($1, $2, 'one_off', $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
 		ON CONFLICT (stripe_checkout_session_id) DO NOTHING
 		RETURNING id
 	`, items[0].BoxPlanID, customerID, checkoutSessionID, totalCents, nullIfEmpty(currency),
 		nullIfEmpty(ship.Name), nullIfEmpty(ship.Line1), nullIfEmpty(ship.Line2), nullIfEmpty(ship.PostalCode),
-		nullIfEmpty(ship.City), nullIfEmpty(ship.State), nullIfEmpty(ship.Country)).Scan(&orderID)
+		nullIfEmpty(ship.City), nullIfEmpty(ship.State), nullIfEmpty(ship.Country), taxCents).Scan(&orderID)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil
 	}
@@ -370,9 +387,12 @@ func createCartBoxOrder(ctx context.Context, tx pgx.Tx, customerID int64, checko
 }
 
 type invoicePayload struct {
-	ID            string `json:"id"`
-	AmountPaid    *int64 `json:"amount_paid"`
-	AmountDue     *int64 `json:"amount_due"`
+	ID         string `json:"id"`
+	AmountPaid *int64 `json:"amount_paid"`
+	AmountDue  *int64 `json:"amount_due"`
+	TotalTaxes []struct {
+		Amount int64 `json:"amount"`
+	} `json:"total_taxes"`
 	Currency      string `json:"currency"`
 	BillingReason string `json:"billing_reason"`
 	Parent        *struct {
@@ -381,6 +401,17 @@ type invoicePayload struct {
 		} `json:"subscription_details"`
 	} `json:"parent"`
 	NextPaymentAttempt *int64 `json:"next_payment_attempt"`
+}
+
+func (i invoicePayload) taxCents() *int64 {
+	if i.TotalTaxes == nil {
+		return nil
+	}
+	var sum int64
+	for _, t := range i.TotalTaxes {
+		sum += t.Amount
+	}
+	return &sum
 }
 
 func invoiceSubscriptionID(raw json.RawMessage) (string, error) {
@@ -435,12 +466,12 @@ func handleInvoicePaid(ctx context.Context, tx pgx.Tx, raw json.RawMessage) erro
 		}
 	}
 
-	return createSubscriptionOrder(ctx, tx, localSubscriptionID, customerID, kind, theme, currentLevel, invoice.ID, invoice.AmountPaid, invoice.Currency)
+	return createSubscriptionOrder(ctx, tx, localSubscriptionID, customerID, kind, theme, currentLevel, invoice.ID, invoice.AmountPaid, invoice.taxCents(), invoice.Currency)
 }
 
 // --- Subscription order creation ---
 
-func createSubscriptionOrder(ctx context.Context, tx pgx.Tx, localSubscriptionID, customerID int64, kind string, theme *string, currentLevel int, invoiceID string, amountCents *int64, currency string) error {
+func createSubscriptionOrder(ctx context.Context, tx pgx.Tx, localSubscriptionID, customerID int64, kind string, theme *string, currentLevel int, invoiceID string, amountCents, taxCents *int64, currency string) error {
 	if kind == "app_only" {
 		return nil
 	}
@@ -467,12 +498,12 @@ func createSubscriptionOrder(ctx context.Context, tx pgx.Tx, localSubscriptionID
 
 	tag, err := tx.Exec(ctx, `
 		INSERT INTO orders (box_plan_id, subscription_id, customer_id, order_type, stripe_invoice_id, amount_cents, currency,
-			shipping_name, shipping_line1, shipping_line2, shipping_postal_code, shipping_city, shipping_state, shipping_country)
+			shipping_name, shipping_line1, shipping_line2, shipping_postal_code, shipping_city, shipping_state, shipping_country, tax_cents)
 		SELECT $1, $2, $3, 'subscription', $4, $5, $6,
-			shipping_name, shipping_line1, shipping_line2, shipping_postal_code, shipping_city, shipping_state, shipping_country
+			shipping_name, shipping_line1, shipping_line2, shipping_postal_code, shipping_city, shipping_state, shipping_country, $7
 		FROM customers WHERE id = $3
 		ON CONFLICT (stripe_invoice_id) DO NOTHING
-	`, boxPlanID, localSubscriptionID, customerID, invoiceID, amountCents, nullIfEmpty(currency))
+	`, boxPlanID, localSubscriptionID, customerID, invoiceID, amountCents, nullIfEmpty(currency), taxCents)
 	if err != nil {
 		return err
 	}

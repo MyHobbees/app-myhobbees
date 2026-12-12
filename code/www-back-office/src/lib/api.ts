@@ -186,6 +186,7 @@ export type OrderDetail = OrderSummary & {
   }
   subtotal: Money
   shippingTotal: Money
+  taxTotal: Money
   lineItems: {
     title: string
     quantity: number
