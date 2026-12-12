@@ -73,3 +73,13 @@ output "app_cert_validation_type" {
 output "app_cert_arn" {
   value = aws_acm_certificate.App.arn
 }
+
+resource "aws_acm_certificate_validation" "App" {
+  provider                = aws.us_east_1
+  certificate_arn         = aws_acm_certificate.App.arn
+  validation_record_fqdns = [tolist(aws_acm_certificate.App.domain_validation_options)[0].resource_record_name]
+
+  timeouts {
+    create = "10m"
+  }
+}

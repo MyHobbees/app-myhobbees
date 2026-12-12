@@ -40,6 +40,7 @@ resource "aws_cloudfront_distribution" "App" {
   default_root_object = "index.html"
   enabled             = true
   is_ipv6_enabled     = true
+  aliases             = [var.app_domain]
 
   origin {
     domain_name = aws_s3_bucket_website_configuration.App.website_endpoint
@@ -86,9 +87,14 @@ resource "aws_cloudfront_distribution" "App" {
   }
 
   viewer_certificate {
-    cloudfront_default_certificate = true
-    minimum_protocol_version       = "TLSv1.1_2016"
+    acm_certificate_arn      = aws_acm_certificate_validation.App.certificate_arn
+    ssl_support_method       = "sni-only"
+    minimum_protocol_version = "TLSv1.2_2021"
   }
+}
+
+locals {
+  app_origins = distinct([var.app_endpoint, "https://${aws_cloudfront_distribution.App.domain_name}"])
 }
 
 output "app_endpoint" {

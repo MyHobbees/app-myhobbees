@@ -39,7 +39,7 @@ variable "app_domain" {
 }
 
 variable "app_endpoint" {
-  default = "https://d11j0hqi56qruk.cloudfront.net"
+  default = "https://app.myhobbees.fr"
 }
 
 variable "shop_endpoint" {
@@ -233,7 +233,7 @@ variable "www_shop_base_url" {
 }
 
 variable "www_app_base_url" {
-  default = "https://www.myhobbees.fr"
+  default = "https://app.myhobbees.fr"
 }
 
 variable "api_url" {

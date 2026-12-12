@@ -39,7 +39,7 @@ variable "app_domain" {
 }
 
 variable "app_endpoint" {
-  default = "https://d1r0g3y5j3csmo.cloudfront.net"
+  default = "https://app-stg.myhobbees.fr"
 }
 
 variable "shop_endpoint" {
@@ -233,7 +233,7 @@ variable "www_shop_base_url" {
 }
 
 variable "www_app_base_url" {
-  default = "https://my-hobbees-shop-git-dev-dimitri-zindovics-projects.vercel.app"
+  default = "https://app-stg.myhobbees.fr"
 }
 
 variable "api_url" {

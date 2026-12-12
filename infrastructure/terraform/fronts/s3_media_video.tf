@@ -43,7 +43,7 @@ resource "aws_s3_bucket_cors_configuration" "MediaVideo" {
   cors_rule {
     allowed_headers = ["*"]
     allowed_methods = ["PUT"]
-    allowed_origins = [var.back_office_endpoint, var.app_endpoint, "https://${var.back_office_domain}"]
+    allowed_origins = concat([var.back_office_endpoint, "https://${var.back_office_domain}"], local.app_origins)
     expose_headers  = ["ETag"]
     max_age_seconds = 3000
   }
@@ -86,7 +86,7 @@ resource "aws_cloudfront_response_headers_policy" "MediaVideo" {
     }
 
     access_control_allow_origins {
-      items = [var.app_endpoint]
+      items = local.app_origins
     }
 
     access_control_expose_headers {
