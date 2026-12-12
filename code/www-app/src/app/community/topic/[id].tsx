@@ -18,7 +18,7 @@ import { AppInput } from '@/components/ui/app-input';
 import { Avatar } from '@/components/ui/avatar';
 import { MaxContentWidth, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import { themeById } from '@/lib/mock/themes';
+import { themeById } from '@/lib/theme-style';
 import { presetAvatars } from '@/lib/mock/user';
 import { timeAgo } from '@/lib/utils';
 import { useForumStore } from '@/stores/use-forum-store';

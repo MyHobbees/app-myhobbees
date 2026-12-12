@@ -8,7 +8,7 @@ import { TopicCard } from '@/components/topic-card';
 import { AppButton } from '@/components/ui/app-button';
 import { Chip } from '@/components/ui/chip';
 import { Spacing } from '@/constants/theme';
-import { boxThemes } from '@/lib/mock/themes';
+import { boxThemes } from '@/lib/theme-style';
 import { useForumStore } from '@/stores/use-forum-store';
 
 export default function CommunityScreen() {

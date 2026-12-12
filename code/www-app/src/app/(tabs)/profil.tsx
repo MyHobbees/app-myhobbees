@@ -14,6 +14,7 @@ import { SectionHeader } from '@/components/ui/section-header';
 import { Fonts, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { presetAvatars } from '@/lib/mock/user';
+import { useCatalogue } from '@/stores/use-catalogue-store';
 import { useProfileStore } from '@/stores/use-profile-store';
 import { completedTutorialsCount, useProgressionStore } from '@/stores/use-progression-store';
 
@@ -23,6 +24,7 @@ export default function ProfileScreen() {
   const profile = useProfileStore();
   const progress = useProgressionStore((s) => s.progress);
   const refresh = useProgressionStore((s) => s.refresh);
+  useCatalogue();
   const stepsDone = useProgressionStore((s) => s.stepsDone);
 
   useEffect(() => {

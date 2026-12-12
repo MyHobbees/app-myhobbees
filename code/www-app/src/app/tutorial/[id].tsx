@@ -1,48 +1,102 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { ArrowLeft, Check, Download } from 'lucide-react-native';
-import { useState } from 'react';
-import { Platform, Pressable, StyleSheet, View } from 'react-native';
-import { WebView } from 'react-native-webview';
+import { useCallback, useEffect, useState } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { CelebrationModal } from '@/components/celebration-modal';
 import { RatingModal } from '@/components/rating-modal';
+import { CatalogueError, CatalogueLoading, CatalogueLocked } from '@/components/catalogue-state';
 import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
 import { AppButton } from '@/components/ui/app-button';
 import { ProgressBar } from '@/components/ui/progress-bar';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import { boxById } from '@/lib/mock/boxes';
-import { DifficultyLabels } from '@/lib/mock/gamification';
-import { themeById } from '@/lib/mock/themes';
-import { tutorialById } from '@/lib/mock/tutorials';
+import { ApiError } from '@/lib/api';
+import { catalogueApi, findBoxPlan, formatDuration, type TutorialDetail } from '@/lib/catalogue';
+import { themeById } from '@/lib/theme-style';
+import { useCatalogueStore } from '@/stores/use-catalogue-store';
 import { tutorialProgress, useProgressionStore } from '@/stores/use-progression-store';
+
+const EMPTY_STEPS: string[] = [];
 
 export default function TutorialScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const theme = useTheme();
-  const tutorial = tutorialById(id ?? '');
-  const box = tutorial ? boxById(tutorial.boxId) : undefined;
+  const tutorialKey = id ?? '';
+  const [tutorial, setTutorial] = useState<TutorialDetail | null>(null);
+  const [failure, setFailure] = useState<ApiError | null>(null);
+  const [loading, setLoading] = useState(true);
+  const box = useCatalogueStore((s) => findBoxPlan(s.data, tutorial?.boxPlanId));
 
-  const stepsDone = useProgressionStore((s) => s.stepsDone[id ?? ''] ?? []);
-  const download = useProgressionStore((s) => s.downloads[id ?? '']);
+  const stepsDone = useProgressionStore((s) => s.stepsDone[tutorialKey] ?? EMPTY_STEPS);
+  const download = useProgressionStore((s) => s.downloads[tutorialKey]);
   const completeStep = useProgressionStore((s) => s.completeStep);
   const celebration = useProgressionStore((s) => s.celebration);
   const dismissCelebration = useProgressionStore((s) => s.dismissCelebration);
+  const hydrateSteps = useProgressionStore((s) => s.hydrateSteps);
   const startDownload = useProgressionStore((s) => s.startDownload);
   const rateBox = useProgressionStore((s) => s.rateBox);
-  const alreadyRated = useProgressionStore((s) => Boolean(box && s.ratings[box.id]));
+  const alreadyRated = useProgressionStore((s) => Boolean(box && s.ratings[String(box.id)]));
 
   const [ratingVisible, setRatingVisible] = useState(false);
   const [stepError, setStepError] = useState<string | null>(null);
 
-  const player = useVideoPlayer(tutorial?.videoUrl ?? '', (p) => {
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    let cancelled = false;
+    catalogueApi
+      .tutorial(tutorialKey)
+      .then((detail) => {
+        if (cancelled) return;
+        setTutorial(detail);
+        setFailure(null);
+        setLoading(false);
+        hydrateSteps(tutorialKey, detail.progress.completedStepIds.map(String));
+        const catalogue = useCatalogueStore.getState();
+        if (!catalogue.data && catalogue.status === 'idle') void catalogue.load();
+      })
+      .catch((error) => {
+        if (cancelled) return;
+        setFailure(error instanceof ApiError ? error : new ApiError(0, 'Chargement impossible'));
+        setTutorial(null);
+        setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [tutorialKey, attempt, hydrateSteps]);
+
+  const retry = useCallback(() => {
+    setLoading(true);
+    setFailure(null);
+    setAttempt((n) => n + 1);
+  }, []);
+
+  const player = useVideoPlayer(tutorial?.video?.url ?? null, (p) => {
     p.loop = false;
   });
 
-  if (!tutorial || !box) {
+  if (loading && !tutorial) {
+    return (
+      <Screen withTabInset={false}>
+        <CatalogueLoading />
+      </Screen>
+    );
+  }
+
+  if (failure?.status === 403) {
+    return (
+      <Screen withTabInset={false}>
+        <CatalogueLocked />
+      </Screen>
+    );
+  }
+
+  if (failure?.status === 404) {
     return (
       <Screen withTabInset={false}>
         <ThemedText type="small" themeColor="textSecondary">
@@ -53,13 +107,22 @@ export default function TutorialScreen() {
     );
   }
 
-  const boxTheme = themeById(box.themeId);
-  const progress = tutorialProgress({ [tutorial.id]: stepsDone }, tutorial.id);
+  if (!tutorial || failure) {
+    return (
+      <Screen withTabInset={false}>
+        <CatalogueError message={failure?.message} onRetry={retry} />
+      </Screen>
+    );
+  }
+
+  const boxTheme = themeById(box?.theme ?? '');
+  const progress = tutorialProgress({ [tutorialKey]: stepsDone }, tutorialKey);
 
   async function onCompleteStep(stepId: string) {
     setStepError(null);
     try {
-      await completeStep(tutorial!.id, stepId);
+      const result = await completeStep(tutorialKey, stepId);
+      if (result?.tutorialCompleted) void useCatalogueStore.getState().load();
     } catch (error) {
       setStepError(error instanceof Error ? error.message : 'Erreur');
     }
@@ -76,19 +139,7 @@ export default function TutorialScreen() {
   return (
     <Screen withTabInset={false}>
       <View style={styles.videoWrap}>
-        {tutorial.youtubeId && Platform.OS !== 'web' ? (
-          <WebView
-            style={styles.video}
-            originWhitelist={['*']}
-            source={{
-              baseUrl: 'https://www.myhobbees.com',
-              html: `<!DOCTYPE html><html><head><meta name="viewport" content="initial-scale=1.0, maximum-scale=1.0"/><style>html,body{margin:0;padding:0;height:100%;background:#000;overflow:hidden}iframe{position:absolute;inset:0;width:100%;height:100%;border:0}</style></head><body><iframe src="https://www.youtube.com/embed/${tutorial.youtubeId}?playsinline=1&rel=0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe></body></html>`,
-            }}
-            allowsFullscreenVideo
-            allowsInlineMediaPlayback
-            mediaPlaybackRequiresUserAction={false}
-          />
-        ) : (
+        {tutorial.video ? (
           <VideoView
             player={player}
             style={styles.video}
@@ -96,6 +147,12 @@ export default function TutorialScreen() {
             contentFit="cover"
             fullscreenOptions={{ enable: true }}
           />
+        ) : (
+          <View style={[styles.video, styles.noVideo]}>
+            <ThemedText type="small" style={styles.noVideoText}>
+              Vidéo bientôt disponible
+            </ThemedText>
+          </View>
         )}
         <Pressable
           onPress={() => router.back()}
@@ -106,16 +163,18 @@ export default function TutorialScreen() {
 
       <View style={styles.headerBlock}>
         <ThemedText type="small" style={{ color: theme.brand }}>
-          {boxTheme.emoji} {box.title} · {box.monthLabel}
+          {boxTheme.emoji} {box?.name ?? boxTheme.name}
         </ThemedText>
         <ThemedText type="subtitle" style={styles.title}>
           {tutorial.title}
         </ThemedText>
         <ThemedText type="small" themeColor="textSecondary">
-          {tutorial.description}
+          {tutorial.description ?? ''}
         </ThemedText>
         <View style={styles.metaRow}>
-          {[`⏱ ${tutorial.durationMin} min`, DifficultyLabels[tutorial.level], `+${tutorial.xp} XP`].map((meta) => (
+          {[formatDuration(tutorial.durationSec) ? `⏱ ${formatDuration(tutorial.durationSec)}` : null, `+${tutorial.xp} XP`]
+            .filter((meta): meta is string => Boolean(meta))
+            .map((meta) => (
             <View key={meta} style={[styles.metaChip, { backgroundColor: theme.backgroundElement }]}>
               <ThemedText type="small" themeColor="textSecondary" style={styles.metaText}>
                 {meta}
@@ -149,7 +208,7 @@ export default function TutorialScreen() {
             <ThemedText type="small" themeColor="textSecondary" style={styles.downloadLabel}>
               Regarder sans connexion
             </ThemedText>
-            <AppButton label="Télécharger" variant="secondary" small onPress={() => startDownload(tutorial.id)} />
+            <AppButton label="Télécharger" variant="secondary" small onPress={() => startDownload(tutorialKey)} />
           </>
         )}
       </View>
@@ -171,11 +230,11 @@ export default function TutorialScreen() {
         )}
 
         {tutorial.steps.map((step, index) => {
-          const done = stepsDone.includes(step.id);
+          const done = stepsDone.includes(String(step.id));
           return (
             <Pressable
               key={step.id}
-              onPress={() => onCompleteStep(step.id)}
+              onPress={() => onCompleteStep(String(step.id))}
               style={({ pressed }) => [
                 styles.step,
                 { backgroundColor: theme.backgroundElement },
@@ -195,7 +254,7 @@ export default function TutorialScreen() {
                   {index + 1}. {step.title}
                 </ThemedText>
                 <ThemedText type="small" themeColor="textSecondary">
-                  {step.description}
+                  {step.description ?? ''}
                 </ThemedText>
               </View>
             </Pressable>
@@ -203,12 +262,25 @@ export default function TutorialScreen() {
         })}
       </View>
 
+      {tutorial.materials.length > 0 && (
+        <View style={styles.stepsBlock}>
+          <ThemedText type="smallBold" style={styles.stepsTitle}>
+            Matériel
+          </ThemedText>
+          {tutorial.materials.map((material) => (
+            <ThemedText key={material.id} type="small" themeColor="textSecondary">
+              • {material.label}
+            </ThemedText>
+          ))}
+        </View>
+      )}
+
       <CelebrationModal celebration={celebration} onClose={onCloseCelebration} />
 
       <RatingModal
         visible={ratingVisible}
-        boxTitle={box.title}
-        onSubmit={(stars, comment) => rateBox(box.id, stars, comment)}
+        boxTitle={box?.name ?? tutorial.title}
+        onSubmit={(stars, comment) => box && rateBox(String(box.id), stars, comment)}
         onClose={() => setRatingVisible(false)}
       />
     </Screen>
@@ -219,6 +291,13 @@ const styles = StyleSheet.create({
   videoWrap: {
     borderRadius: Radius.lg,
     overflow: 'hidden',
+  },
+  noVideo: {
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  noVideoText: {
+    color: '#ffffff',
   },
   video: {
     width: '100%',

@@ -10,8 +10,7 @@ import { AppInput } from '@/components/ui/app-input';
 import { Chip } from '@/components/ui/chip';
 import { MaxContentWidth, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import { currentBox } from '@/lib/mock/boxes';
-import { boxThemes } from '@/lib/mock/themes';
+import { boxThemes } from '@/lib/theme-style';
 import { presetAvatars } from '@/lib/mock/user';
 import { useForumStore } from '@/stores/use-forum-store';
 import { useProfileStore } from '@/stores/use-profile-store';
@@ -25,7 +24,7 @@ export default function NewTopicScreen() {
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
   const [imageUri, setImageUri] = useState<string | null>(null);
-  const [tagId, setTagId] = useState(currentBox.themeId);
+  const [tagId, setTagId] = useState(boxThemes[0].id);
 
   async function pickImage() {
     const result = await ImagePicker.launchImageLibraryAsync({

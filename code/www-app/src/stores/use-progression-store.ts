@@ -1,7 +1,19 @@
 import { create } from 'zustand';
 
+import { findTutorial, tutorialsOfBox } from '@/lib/catalogue';
 import { progressApi, type CompleteStepResult, type Progress } from '@/lib/progress-api';
-import { tutorialById, tutorialsByBox } from '@/lib/mock/tutorials';
+import { useCatalogueStore } from '@/stores/use-catalogue-store';
+
+function catalogueData() {
+  return useCatalogueStore.getState().data;
+}
+
+function isTutorialComplete(stepsDone: Record<string, string[]>, tutorialId: string) {
+  const tutorial = findTutorial(catalogueData(), tutorialId);
+  if (!tutorial) return false;
+  if (tutorial.status === 'completed') return true;
+  return tutorial.stepsCount > 0 && (stepsDone[tutorialId]?.length ?? 0) >= tutorial.stepsCount;
+}
 
 export type DownloadState = {
   status: 'idle' | 'downloading' | 'done';
@@ -21,6 +33,7 @@ type ProgressionState = {
   downloads: Record<string, DownloadState>;
   ratings: Record<string, { stars: number; comment: string }>;
   refresh: () => Promise<void>;
+  hydrateSteps: (tutorialId: string, stepIds: string[]) => void;
   completeStep: (tutorialId: string, stepId: string) => Promise<CompleteStepResult | null>;
   dismissCelebration: () => void;
   startDownload: (tutorialId: string) => void;
@@ -39,6 +52,11 @@ export const useProgressionStore = create<ProgressionState>((set, get) => ({
     try {
       set({ progress: await progressApi.me() });
     } catch {}
+  },
+
+  hydrateSteps: (tutorialId, stepIds) => {
+    if (get().stepsDone[tutorialId]) return;
+    set((state) => ({ stepsDone: { ...state.stepsDone, [tutorialId]: stepIds } }));
   },
 
   completeStep: async (tutorialId, stepId) => {
@@ -115,21 +133,23 @@ export const useProgressionStore = create<ProgressionState>((set, get) => ({
 }));
 
 export function tutorialProgress(stepsDone: Record<string, string[]>, tutorialId: string) {
-  const tutorial = tutorialById(tutorialId);
-  if (!tutorial || tutorial.steps.length === 0) return 0;
-  return (stepsDone[tutorialId]?.length ?? 0) / tutorial.steps.length;
+  const tutorial = findTutorial(catalogueData(), tutorialId);
+  if (!tutorial || tutorial.stepsCount === 0) return 0;
+  if (tutorial.status === 'completed' && !stepsDone[tutorialId]) return 1;
+  return Math.min(1, (stepsDone[tutorialId]?.length ?? 0) / tutorial.stepsCount);
 }
 
-export function boxCompletion(stepsDone: Record<string, string[]>, boxId: string) {
-  const boxTutorials = tutorialsByBox(boxId);
+export function boxCompletion(stepsDone: Record<string, string[]>, boxId: string | number) {
+  const boxTutorials = tutorialsOfBox(catalogueData(), Number(boxId));
   if (boxTutorials.length === 0) return 0;
-  const total = boxTutorials.reduce((sum, t) => sum + tutorialProgress(stepsDone, t.id), 0);
+  const total = boxTutorials.reduce((sum, t) => sum + tutorialProgress(stepsDone, String(t.id)), 0);
   return total / boxTutorials.length;
 }
 
 export function completedTutorialsCount(stepsDone: Record<string, string[]>) {
-  return Object.entries(stepsDone).filter(([id, steps]) => {
-    const t = tutorialById(id);
-    return t && steps.length === t.steps.length;
-  }).length;
+  const ids = new Set([
+    ...Object.keys(stepsDone),
+    ...(catalogueData()?.tutorials ?? []).map((t) => String(t.id)),
+  ]);
+  return [...ids].filter((id) => isTutorialComplete(stepsDone, id)).length;
 }
