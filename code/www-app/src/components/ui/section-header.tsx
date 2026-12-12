@@ -19,7 +19,7 @@ export function SectionHeader({ title, actionLabel, onAction }: SectionHeaderPro
         {title}
       </ThemedText>
       {actionLabel && (
-        <Pressable onPress={onAction} hitSlop={8}>
+        <Pressable accessibilityRole="link" onPress={onAction} hitSlop={8}>
           <ThemedText type="small" style={{ color: theme.brandDeep }}>
             {actionLabel}
           </ThemedText>

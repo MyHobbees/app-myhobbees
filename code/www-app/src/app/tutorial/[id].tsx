@@ -335,7 +335,7 @@ export default function TutorialScreen() {
       )}
       {firstOpenStep && (
         <AppButton
-          label={tutorial.steps.length > 0 && stepsDone.length === tutorial.steps.length - 1 ? 'Valider l’étape finale' : 'Valider l’étape'}
+          label={stepsDone.length === tutorial.steps.length - 1 ? 'Valider l’étape finale' : 'Valider l’étape'}
           onPress={() => onCompleteStep(String(firstOpenStep.id))}
         />
       )}
@@ -360,7 +360,7 @@ export default function TutorialScreen() {
                   { backgroundColor: done ? theme.successSoft : current ? theme.primary : theme.background },
                 ]}>
                 {done ? (
-                  <Check size={14} color={Palette.ink} strokeWidth={3} />
+                  <Check size={14} color={theme.text} strokeWidth={3} />
                 ) : (
                   <ThemedText type="caption">{index + 1}</ThemedText>
                 )}
@@ -395,7 +395,7 @@ export default function TutorialScreen() {
       <View>
         {boxTutorials.map((t, index) => {
           const current = t.id === tutorial.id;
-          const done = t.status === 'completed' || (current && progress >= 1);
+          const done = current ? progress >= 1 : tutorialProgress(allStepsDone, String(t.id)) >= 1;
           return (
             <Pressable
               key={t.id}
@@ -413,7 +413,7 @@ export default function TutorialScreen() {
                   { backgroundColor: done ? theme.successSoft : current ? theme.primary : theme.background },
                 ]}>
                 {done ? (
-                  <Check size={14} color={Palette.ink} strokeWidth={3} />
+                  <Check size={14} color={theme.text} strokeWidth={3} />
                 ) : (
                   <ThemedText type="caption">{index + 1}</ThemedText>
                 )}

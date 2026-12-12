@@ -187,6 +187,7 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   desktopTools: {
+    flexShrink: 1,
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.two,

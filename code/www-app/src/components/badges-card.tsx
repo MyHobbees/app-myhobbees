@@ -19,7 +19,7 @@ export function BadgesCard({ badges }: { badges: ApiBadge[] }) {
   const link = (
     <Pressable accessibilityRole="link" onPress={() => router.push('/profil')} hitSlop={8}>
       <ThemedText type="small" style={{ color: theme.brandDeep }}>
-        {desktop ? 'Voir tous mes badges' : 'Tout voir'}
+        Voir tous mes badges
       </ThemedText>
     </Pressable>
   );
@@ -49,7 +49,7 @@ export function BadgesCard({ badges }: { badges: ApiBadge[] }) {
   }
 
   return (
-    <View style={styles.section}>
+    <View>
       <SectionHeader title="Tes badges" actionLabel="Tout voir" onAction={() => router.push('/profil')} />
       {badges.length === 0 ? (
         <ThemedText type="small">Termine un tuto pour débloquer ton premier badge.</ThemedText>
@@ -72,9 +72,6 @@ export function BadgesCard({ badges }: { badges: ApiBadge[] }) {
 }
 
 const styles = StyleSheet.create({
-  section: {
-    gap: 0,
-  },
   tiles: {
     flexDirection: 'row',
     gap: 10,
