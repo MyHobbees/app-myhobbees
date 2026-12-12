@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { AuthScreen } from '@/components/auth-screen';
 import { AppButton } from '@/components/ui/app-button';
 import { AppInput } from '@/components/ui/app-input';
-import { authApi } from '@/lib/api';
+import { ApiError, authApi } from '@/lib/api';
 import { PASSWORD_MAX, PASSWORD_MIN, validatePassword } from '@/lib/password';
 import { useAuthStore } from '@/stores/use-auth-store';
 
@@ -37,7 +37,11 @@ export default function ActivateScreen() {
       login(response.token, response.user);
       router.replace('/');
     } catch (e) {
-      setError((e as Error).message);
+      setError(
+        activated && e instanceof ApiError && e.status === 401
+          ? 'Compte activé, mais email ou mot de passe incorrect. Vérifie ton email.'
+          : (e as Error).message,
+      );
     } finally {
       setLoading(false);
     }
@@ -63,7 +67,6 @@ export default function ActivateScreen() {
         autoCapitalize="none"
         autoComplete="email"
         keyboardType="email-address"
-        editable={!activated}
       />
       <AppInput
         placeholder="Mot de passe"

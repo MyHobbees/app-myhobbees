@@ -11,9 +11,8 @@ import { useAuthStore } from '@/stores/use-auth-store';
 
 export default function LoginScreen() {
   const router = useRouter();
-  const { next, activated, reset } = useLocalSearchParams<{
+  const { next, reset } = useLocalSearchParams<{
     next?: string;
-    activated?: string;
     reset?: string;
   }>();
   const login = useAuthStore((s) => s.login);
@@ -22,11 +21,7 @@ export default function LoginScreen() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
-  const notice = activated
-    ? 'Compte activé, connecte-toi pour commencer.'
-    : reset
-      ? 'Mot de passe modifié, connecte-toi.'
-      : null;
+  const notice = reset ? 'Mot de passe modifié, connecte-toi.' : null;
 
   const submit = async () => {
     if (loading) return;
