@@ -138,6 +138,7 @@ type addressJSON struct {
 	Zip     string `json:"zip,omitempty"`
 	City    string `json:"city,omitempty"`
 	Country string `json:"country,omitempty"`
+	Phone   string `json:"phone,omitempty"`
 }
 
 type orderDetailJSON struct {
@@ -294,7 +295,7 @@ func getOrder(w http.ResponseWriter, req *http.Request) {
 	var customerOrders int
 	err = pool.QueryRow(req.Context(), `
 		SELECT o.created_at, o.order_type, o.label_url, o.tracking_code, o.tracking_url, o.shipped_at, o.amount_cents, o.currency, o.tax_cents,
-			o.shipping_line1, o.shipping_line2, o.shipping_postal_code, o.shipping_city, o.shipping_country,
+			o.shipping_line1, o.shipping_line2, o.shipping_postal_code, o.shipping_city, o.shipping_country, o.shipping_phone,
 			c.id, c.name, c.shipping_name, c.email, bp.name, bp.theme, bp.level, s.stripe_subscription_id, s.status,
 			(SELECT count(*) FROM orders WHERE customer_id = c.id),
 			GREATEST((SELECT count(*) FROM order_items WHERE order_id = o.id), 1),
@@ -305,7 +306,7 @@ func getOrder(w http.ResponseWriter, req *http.Request) {
 		LEFT JOIN subscriptions s ON s.id = o.subscription_id
 		WHERE o.id = $1
 	`, id).Scan(&row.CreatedAt, &row.OrderType, &row.LabelURL, &row.TrackingCode, &row.TrackingURL, &row.ShippedAt, &row.Cents, &row.Currency, &row.TaxCents,
-		&ship.Line1, &ship.Line2, &ship.Zip, &ship.City, &ship.Country,
+		&ship.Line1, &ship.Line2, &ship.Zip, &ship.City, &ship.Country, &ship.Phone,
 		&customerID, &row.CustomerName, &row.ShippingName, &row.Email, &row.BoxName, &row.BoxTheme, &row.BoxLevel, &stripeSubID, &row.SubscriptionStatus, &customerOrders, &row.BoxCount, &row.LatestOfSub)
 	row.ID = id
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -393,7 +394,7 @@ func getOrder(w http.ResponseWriter, req *http.Request) {
 }
 
 type addressRow struct {
-	Line1, Line2, Zip, City, Country *string
+	Line1, Line2, Zip, City, Country, Phone *string
 }
 
 func (a addressRow) toJSON() *addressJSON {
@@ -412,6 +413,9 @@ func (a addressRow) toJSON() *addressJSON {
 	}
 	if a.Country != nil {
 		out.Country = *a.Country
+	}
+	if a.Phone != nil {
+		out.Phone = *a.Phone
 	}
 	return out
 }
@@ -473,7 +477,7 @@ func boxtalOfferCode() string {
 	return defaultBoxtalOfferCode
 }
 
-func recipientAddress(name, line1, line2, zip, city, country, email string) boxtal.Address {
+func recipientAddress(name, line1, line2, zip, city, country, email, phone string) boxtal.Address {
 	first, last := "", strings.TrimSpace(name)
 	if i := strings.Index(last, " "); i > 0 {
 		first, last = last[:i], strings.TrimSpace(last[i+1:])
@@ -486,7 +490,7 @@ func recipientAddress(name, line1, line2, zip, city, country, email string) boxt
 	}
 	return boxtal.Address{
 		Type:     "RESIDENTIAL",
-		Contact:  boxtal.Contact{FirstName: first, LastName: last, Email: email},
+		Contact:  boxtal.Contact{FirstName: first, LastName: last, Email: email, Phone: phone},
 		Location: boxtal.Location{Street: street, PostalCode: zip, City: city, CountryIsoCode: country},
 	}
 }
@@ -540,14 +544,14 @@ func createOrderLabel(w http.ResponseWriter, req *http.Request) {
 	}
 
 	var shippingOrderID, labelURL, trackingCode *string
-	var name, line1, line2, zip, city, country, email *string
+	var name, line1, line2, zip, city, country, phone, email *string
 	var amountCents *int32
 	err = pool.QueryRow(ctx, `
 		SELECT o.shipping_order_id, o.label_url, o.tracking_code, o.shipping_name, o.shipping_line1, o.shipping_line2, o.shipping_postal_code,
-			o.shipping_city, o.shipping_country, c.email, o.amount_cents
+			o.shipping_city, o.shipping_country, o.shipping_phone, c.email, o.amount_cents
 		FROM orders o JOIN customers c ON c.id = o.customer_id
 		WHERE o.id = $1
-	`, id).Scan(&shippingOrderID, &labelURL, &trackingCode, &name, &line1, &line2, &zip, &city, &country, &email, &amountCents)
+	`, id).Scan(&shippingOrderID, &labelURL, &trackingCode, &name, &line1, &line2, &zip, &city, &country, &phone, &email, &amountCents)
 	if errors.Is(err, pgx.ErrNoRows) {
 		httpjson.Error(w, http.StatusNotFound, "Commande introuvable")
 		return
@@ -563,6 +567,10 @@ func createOrderLabel(w http.ResponseWriter, req *http.Request) {
 	}
 	if shippingOrderID == nil && (line1 == nil || zip == nil || city == nil || country == nil) {
 		httpjson.Error(w, http.StatusConflict, "Adresse de livraison manquante")
+		return
+	}
+	if shippingOrderID == nil && strings.TrimSpace(strOrEmpty(phone)) == "" {
+		httpjson.Error(w, http.StatusConflict, "Téléphone du destinataire manquant")
 		return
 	}
 
@@ -593,7 +601,7 @@ func createOrderLabel(w http.ResponseWriter, req *http.Request) {
 		created, err := client.CreateShippingOrder(ctx, boxtal.OrderRequest{
 			OfferCode:     boxtalOfferCode(),
 			From:          senderAddress(),
-			To:            recipientAddress(strOrEmpty(name), *line1, strOrEmpty(line2), *zip, *city, *country, strOrEmpty(email)),
+			To:            recipientAddress(strOrEmpty(name), *line1, strOrEmpty(line2), *zip, *city, *country, strOrEmpty(email), strings.TrimSpace(strOrEmpty(phone))),
 			Parcel:        defaultParcel(),
 			DeclaredValue: declared,
 			Currency:      "EUR",

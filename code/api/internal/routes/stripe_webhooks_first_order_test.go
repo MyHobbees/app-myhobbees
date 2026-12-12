@@ -60,6 +60,7 @@ func (sc *firstOrderScenario) checkoutEvent(eventID string, withPlanMetadata boo
 		"currency":       "eur",
 		"customer_details": map[string]any{
 			"email": uniqueID("first-order") + "@test.invalid",
+			"phone": "+33600000001",
 		},
 		"metadata": metadata,
 	})
@@ -114,6 +115,13 @@ func (sc *firstOrderScenario) assertSingleOrder(t *testing.T) {
 	t.Helper()
 	if n := sc.orderCount(t); n != 1 {
 		t.Fatalf("expected exactly 1 order for invoice %s, got %d", sc.invoiceID, n)
+	}
+	var phone *string
+	if err := sc.pool.QueryRow(context.Background(), `SELECT shipping_phone FROM orders WHERE stripe_invoice_id = $1`, sc.invoiceID).Scan(&phone); err != nil {
+		t.Fatalf("read phone: %v", err)
+	}
+	if phone == nil || *phone != "+33600000001" {
+		t.Fatalf("expected first subscription order to carry the checkout phone, got %v", phone)
 	}
 	sc.assertSubscriptionRow(t)
 }
@@ -239,6 +247,7 @@ func TestStripeWebhook_CartCreatesOneOrderWithItems(t *testing.T) {
 		"currency":       "eur",
 		"customer_details": map[string]any{
 			"email": uniqueID("cart") + "@test.invalid",
+			"phone": "+33699887766",
 		},
 		"metadata": map[string]any{"cart": fmtCart(idA, 2, 2990, idB, 1, 3190)},
 	})
@@ -258,6 +267,13 @@ func TestStripeWebhook_CartCreatesOneOrderWithItems(t *testing.T) {
 	}
 	if orders != 1 || total != 9170 {
 		t.Fatalf("expected one order totalling 9170, got %d orders, total %d", orders, total)
+	}
+	var phone *string
+	if err := pool.QueryRow(context.Background(), `SELECT shipping_phone FROM orders WHERE id = $1`, orderID).Scan(&phone); err != nil {
+		t.Fatalf("read phone: %v", err)
+	}
+	if phone == nil || *phone != "+33699887766" {
+		t.Fatalf("expected cart order phone +33699887766, got %v", phone)
 	}
 
 	rows, err := pool.Query(context.Background(),

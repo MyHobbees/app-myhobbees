@@ -44,9 +44,10 @@ func seedPaidOrder(t *testing.T, pool *pgxpool.Pool, orderType string, withAddre
 	}
 	if err := pool.QueryRow(ctx, `
 		INSERT INTO orders (box_plan_id, customer_id, order_type, stripe_payment_intent_id, amount_cents, currency,
-			shipping_name, shipping_line1, shipping_postal_code, shipping_city, shipping_country)
+			shipping_name, shipping_line1, shipping_postal_code, shipping_city, shipping_country, shipping_phone)
 		VALUES ($1, $2, $3, $4, 4590, 'eur', 'Test Client', NULLIF($5, ''), CASE WHEN $5 = '' THEN NULL ELSE '75001' END,
-			CASE WHEN $5 = '' THEN NULL ELSE 'Paris' END, CASE WHEN $5 = '' THEN NULL ELSE 'FR' END)
+			CASE WHEN $5 = '' THEN NULL ELSE 'Paris' END, CASE WHEN $5 = '' THEN NULL ELSE 'FR' END,
+			CASE WHEN $5 = '' THEN NULL ELSE '+33612345678' END)
 		RETURNING id
 	`, planID, f.customerID, orderType, uniqueID("pi_test"), line1).Scan(&f.orderID); err != nil {
 		t.Fatalf("insert order: %v", err)
@@ -177,6 +178,9 @@ func TestOrders_CreateLabel(t *testing.T) {
 	}
 
 	shipmentBody := created["shipment"].(map[string]any)
+	if contact := shipmentBody["toAddress"].(map[string]any)["contact"].(map[string]any); contact["phone"] != "+33612345678" {
+		t.Fatalf("unexpected recipient phone: %+v", contact)
+	}
 	to := shipmentBody["toAddress"].(map[string]any)["location"].(map[string]any)
 	from := shipmentBody["fromAddress"].(map[string]any)["location"].(map[string]any)
 	if to["city"] != "Paris" || to["countryIsoCode"] != "FR" || from["city"] != "Osny" || created["shippingOfferCode"] != defaultBoxtalOfferCode {
@@ -323,6 +327,20 @@ func TestOrders_CreateLabel_MissingAddress(t *testing.T) {
 	}
 }
 
+func TestOrders_CreateLabel_MissingPhone(t *testing.T) {
+	pool := checkoutDBPool(t)
+	f := seedPaidOrder(t, pool, "one_off", true)
+	if _, err := pool.Exec(context.Background(), `UPDATE orders SET shipping_phone = '  ' WHERE id = $1`, f.orderID); err != nil {
+		t.Fatal(err)
+	}
+	stubBoxtal(t, func(w http.ResponseWriter, r *http.Request) { t.Error("boxtal must not be called") })
+
+	rec := serve(Orders(), http.MethodPost, "/"+strconv.FormatInt(f.orderID, 10)+"/label")
+	if rec.Code != http.StatusConflict || !strings.Contains(rec.Body.String(), "Téléphone du destinataire manquant") {
+		t.Fatalf("expected 409 missing phone, got %d %s", rec.Code, rec.Body.String())
+	}
+}
+
 func TestOrders_CreateLabel_ConcurrentRaceCancelsDuplicate(t *testing.T) {
 	pool := checkoutDBPool(t)
 	f := seedPaidOrder(t, pool, "one_off", true)
@@ -413,7 +431,7 @@ func TestStripeWebhook_CheckoutCompleted_StoresAmountAndShipping(t *testing.T) {
 	rec := postWebhook(t, eventEnvelope(uniqueID("evt"), "checkout.session.completed", map[string]any{
 		"id": "cs_1", "mode": "payment", "customer": cus, "payment_intent": pi,
 		"amount_total": 3900, "currency": "eur",
-		"customer_details": map[string]any{"email": uniqueID("wh") + "@test.invalid", "name": "Jeanne"},
+		"customer_details": map[string]any{"email": uniqueID("wh") + "@test.invalid", "name": "Jeanne", "phone": "+33611223344"},
 		"metadata":         map[string]any{"box_plan_id": strconv.FormatInt(planID, 10)},
 		"collected_information": map[string]any{"shipping_details": map[string]any{
 			"name":    "Jeanne D",
@@ -426,13 +444,14 @@ func TestStripeWebhook_CheckoutCompleted_StoresAmountAndShipping(t *testing.T) {
 
 	var cents int
 	var cur, city string
+	var phone *string
 	if err := pool.QueryRow(context.Background(),
-		`SELECT amount_cents, currency, shipping_city FROM orders WHERE stripe_payment_intent_id = $1`, pi,
-	).Scan(&cents, &cur, &city); err != nil {
+		`SELECT amount_cents, currency, shipping_city, shipping_phone FROM orders WHERE stripe_payment_intent_id = $1`, pi,
+	).Scan(&cents, &cur, &city, &phone); err != nil {
 		t.Fatal(err)
 	}
-	if cents != 3900 || cur != "eur" || city != "Toulouse" {
-		t.Fatalf("unexpected order: %d %s %s", cents, cur, city)
+	if cents != 3900 || cur != "eur" || city != "Toulouse" || phone == nil || *phone != "+33611223344" {
+		t.Fatalf("unexpected order: %d %s %s %v", cents, cur, city, phone)
 	}
 }
 
@@ -537,12 +556,12 @@ func TestOrders_CreateLabel_CancelledBoxtalOrderIsReset(t *testing.T) {
 }
 
 func TestRecipientAddress_SingleTokenName(t *testing.T) {
-	a := recipientAddress("Madonna", "1 rue", "", "75001", "Paris", "FR", "")
+	a := recipientAddress("Madonna", "1 rue", "", "75001", "Paris", "FR", "", "")
 	if a.Contact.FirstName != "Madonna" || a.Contact.LastName != "Madonna" {
 		t.Fatalf("unexpected contact: %+v", a.Contact)
 	}
-	a = recipientAddress("Jean Dupont", "1 rue", "", "75001", "Paris", "FR", "")
-	if a.Contact.FirstName != "Jean" || a.Contact.LastName != "Dupont" {
+	a = recipientAddress("Jean Dupont", "1 rue", "", "75001", "Paris", "FR", "", "+33612345678")
+	if a.Contact.FirstName != "Jean" || a.Contact.LastName != "Dupont" || a.Contact.Phone != "+33612345678" {
 		t.Fatalf("unexpected contact: %+v", a.Contact)
 	}
 }

@@ -199,6 +199,7 @@ export type OrderDetail = OrderSummary & {
     zip?: string
     city?: string
     country?: string
+    phone?: string
   }
   subtotal: Money
   shippingTotal: Money

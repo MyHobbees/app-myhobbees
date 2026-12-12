@@ -202,6 +202,46 @@ func TestStripeWebhook_DuplicateDelivery_InvoicePaid(t *testing.T) {
 	}
 }
 
+func TestStripeWebhook_InvoicePaid_RenewalCopiesCustomerPhone(t *testing.T) {
+	for _, tc := range []struct {
+		name  string
+		phone *string
+	}{{"with phone", ptr("+33611223344")}, {"without phone", nil}} {
+		t.Run(tc.name, func(t *testing.T) {
+			pool := checkoutDBPool(t)
+			theme := "crochet"
+			subID, stripeSubID := webhookFixture(t, pool, &theme, 2)
+			insertTestBoxPlan(t, pool, "crochet", 2)
+			insertTestBoxPlan(t, pool, "crochet", 3)
+			if _, err := pool.Exec(context.Background(),
+				`UPDATE customers SET shipping_phone = $1 WHERE id = (SELECT customer_id FROM subscriptions WHERE id = $2)`, tc.phone, subID); err != nil {
+				t.Fatal(err)
+			}
+
+			rec := postWebhook(t, eventEnvelope(uniqueID("evt_invoice_phone"), "invoice.paid", map[string]any{
+				"id": uniqueID("in_test"),
+				"parent": map[string]any{
+					"subscription_details": map[string]any{"subscription": stripeSubID},
+				},
+			}))
+			if rec.Code != http.StatusOK {
+				t.Fatalf("expected 200, got %d (%s)", rec.Code, rec.Body.String())
+			}
+
+			var got *string
+			if err := pool.QueryRow(context.Background(),
+				`SELECT shipping_phone FROM orders WHERE subscription_id = $1`, subID).Scan(&got); err != nil {
+				t.Fatal(err)
+			}
+			if (got == nil) != (tc.phone == nil) || (got != nil && *got != *tc.phone) {
+				t.Fatalf("renewal phone = %v, want %v", got, tc.phone)
+			}
+		})
+	}
+}
+
+func ptr[T any](v T) *T { return &v }
+
 func TestStripeWebhook_CheckoutSessionCompleted_OneOff(t *testing.T) {
 	pool := checkoutDBPool(t)
 	boxPlanID := insertTestBoxPlan(t, pool, "tricot", 1)

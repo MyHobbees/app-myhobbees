@@ -209,6 +209,7 @@ func CreateCheckoutSession(w http.ResponseWriter, req *http.Request) {
 			form.Set("shipping_address_collection[allowed_countries]["+strconv.Itoa(i)+"]", country)
 		}
 		form.Set("custom_text[shipping_address][message]", checkoutShippingMessage)
+		form.Set("phone_number_collection[enabled]", "true")
 	}
 	applyCheckoutBranding(form, baseURL)
 

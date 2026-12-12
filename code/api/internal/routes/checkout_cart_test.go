@@ -158,6 +158,9 @@ func TestCreateCheckoutSession_CartBuildsOnePaymentSession(t *testing.T) {
 	if !hasShippingCollection(form) {
 		t.Fatalf("a box cart must collect a shipping address")
 	}
+	if form.Get("phone_number_collection[enabled]") != "true" {
+		t.Fatalf("a shipped cart must collect a phone number: %v", form)
+	}
 	if form.Get("allow_promotion_codes") != "true" {
 		t.Fatalf("allow_promotion_codes must be enabled: %v", form)
 	}
@@ -263,6 +266,9 @@ func TestCreateCheckoutSession_SubscriptionKinds(t *testing.T) {
 		}
 		if form.Has("metadata[theme]") {
 			t.Fatalf("%s: theme must be ignored: %v", kind, form)
+		}
+		if (form.Get("phone_number_collection[enabled]") == "true") != wantShipping {
+			t.Fatalf("%s: phone collection must follow shipping collection (%v)", kind, wantShipping)
 		}
 		if hasShippingCollection(form) != wantShipping {
 			t.Fatalf("%s: shipping collection = %v, want %v", kind, hasShippingCollection(form), wantShipping)
