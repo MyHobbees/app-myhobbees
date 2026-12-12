@@ -161,6 +161,9 @@ func TestCreateCheckoutSession_CartBuildsOnePaymentSession(t *testing.T) {
 	if form.Get("allow_promotion_codes") != "true" {
 		t.Fatalf("allow_promotion_codes must be enabled: %v", form)
 	}
+	if form.Get("automatic_tax[enabled]") != "true" || form.Get("billing_address_collection") != "required" {
+		t.Fatalf("Stripe Tax needs automatic_tax and a billing address: %v", form)
+	}
 }
 
 func TestCreateCheckoutSession_LegacyOneOffIsOneLineCart(t *testing.T) {

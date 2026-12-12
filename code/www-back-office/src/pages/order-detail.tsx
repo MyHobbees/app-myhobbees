@@ -205,6 +205,10 @@ export function OrderDetailPage() {
                       : formatMoney(order.shippingTotal.amount, currency)}
                   </dd>
                 </div>
+                <div className="flex justify-between">
+                  <dt className="text-muted-foreground">TVA collectée</dt>
+                  <dd>{formatMoney(order.taxTotal.amount, currency)}</dd>
+                </div>
                 <div className="flex justify-between text-base font-semibold">
                   <dt>Total</dt>
                   <dd>{formatMoney(order.total.amount, currency)}</dd>
