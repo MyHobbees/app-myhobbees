@@ -1,7 +1,7 @@
 import { useRouter } from 'expo-router';
 import { Flame } from 'lucide-react-native';
 import { useEffect } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, Switch, View } from 'react-native';
 
 import { DifficultySelector } from '@/components/difficulty-selector';
 import { ScreenHeader } from '@/components/screen-header';
@@ -16,11 +16,19 @@ import { Fonts, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { profileApi } from '@/lib/api';
 import { initialsOf, paletteColorFor } from '@/lib/avatar';
+import { type PreferenceKey } from '@/lib/notifications-api';
 import { presetAvatars } from '@/lib/mock/user';
 import { useAuthStore } from '@/stores/use-auth-store';
 import { useCatalogue } from '@/stores/use-catalogue-store';
+import { useNotificationsStore } from '@/stores/use-notifications-store';
 import { useProfileStore } from '@/stores/use-profile-store';
 import { completedTutorialsCount, useProgressionStore } from '@/stores/use-progression-store';
+
+const notificationToggles: { key: PreferenceKey; label: string }[] = [
+  { key: 'shipment', label: 'Expédition' },
+  { key: 'community', label: 'Communauté' },
+  { key: 'reminders', label: 'Rappels' },
+];
 
 export default function ProfileScreen() {
   const router = useRouter();
@@ -36,6 +44,14 @@ export default function ProfileScreen() {
   useEffect(() => {
     refresh();
   }, [refresh]);
+
+  const preferences = useNotificationsStore((s) => s.preferences);
+  const loadPreferences = useNotificationsStore((s) => s.loadPreferences);
+  const setPreference = useNotificationsStore((s) => s.setPreference);
+
+  useEffect(() => {
+    loadPreferences();
+  }, [loadPreferences]);
 
   const xp = progress?.points ?? 0;
   const streakDays = progress?.streak ?? 0;
@@ -119,6 +135,26 @@ export default function ProfileScreen() {
         <DifficultySelector />
       </View>
 
+      <View>
+        <SectionHeader title="Notifications" />
+        <View style={[styles.prefs, { backgroundColor: theme.backgroundElement }]}>
+          {notificationToggles.map(({ key, label }) => (
+            <View key={key} style={styles.prefRow}>
+              <ThemedText type="small">{label}</ThemedText>
+              <Switch
+                value={preferences?.[key] ?? true}
+                disabled={!preferences}
+                onValueChange={(value) => setPreference(key, value)}
+                trackColor={{ true: theme.brand }}
+              />
+            </View>
+          ))}
+        </View>
+        <ThemedText type="small" themeColor="textSecondary" style={styles.prefsHelp}>
+          Les avis de modération sont toujours envoyés.
+        </ThemedText>
+      </View>
+
       <AppButton label="Modifier mes informations" variant="secondary" onPress={() => router.push('/profile/edit')} />
       </ResponsiveColumns>
     </Screen>
@@ -161,6 +197,20 @@ const styles = StyleSheet.create({
   statValue: {
     fontSize: 17,
     fontFamily: Fonts.rounded,
+  },
+  prefs: {
+    borderRadius: Radius.lg,
+    paddingHorizontal: Spacing.three,
+    paddingVertical: Spacing.one,
+  },
+  prefRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: Spacing.two,
+  },
+  prefsHelp: {
+    marginTop: Spacing.two,
   },
   badgeGrid: {
     flexDirection: 'row',

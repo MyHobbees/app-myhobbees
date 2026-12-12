@@ -125,6 +125,7 @@ func PutMyBoxRating(w http.ResponseWriter, req *http.Request) {
 		httpjson.Error(w, http.StatusInternalServerError, "Could not save rating")
 		return
 	}
+	notifyNewBadges(req.Context(), pool, userID, awarded.NewBadges)
 	httpjson.OK(w, http.StatusOK, boxRatingResponse{Stars: body.Stars, Comment: body.Comment, NewBadges: awarded.NewBadges})
 }
 

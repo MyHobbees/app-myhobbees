@@ -84,6 +84,7 @@ func CompleteTutorialStep(w http.ResponseWriter, req *http.Request) {
 		httpjson.Error(w, http.StatusInternalServerError, "Could not record progress")
 		return
 	}
+	notifyNewBadges(req.Context(), pool, userID, resp.NewBadges)
 	httpjson.OK(w, http.StatusOK, resp)
 }
 

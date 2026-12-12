@@ -8,7 +8,7 @@ import {
 } from 'expo-router/ui';
 import { useRouter } from 'expo-router';
 import { Bell, User } from 'lucide-react-native';
-import { Children } from 'react';
+import { Children, useEffect } from 'react';
 import { Image, Pressable, StyleSheet, Text, useColorScheme, View } from 'react-native';
 
 import { ThemedText } from './themed-text';
@@ -17,7 +17,7 @@ import { ThemedView } from './themed-view';
 import { Colors, MaxContentWidth, Radius, Spacing } from '@/constants/theme';
 import { useIsDesktop } from '@/hooks/use-is-desktop';
 import { DESKTOP_MAX_WIDTH } from '@/lib/layout';
-import { unreadCount, useNotificationsStore } from '@/stores/use-notifications-store';
+import { useNotificationsStore } from '@/stores/use-notifications-store';
 
 export default function AppTabs() {
   const desktop = useIsDesktop();
@@ -147,7 +147,12 @@ function BellButton() {
   const router = useRouter();
   const scheme = useColorScheme();
   const colors = Colors[scheme === 'dark' ? 'dark' : 'light'];
-  const unread = unreadCount(useNotificationsStore((s) => s.items));
+  const unread = useNotificationsStore((s) => s.unreadCount);
+  const refreshUnread = useNotificationsStore((s) => s.refreshUnread);
+
+  useEffect(() => {
+    refreshUnread();
+  }, [refreshUnread]);
 
   return (
     <Pressable
@@ -158,7 +163,7 @@ function BellButton() {
       <Bell size={20} color={colors.text} />
       {unread > 0 && (
         <View style={[styles.badge, { backgroundColor: colors.brand }]}>
-          <Text style={styles.badgeText}>{unread}</Text>
+          <Text style={styles.badgeText}>{unread > 9 ? '9+' : unread}</Text>
         </View>
       )}
     </Pressable>
