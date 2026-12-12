@@ -406,3 +406,80 @@ export function startStaging() {
 export function migrateStaging() {
   return apiFetch<{ status: string }>('/v1/infra/staging/migrate', { method: 'POST' })
 }
+
+export type VideoAssetStatus = 'uploading' | 'ready' | 'failed'
+
+export type VideoAsset = {
+  id: number
+  status: VideoAssetStatus
+  sizeBytes: number | null
+  createdAt: string
+}
+
+export type VideoUpload =
+  | { mode: 'single'; url: string; expiresAt: string }
+  | {
+      mode: 'multipart'
+      uploadId: string
+      partSize: number
+      parts: { partNumber: number; url: string }[]
+      expiresAt: string
+    }
+
+export type VideoPart = { partNumber: number; etag: string }
+
+export function createVideoAsset(input: {
+  filename: string
+  contentType: string
+  sizeBytes: number
+}) {
+  return apiFetch<{ asset: VideoAsset; upload: VideoUpload }>('/v1/video-assets', {
+    method: 'POST',
+    body: JSON.stringify(input),
+  })
+}
+
+export function completeVideoAsset(
+  id: number,
+  multipart?: { uploadId: string; parts: VideoPart[] },
+) {
+  return apiFetch<VideoAsset>(`/v1/video-assets/${id}/complete`, {
+    method: 'POST',
+    body: JSON.stringify(multipart ?? {}),
+  })
+}
+
+export function failVideoAsset(id: number, uploadId?: string) {
+  return apiFetch<VideoAsset>(`/v1/video-assets/${id}/fail`, {
+    method: 'POST',
+    body: JSON.stringify(uploadId ? { uploadId } : {}),
+  })
+}
+
+export function getVideoPreviewUrl(id: number) {
+  return apiFetch<{ url: string; expiresAt: string }>(`/v1/video-assets/${id}/preview-url`)
+}
+
+export function putToPresignedUrl(
+  url: string,
+  body: Blob,
+  onProgress: (loaded: number) => void,
+  signal?: AbortSignal,
+) {
+  return new Promise<{ etag: string | null }>((resolve, reject) => {
+    const xhr = new XMLHttpRequest()
+    xhr.open('PUT', url)
+    xhr.upload.onprogress = (e) => onProgress(e.loaded)
+    xhr.onload = () => {
+      if (xhr.status >= 200 && xhr.status < 300) {
+        resolve({ etag: xhr.getResponseHeader('ETag') })
+      } else {
+        reject(new Error(`Envoi refusé (${xhr.status})`))
+      }
+    }
+    xhr.onerror = () => reject(new Error('Connexion perdue pendant l’envoi'))
+    xhr.onabort = () => reject(new Error('Envoi annulé'))
+    signal?.addEventListener('abort', () => xhr.abort())
+    xhr.send(body)
+  })
+}

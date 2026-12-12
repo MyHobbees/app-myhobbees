@@ -2,7 +2,7 @@
 
 ## Routing
 
-- `www-back-office`: `react-router`'s `createBrowserRouter`, routes declared explicitly in one place (`src/router.tsx`); every route but `/login` is nested under `ProtectedRoute`, which redirects to `/login` when `useAuthStore` has no token
+- `www-back-office`: `react-router`'s `createBrowserRouter`, routes declared explicitly in one place (`src/router.tsx`); every route but `/login` is nested under `ProtectedRoute`, which redirects to `/login` when `useAuthStore` has no token. `/videos` (nav "Vidéos", group Boutique) hosts `VideoUploader` (`src/components/video-uploader.tsx`: file pick, client-side type/size check, XHR PUT with progress bar, multipart part by part, retry creating a fresh asset, signed preview once ready); #68 reuses the component
 - `www-shop`: React Router 7 file-based routes under `app/routes` (`@react-router/fs-routes`), dot-segment nesting (`policies.$handle.tsx`), trailing-underscore to opt out of parent layout (`abonnements_.box-creative.tsx`), `$.tsx` as the catch-all
 
 ## Structure
