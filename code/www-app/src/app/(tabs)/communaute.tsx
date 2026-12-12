@@ -6,10 +6,13 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ScreenHeader } from '@/components/screen-header';
 import { ThemedText } from '@/components/themed-text';
 import { TopicCard } from '@/components/topic-card';
+import { TopicDetail } from '@/app/community/topic/[id]';
 import { AppButton } from '@/components/ui/app-button';
 import { Chip } from '@/components/ui/chip';
 import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
+import { useIsDesktop } from '@/hooks/use-is-desktop';
 import { useTheme } from '@/hooks/use-theme';
+import { DESKTOP_MAX_WIDTH } from '@/lib/layout';
 import { boxThemes } from '@/lib/theme-style';
 import { emptyFeed, feedKey, useForumStore, type FeedParams } from '@/stores/use-forum-store';
 
@@ -25,6 +28,8 @@ export default function CommunityScreen() {
   const router = useRouter();
   const theme = useTheme();
   const insets = useSafeAreaInsets();
+  const desktop = useIsDesktop();
+  const [selectedId, setSelectedId] = useState<number | null>(null);
   const [tab, setTab] = useState<Tab>('recent');
   const [tag, setTag] = useState<number | null>(null);
 
@@ -52,9 +57,10 @@ export default function CommunityScreen() {
     loadMore(params);
   }, [loadMore, params]);
 
-  const paddingTop = Platform.OS === 'ios' ? Spacing.three : insets.top + Spacing.three;
-  const paddingBottom =
-    Platform.OS === 'ios' ? Spacing.five : BottomTabInset + insets.bottom + Spacing.five;
+  const paddingTop = desktop ? 0 : Platform.OS === 'ios' ? Spacing.three : insets.top + Spacing.three;
+  const paddingBottom = desktop
+    ? 0
+    : Platform.OS === 'ios' ? Spacing.five : BottomTabInset + insets.bottom + Spacing.five;
 
   const items = feed.ids.map((id) => topics[id]).filter(Boolean);
 
@@ -85,15 +91,15 @@ export default function CommunityScreen() {
     </View>
   );
 
-  return (
+  const list = (
     <FlatList
       style={{ backgroundColor: theme.background }}
-      contentContainerStyle={[styles.content, { paddingTop, paddingBottom }]}
+      contentContainerStyle={[styles.content, desktop && styles.contentSplit, { paddingTop, paddingBottom }]}
       data={items}
       keyExtractor={(topic) => String(topic.id)}
       renderItem={({ item }) => (
         <View style={styles.item}>
-          <TopicCard topic={item} />
+          <TopicCard topic={item} onSelect={desktop ? setSelectedId : undefined} selected={desktop && item.id === selectedId} />
         </View>
       )}
       ListHeaderComponent={header}
@@ -126,12 +132,63 @@ export default function CommunityScreen() {
       onRefresh={() => loadFeed(params)}
     />
   );
+
+  if (!desktop) return list;
+
+  return (
+    <View style={[styles.splitRoot, { backgroundColor: theme.background }]}>
+      <View style={styles.split}>
+        <View style={styles.listPane}>{list}</View>
+        <View style={[styles.detailPane, { backgroundColor: theme.backgroundElement }]}>
+          {selectedId !== null ? (
+            <TopicDetail key={selectedId} id={selectedId} />
+          ) : (
+            <View style={styles.placeholder}>
+              <ThemedText type="small" themeColor="textSecondary">
+                Sélectionnez un sujet pour le lire.
+              </ThemedText>
+            </View>
+          )}
+        </View>
+      </View>
+    </View>
+  );
 }
 
 const styles = StyleSheet.create({
   content: {
     paddingHorizontal: 20,
     alignItems: 'center',
+  },
+  contentSplit: {
+    paddingHorizontal: 0,
+    paddingRight: Spacing.three,
+  },
+  splitRoot: {
+    flex: 1,
+    alignItems: 'center',
+  },
+  split: {
+    flex: 1,
+    width: '100%',
+    maxWidth: DESKTOP_MAX_WIDTH,
+    flexDirection: 'row',
+    gap: Spacing.four,
+    paddingHorizontal: 20,
+    paddingVertical: Spacing.four,
+  },
+  listPane: {
+    width: 460,
+  },
+  detailPane: {
+    flex: 1,
+    borderRadius: 20,
+    overflow: 'hidden',
+  },
+  placeholder: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   header: {
     width: '100%',

@@ -5,6 +5,7 @@ import { StyleSheet, Switch, View } from 'react-native';
 
 import { DifficultySelector } from '@/components/difficulty-selector';
 import { ScreenHeader } from '@/components/screen-header';
+import { ResponsiveColumns, SideColumn } from '@/components/responsive-columns';
 import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
 import { AppButton } from '@/components/ui/app-button';
@@ -73,6 +74,8 @@ export default function ProfileScreen() {
     <Screen>
       <ScreenHeader title="Profil" />
 
+      <ResponsiveColumns sideFirst sideWidth={320}>
+      <SideColumn>
       <View style={styles.identity}>
         <Avatar
           uri={profile.avatarUri}
@@ -109,6 +112,7 @@ export default function ProfileScreen() {
           </View>
         ))}
       </View>
+      </SideColumn>
 
       <View>
         <SectionHeader title="Mes badges" />
@@ -152,6 +156,7 @@ export default function ProfileScreen() {
       </View>
 
       <AppButton label="Modifier mes informations" variant="secondary" onPress={() => router.push('/profile/edit')} />
+      </ResponsiveColumns>
     </Screen>
   );
 }
