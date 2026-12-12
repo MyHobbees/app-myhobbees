@@ -23,6 +23,8 @@ export type UserProfile = {
   avatarUri: string | null;
   presetAvatarId: string;
   difficulty: Difficulty;
+  subscriptionTheme: string | null;
+  nextShipmentDate: string;
 };
 
 export const initialProfile: UserProfile = {
@@ -33,4 +35,6 @@ export const initialProfile: UserProfile = {
   avatarUri: null,
   presetAvatarId: 'cat',
   difficulty: 'niveau1',
+  subscriptionTheme: 'crochet',
+  nextShipmentDate: new Date(Date.now() + 20 * 24 * 60 * 60 * 1000).toISOString(),
 };
