@@ -3,6 +3,7 @@ package routes
 import (
 	"context"
 	"fmt"
+	"os"
 	"testing"
 	"time"
 
@@ -24,7 +25,11 @@ func testLeadsPool(t *testing.T) *pgxpool.Pool {
 	t.Helper()
 
 	t.Setenv("DB_HOST", "localhost")
-	t.Setenv("DB_PORT", "5433")
+	dbPort := os.Getenv("TEST_DB_PORT")
+	if dbPort == "" {
+		dbPort = "5433"
+	}
+	t.Setenv("DB_PORT", dbPort)
 	t.Setenv("DB_NAME", "myhobbees_loc")
 	t.Setenv("DB_USERNAME", "myhobbees")
 	t.Setenv("DB_PASSWORD", "myhobbees")

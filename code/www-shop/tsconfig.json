@@ -7,7 +7,6 @@
     "*.ts",
     "*.tsx",
     "*.d.ts",
-    ".graphqlrc.ts",
     ".react-router/types/**/*"
   ],
   "exclude": ["node_modules", "dist", "build", "packages/**/dist/**/*"],
@@ -27,7 +26,6 @@
     "baseUrl": ".",
     "types": [
       "react-router",
-      "@shopify/hydrogen/react-router-types",
       "vite/client"
     ],
     "paths": {

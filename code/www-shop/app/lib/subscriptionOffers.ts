@@ -11,7 +11,6 @@ import {
   TrendingUp,
   Users,
 } from 'lucide-react';
-import type {SubscriptionKind} from '~/lib/subscriptions';
 import boxCrochetMateriel from '~/assets/box-crochet-materiel.webp';
 import boxCrochetPeluche from '~/assets/box-crochet-peluche.webp';
 
@@ -50,29 +49,11 @@ export interface SubscriptionOfferEditorial {
   title: string;
 }
 
-/**
- * Not populated yet: no real Shopify variant/selling plan exists for these
- * formulas. Once one does, fill this in and `SubscriptionOfferPage` can
- * render a real price instead of the estimated one.
- */
 export interface SubscriptionOfferPrice {
   amount: string;
   compareAtAmount?: string;
   currencyCode: string;
   intervalLabel: string;
-}
-
-/**
- * Lets a future Shopify product/selling plan be wired to this offer without
- * touching the page markup — see the "Préparation future Shopify" note in
- * SubscriptionOfferPage. `subscriptionKind` is nullable because the product
- * classification in ~/lib/subscriptions.ts only recognizes 'box' | 'box-app'
- * today — an app-only offer has no matching kind yet.
- */
-export interface SubscriptionOfferFutureShopify {
-  productHandle: string | null;
-  sellingPlanId: string | null;
-  subscriptionKind: SubscriptionKind | null;
 }
 
 export interface SubscriptionOffer {
@@ -81,13 +62,14 @@ export interface SubscriptionOffer {
   cadence: string;
   editorial?: SubscriptionOfferEditorial;
   estimatedPrice: SubscriptionOfferEstimatedPrice;
-  future: SubscriptionOfferFutureShopify;
   included: readonly SubscriptionOfferIncludedItem[];
   includedMedia?: SubscriptionOfferMedia;
   label?: string;
   media?: SubscriptionOfferMedia;
   showsExamples: boolean;
   price?: SubscriptionOfferPrice;
+  purchaseNext: string;
+  purchaseNote: string;
   seo: {description: string; title: string};
   slug: SubscriptionOfferSlug;
   tagline: string;
@@ -107,11 +89,6 @@ export const SUBSCRIPTION_OFFERS: Record<SubscriptionOfferSlug, SubscriptionOffe
       amount: '30 €',
       intervalLabel: '/ mois, tarif prévisionnel',
     },
-    future: {
-      productHandle: 'box-passion-abonnement-mensuel',
-      sellingPlanId: null,
-      subscriptionKind: 'box',
-    },
     included: [
       {icon: Package, label: 'Le matériel nécessaire'},
       {icon: Scissors, label: 'Les outils adaptés à l’activité'},
@@ -127,6 +104,10 @@ export const SUBSCRIPTION_OFFERS: Record<SubscriptionOfferSlug, SubscriptionOffe
       caption: 'Exemple : box Crochet',
       src: boxCrochetPeluche,
     },
+    purchaseNext:
+      'Abonne-toi et reçois ta première box créative surprise chez toi.',
+    purchaseNote:
+      'Paiement sécurisé par Stripe. Une box surprise livrée chaque mois.',
     seo: {
       title: 'Box créative surprise — My Hobbees',
       description:
@@ -173,11 +154,6 @@ export const SUBSCRIPTION_OFFERS: Record<SubscriptionOfferSlug, SubscriptionOffe
       amount: '35 €',
       intervalLabel: '/ mois, tarif prévisionnel',
     },
-    future: {
-      productHandle: null,
-      sellingPlanId: null,
-      subscriptionKind: 'box-app',
-    },
     included: [
       {icon: Package, label: 'Tout ce qui est inclus dans la box créative'},
       {icon: CirclePlay, label: 'Tutoriels vidéo pas à pas'},
@@ -192,6 +168,10 @@ export const SUBSCRIPTION_OFFERS: Record<SubscriptionOfferSlug, SubscriptionOffe
       caption: 'Exemple : box Crochet',
       src: boxCrochetPeluche,
     },
+    purchaseNext:
+      'Abonne-toi pour recevoir une box surprise chaque mois et accéder à l’application.',
+    purchaseNote:
+      'Paiement sécurisé par Stripe. Une box surprise livrée chaque mois, avec l’accès à l’application.',
     seo: {
       title: 'Box + accès à l’application — My Hobbees',
       description:
@@ -215,11 +195,6 @@ export const SUBSCRIPTION_OFFERS: Record<SubscriptionOfferSlug, SubscriptionOffe
       amount: '10 €',
       intervalLabel: '/ mois, tarif prévisionnel',
     },
-    future: {
-      productHandle: null,
-      sellingPlanId: null,
-      subscriptionKind: null,
-    },
     included: [
       {icon: Smartphone, label: 'Accès complet à l’application My Hobbees'},
       {icon: CirclePlay, label: 'Tutoriels vidéo pas à pas'},
@@ -228,6 +203,10 @@ export const SUBSCRIPTION_OFFERS: Record<SubscriptionOfferSlug, SubscriptionOffe
       {icon: Sparkles, label: 'Défis et inspirations créatives chaque mois'},
       {icon: Star, label: 'Contenus exclusifs liés à chaque activité'},
     ],
+    purchaseNext:
+      'Abonne-toi et accède à l’application My Hobbees, sans box à recevoir.',
+    purchaseNote:
+      'Paiement sécurisé par Stripe. Aucune box n’est expédiée avec cette offre.',
     seo: {
       title: 'Parcours d’apprentissage — My Hobbees',
       description:

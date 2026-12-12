@@ -38,7 +38,7 @@ func TestMiddleware_ValidToken(t *testing.T) {
 		w.WriteHeader(http.StatusOK)
 	})
 
-	req := httptest.NewRequest(http.MethodGet, "/v1/shopify/status", nil)
+	req := httptest.NewRequest(http.MethodGet, "/v1/orders", nil)
 	req.Header.Set("Authorization", "Bearer "+token)
 	rec := httptest.NewRecorder()
 
@@ -60,7 +60,7 @@ func TestMiddleware_MissingToken(t *testing.T) {
 		called = true
 	})
 
-	req := httptest.NewRequest(http.MethodGet, "/v1/shopify/status", nil)
+	req := httptest.NewRequest(http.MethodGet, "/v1/orders", nil)
 	rec := httptest.NewRecorder()
 
 	Middleware(next).ServeHTTP(rec, req)
@@ -127,7 +127,7 @@ func TestMiddleware_MalformedHeader(t *testing.T) {
 	called := false
 	next := okHandlerCalled(&called)
 
-	req := httptest.NewRequest(http.MethodGet, "/v1/shopify/status", nil)
+	req := httptest.NewRequest(http.MethodGet, "/v1/orders", nil)
 	req.Header.Set("Authorization", "NotBearer sometoken")
 	rec := httptest.NewRecorder()
 

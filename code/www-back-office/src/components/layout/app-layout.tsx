@@ -1,7 +1,10 @@
-import type { ReactNode } from 'react'
+import { useEffect, type ReactNode } from 'react'
 import {
   Boxes,
+  GraduationCap,
+  CreditCard,
   Database,
+  Flag,
   LayoutDashboard,
   LogOut,
   Mail,
@@ -10,14 +13,18 @@ import {
   Package,
   Repeat,
   ShieldCheck,
-  Store,
+  Smartphone,
   Sun,
+  Ticket,
   TrendingUp,
+  UserCheck,
   Users,
+  Video,
   Wrench,
 } from 'lucide-react'
 import { Link, useLocation } from 'react-router'
 
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -40,7 +47,9 @@ import {
   SidebarProvider,
   SidebarTrigger,
 } from '@/components/ui/sidebar'
+import { getModerationReports } from '@/lib/moderation-api'
 import { useAuthStore } from '@/stores/auth'
+import { useModerationStore } from '@/stores/moderation'
 import { useEnvStore, type Env } from '@/stores/env'
 import { useThemeStore, type Theme } from '@/stores/theme'
 
@@ -52,6 +61,7 @@ type NavItem = {
   superAdminOnly?: boolean
   stgOnly?: boolean
   prdOnly?: boolean
+  counter?: 'moderation'
 }
 
 const navGroups: { label: string; items: NavItem[] }[] = [
@@ -60,9 +70,13 @@ const navGroups: { label: string; items: NavItem[] }[] = [
     items: [
       { title: 'Tableau de bord', url: '/', icon: LayoutDashboard },
       { title: 'Commandes', url: '/orders', icon: Package },
+      { title: 'Abonnés', url: '/subscriptions', icon: UserCheck },
       { title: 'Box', url: '/box-plans', icon: Boxes },
       { title: 'Abonnement', url: '/subscription-plans', icon: Repeat },
       { title: 'Clients', url: '/customers', icon: Users },
+      { title: 'Vidéos', url: '/videos', icon: Video },
+      { title: 'Codes promo', url: '/promo-codes', icon: Ticket },
+      { title: 'Utilisateurs app', url: '/app-users', icon: Smartphone },
     ],
   },
   {
@@ -73,10 +87,30 @@ const navGroups: { label: string; items: NavItem[] }[] = [
     ],
   },
   {
+    label: 'Contenu',
+    items: [{ title: 'Tutos', url: '/tutorials', icon: GraduationCap }],
+  },
+  {
+    label: 'Communauté',
+    items: [
+      {
+        title: 'Modération',
+        url: '/moderation',
+        icon: Flag,
+        counter: 'moderation',
+      },
+    ],
+  },
+  {
     label: 'Système',
     items: [
-      { title: 'Shopify', url: '/shopify', icon: Store },
       { title: 'Outils dev', url: '/dev-tools', icon: Wrench, stgOnly: true },
+      {
+        title: 'Paiement',
+        url: '/checkout-switch',
+        icon: CreditCard,
+        superAdminOnly: true,
+      },
       {
         title: 'Administrateurs',
         url: '/admins',
@@ -129,6 +163,14 @@ export function AppLayout({ children }: { children: ReactNode }) {
   const isSuperAdmin = useAuthStore((s) => s.isSuperAdmin)
   const logout = useAuthStore((s) => s.logout)
   const env = useEnvStore((s) => s.env)
+  const openReports = useModerationStore((s) => s.openCount)
+  const setOpenReports = useModerationStore((s) => s.setOpenCount)
+
+  useEffect(() => {
+    getModerationReports('open')
+      .then((res) => setOpenReports(res.openCount))
+      .catch(() => setOpenReports(null))
+  }, [setOpenReports])
 
   function isActive(url: string) {
     return url === '/'
@@ -168,6 +210,15 @@ export function AppLayout({ children }: { children: ReactNode }) {
                             <Link to={item.url}>
                               <item.icon />
                               <span>{item.title}</span>
+                              {item.counter === 'moderation' && !!openReports && (
+                                <Badge
+                                  variant="destructive"
+                                  className="ml-auto"
+                                  aria-label={`${openReports} signalements ouverts`}
+                                >
+                                  {openReports}
+                                </Badge>
+                              )}
                             </Link>
                           </SidebarMenuButton>
                         )}

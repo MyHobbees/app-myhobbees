@@ -1,11 +1,15 @@
-import {Link} from 'react-router';
+import {Link, useLoaderData} from 'react-router';
 import type {Route} from './+types/collections.all';
 import {Check} from 'lucide-react';
+import {BoxLevelPurchase, type LevelOption} from '~/components/BoxLevelPurchase';
 import {BoxIllustration} from '~/components/BoxIllustration';
 import {EditorialHero} from '~/components/EditorialHero';
 import {FaqSection} from '~/components/FaqSection';
 import {GeneratedImageNote} from '~/components/GeneratedImageNote';
 import {BOX_LIST} from '~/lib/boxes';
+import {fetchCheckoutEnabled} from '~/lib/checkout';
+import {apiBaseUrl} from '~/lib/env';
+import {boxPlansForTheme, fetchPublicBoxPlans} from '~/lib/plans';
 import {capture} from '~/lib/posthog';
 import {buildOpenGraphTags, canonicalUrl} from '~/lib/seo';
 
@@ -32,12 +36,33 @@ export const meta: Route.MetaFunction = ({data}) => {
 };
 
 export async function loader({request}: Route.LoaderArgs) {
+  const baseUrl = apiBaseUrl();
+  const result = await fetchPublicBoxPlans(
+    baseUrl,
+    await fetchCheckoutEnabled(baseUrl),
+  );
+  const purchasable: Record<string, LevelOption[]> = {};
+  if (result.ok) {
+    for (const box of BOX_LIST) {
+      const plans = boxPlansForTheme(result.plans, box.slug);
+      if (plans.length > 0) {
+        purchasable[box.slug] = plans.map(({id, level, priceCents}) => ({
+          id,
+          level,
+          priceCents,
+        }));
+      }
+    }
+  }
   return {
+    purchasable,
     canonicalUrl: canonicalUrl(request, '/collections/all'),
   };
 }
 
 export default function Collection() {
+  const {purchasable} = useLoaderData<typeof loader>();
+
   return (
     <article className="editorial-page boxes-page" aria-labelledby="boxes-title">
       <EditorialHero
@@ -73,7 +98,7 @@ export default function Collection() {
               <div className="product-item-content">
                 <h3 id={`box-${box.slug}-title`}>{box.title}</h3>
                 <p>{box.tagline}</p>
-                {box.project || box.duration || box.level ? (
+                {box.project || box.duration || (box.level && !purchasable[box.slug]) ? (
                   <dl className="box-details">
                     {box.project ? (
                       <>
@@ -87,7 +112,7 @@ export default function Collection() {
                         <dd>{box.duration}</dd>
                       </>
                     ) : null}
-                    {box.level ? (
+                    {box.level && !purchasable[box.slug] ? (
                       <>
                         <dt>Niveau</dt>
                         <dd>{box.level}</dd>
@@ -103,18 +128,33 @@ export default function Collection() {
                     </li>
                   ))}
                 </ul>
-                <Link
-                  className="button button-primary product-item-cta"
-                  to={`/me-prevenir?activity=${box.activity}`}
-                  onClick={() =>
-                    capture('cta_click', {
-                      placement: 'boxes_card',
-                      activity: box.activity,
-                    })
-                  }
+                {purchasable[box.slug] ? (
+                  <BoxLevelPurchase
+                    boxSlug={box.slug}
+                    levels={purchasable[box.slug]}
+                    onAdd={(level) =>
+                      capture('cta_click', {
+                        placement: 'boxes_card',
+                        activity: box.activity,
+                        level,
+                        checkout: true,
+                      })
+                    }
+                  />
+                ) : (
+                  <Link
+                    className="button button-primary product-item-cta"
+                    to={`/me-prevenir?activity=${box.activity}`}
+                    onClick={() =>
+                      capture('cta_click', {
+                        placement: 'boxes_card',
+                        activity: box.activity,
+                      })
+                    }
                 >
-                  Préviens-moi
+                    Préviens-moi
                 </Link>
+                )}
               </div>
             </article>
           ))}

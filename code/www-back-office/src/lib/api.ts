@@ -34,18 +34,6 @@ export function login(email: string, password: string) {
   })
 }
 
-export type ShopifyStatus = {
-  connected: boolean
-  apiVersion?: string
-  error?: string
-  shop?: {
-    name: string
-    domain: string
-    currency: string
-    plan: string
-  }
-}
-
 export type Money = { amount: string; currency: string }
 
 export type CustomerSummary = {
@@ -76,7 +64,14 @@ export type CustomerDetail = CustomerSummary & {
   }[]
 }
 
-export const boxThemes = ['crochet', 'tricot', 'broderie', 'macrame'] as const
+export const boxThemes = [
+  'crochet',
+  'tricot',
+  'broderie',
+  'macrame',
+  'couture',
+  'peinture',
+] as const
 export type BoxTheme = (typeof boxThemes)[number]
 
 export type BoxPlan = {
@@ -119,9 +114,12 @@ export function updateBoxPlan(id: number, input: BoxPlanInput) {
   })
 }
 
+export type SubscriptionKind = 'box' | 'box_app' | 'app_only'
+
 export type SubscriptionPlan = {
   id: number
   name: string
+  kind: SubscriptionKind
   frequency: 'monthly'
   price_cents: number
   active: boolean
@@ -131,6 +129,7 @@ export type SubscriptionPlan = {
 
 export type SubscriptionPlanInput = {
   name: string
+  kind: SubscriptionKind
   frequency: 'monthly'
   price_cents: number
   active: boolean
@@ -158,17 +157,22 @@ export type OrderSummary = {
   id: string
   name: string
   processedAt: string
-  cancelledAt?: string
   tags: string[]
   financialStatus?: string
   fulfillmentStatus: string
   customer?: { name: string; email?: string }
   itemsCount: number
   total: Money
+  orderType: 'one_off' | 'subscription'
+  subscriptionStatus?: string
+  box?: { name: string; theme: string; level: number; count: number }
+  shippedAt?: string
+  trackingCode?: string
+  trackingUrl?: string
+  labelUrl?: string
 }
 
 export type OrderDetail = OrderSummary & {
-  note?: string
   contractId?: string
   paymentGateways: string[]
   customerId?: string
@@ -182,9 +186,9 @@ export type OrderDetail = OrderSummary & {
   }
   subtotal: Money
   shippingTotal: Money
+  taxTotal: Money
   lineItems: {
     title: string
-    variantTitle?: string
     quantity: number
     unitPrice: Money
   }[]
@@ -220,35 +224,60 @@ export type Analytics = {
 }
 
 export function getAnalytics(days: number) {
-  return apiFetch<Analytics>(`/v1/shopify/analytics?days=${days}`)
+  return apiFetch<Analytics>(`/v1/analytics/sales?days=${days}`)
 }
 
-export function getOrders() {
-  return apiFetch<OrderSummary[]>('/v1/shopify/orders')
+export function getOrders(type?: OrderSummary['orderType']) {
+  return apiFetch<OrderSummary[]>(type ? `/v1/orders?type=${type}` : '/v1/orders')
+}
+
+export type Subscription = {
+  id: string
+  status: string
+  mode: 'discovery' | 'theme'
+  theme: string | null
+  currentLevel: number | null
+  currentPeriodEnd: string
+  createdAt: string
+  customer: { name: string; email: string }
+  plan: { name: string; kind: 'box' | 'box_app' | 'app_only' }
+}
+
+export function getSubscriptions(status?: string) {
+  return apiFetch<Subscription[]>(
+    status ? `/v1/subscriptions?status=${encodeURIComponent(status)}` : '/v1/subscriptions',
+  )
 }
 
 export function getOrder(id: string) {
-  return apiFetch<OrderDetail>(`/v1/shopify/orders/${id}`)
+  return apiFetch<OrderDetail>(`/v1/orders/${id}`)
 }
 
-export function prepareOrder(id: string) {
-  return apiFetch<{ ok: boolean }>(`/v1/shopify/orders/${id}/prepare`, {
+export type OrderLabel = {
+  ok: boolean
+  labelUrl: string
+  trackingCode: string
+  trackingUrl: string
+}
+
+export function createOrderLabel(id: string) {
+  return apiFetch<OrderLabel>(`/v1/orders/${id}/label`, {
     method: 'POST',
   })
 }
 
-export function fulfillOrder(id: string) {
-  return apiFetch<{ ok: boolean }>(`/v1/shopify/orders/${id}/fulfill`, {
+export function markOrderShipped(id: string) {
+  return apiFetch<{ ok: boolean }>(`/v1/orders/${id}/shipped`, {
     method: 'POST',
   })
 }
 
 export function getCustomers() {
-  return apiFetch<CustomerSummary[]>('/v1/shopify/customers')
+  return apiFetch<CustomerSummary[]>('/v1/customers')
 }
 
 export function getCustomer(id: string) {
-  return apiFetch<CustomerDetail>(`/v1/shopify/customers/${id}`)
+  return apiFetch<CustomerDetail>(`/v1/customers/${id}`)
 }
 
 export type Lead = {
@@ -329,6 +358,19 @@ export async function getCredentialShare(token: string): Promise<CredentialShare
   return res.json() as Promise<CredentialShare>
 }
 
+export type CheckoutSetting = { checkout_enabled: boolean }
+
+export function getCheckoutSetting() {
+  return apiFetch<CheckoutSetting>('/v1/settings/public')
+}
+
+export function setCheckoutEnabled(enabled: boolean) {
+  return apiFetch<CheckoutSetting>('/v1/settings/checkout', {
+    method: 'PUT',
+    body: JSON.stringify({ checkout_enabled: enabled }),
+  })
+}
+
 export function deleteAdmin(id: number) {
   return apiFetch<void>(`/v1/admins/${id}`, { method: 'DELETE' })
 }
@@ -362,18 +404,6 @@ export function getPostHogOverview(days: number) {
   return apiFetch<PostHogOverview>(`/v1/analytics/posthog/overview?days=${days}`)
 }
 
-export async function getShopifyStatus(): Promise<ShopifyStatus> {
-  try {
-    return await apiFetch<ShopifyStatus>('/v1/shopify/status')
-  } catch (err) {
-    if (err instanceof UnauthorizedError) throw err
-    return {
-      connected: false,
-      error: err instanceof Error ? err.message : 'Erreur inconnue',
-    }
-  }
-}
-
 export type StagingStatus = {
   connected: boolean
   status?: string
@@ -398,4 +428,278 @@ export function startStaging() {
 
 export function migrateStaging() {
   return apiFetch<{ status: string }>('/v1/infra/staging/migrate', { method: 'POST' })
+}
+
+export type PromoCode = {
+  id: string
+  code: string
+  active: boolean
+  percent_off: number | null
+  amount_off_cents: number | null
+  max_redemptions: number | null
+  times_redeemed: number
+  expires_at: string | null
+  created_at: string
+}
+
+export type PromoCodeInput = {
+  code: string
+  percent_off?: number
+  amount_off_cents?: number
+  max_redemptions?: number
+  expires_at?: string
+}
+
+export function getPromoCodes() {
+  return apiFetch<PromoCode[]>('/v1/promo-codes')
+}
+
+export function createPromoCode(input: PromoCodeInput) {
+  return apiFetch<PromoCode>('/v1/promo-codes', {
+    method: 'POST',
+    body: JSON.stringify(input),
+  })
+}
+
+export function disablePromoCode(id: string) {
+  return apiFetch<PromoCode>(`/v1/promo-codes/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+  })
+}
+
+// --- App users (support) ---
+
+export type AppUserStatus = 'pending_activation' | 'active' | 'disabled'
+
+export type AppUserSummary = {
+  id: string
+  email: string
+  username: string
+  displayName: string
+  status: AppUserStatus
+  lastLoginAt: string | null
+  createdAt: string
+}
+
+export type AppUserDetail = AppUserSummary & {
+  activatedAt: string | null
+  catalogueAccess: {
+    hasAccess: boolean
+    accessUntil: string | null
+    reason: 'subscription' | 'one_off' | 'none'
+  }
+  subscriptions: { status: string; currentPeriodEnd: string }[]
+  progress: {
+    points: number
+    levelInfo: { level: number }
+    tutorialsStarted: number
+    tutorialsCompleted: number
+    badges: number
+  }
+  suspendedUntil: string | null
+  sanctions: { action: string; reason: string | null; createdAt: string }[]
+}
+
+export function getAppUsers(q: string) {
+  return apiFetch<AppUserSummary[]>(`/v1/app-users?q=${encodeURIComponent(q)}`)
+}
+
+export function getAppUser(id: string) {
+  return apiFetch<AppUserDetail>(`/v1/app-users/${id}`)
+}
+
+export function resendAppUserAccess(id: string) {
+  return apiFetch<{ sent: boolean }>(`/v1/app-users/${id}/resend-access`, {
+    method: 'POST',
+  })
+}
+
+export function disableAppUser(id: string) {
+  return apiFetch<{ id: string; status: AppUserStatus }>(`/v1/app-users/${id}/disable`, {
+    method: 'POST',
+  })
+}
+
+export function enableAppUser(id: string) {
+  return apiFetch<{ id: string; status: AppUserStatus }>(`/v1/app-users/${id}/enable`, {
+    method: 'POST',
+  })
+}
+
+
+export type VideoAssetStatus = 'uploading' | 'ready' | 'failed'
+
+export type VideoAsset = {
+  id: number
+  status: VideoAssetStatus
+  sizeBytes: number | null
+  createdAt: string
+}
+
+export type VideoUpload =
+  | { mode: 'single'; url: string; expiresAt: string }
+  | {
+      mode: 'multipart'
+      uploadId: string
+      partSize: number
+      partCount: number
+      expiresAt: string
+    }
+
+export type VideoPart = { partNumber: number; etag: string }
+
+export function createVideoAsset(input: {
+  filename: string
+  contentType: string
+  sizeBytes: number
+}) {
+  return apiFetch<{ asset: VideoAsset; upload: VideoUpload }>('/v1/video-assets', {
+    method: 'POST',
+    body: JSON.stringify(input),
+  })
+}
+
+export function completeVideoAsset(
+  id: number,
+  multipart?: { uploadId: string; parts: VideoPart[] },
+) {
+  return apiFetch<VideoAsset>(`/v1/video-assets/${id}/complete`, {
+    method: 'POST',
+    body: JSON.stringify(multipart ?? {}),
+  })
+}
+
+export function getVideoPartUrl(id: number, uploadId: string, partNumber: number) {
+  return apiFetch<{ url: string; expiresAt: string }>(`/v1/video-assets/${id}/parts`, {
+    method: 'POST',
+    body: JSON.stringify({ uploadId, partNumber }),
+  })
+}
+
+export function failVideoAsset(id: number, uploadId?: string) {
+  return apiFetch<VideoAsset>(`/v1/video-assets/${id}/fail`, {
+    method: 'POST',
+    body: JSON.stringify(uploadId ? { uploadId } : {}),
+  })
+}
+
+export function getVideoPreviewUrl(id: number) {
+  return apiFetch<{ url: string; expiresAt: string }>(`/v1/video-assets/${id}/preview-url`)
+}
+
+export function putToPresignedUrl(
+  url: string,
+  body: Blob,
+  onProgress: (loaded: number) => void,
+) {
+  return new Promise<{ etag: string | null }>((resolve, reject) => {
+    const xhr = new XMLHttpRequest()
+    xhr.open('PUT', url)
+    xhr.upload.onprogress = (e) => onProgress(e.loaded)
+    xhr.onload = () => {
+      if (xhr.status >= 200 && xhr.status < 300) {
+        resolve({ etag: xhr.getResponseHeader('ETag') })
+      } else {
+        reject(new Error(`Envoi refusé (${xhr.status})`))
+      }
+    }
+    xhr.onerror = () => reject(new Error('Connexion perdue pendant l’envoi'))
+    xhr.send(body)
+  })
+}
+
+export type VideoAssetListItem = {
+  id: number
+  status: VideoAssetStatus
+  filename: string
+  sizeBytes: number | null
+  createdAt: string
+}
+
+export function getVideoAssets(status?: VideoAssetStatus) {
+  const query = status ? `?status=${status}` : ''
+  return apiFetch<VideoAssetListItem[]>(`/v1/video-assets${query}`)
+}
+
+export type TutorialStep = {
+  id: number
+  position: number
+  title: string
+  description: string | null
+  videoStartSec: number | null
+}
+
+export type TutorialMaterial = {
+  id: number
+  position: number
+  label: string
+}
+
+export type Tutorial = {
+  id: number
+  boxPlanId: number
+  position: number
+  title: string
+  slug: string
+  description: string | null
+  durationSec: number | null
+  xp: number
+  videoAssetId: number | null
+  videoStatus: VideoAssetStatus | null
+  status: 'draft' | 'published'
+  publishedAt: string | null
+  steps: TutorialStep[]
+  materials: TutorialMaterial[]
+}
+
+export type TutorialInput = {
+  title: string
+  description: string | null
+  durationSec: number | null
+  xp: number
+  videoAssetId: number | null
+  steps: {
+    id?: number
+    title: string
+    description: string | null
+    videoStartSec: number | null
+  }[]
+  materials: { label: string }[]
+}
+
+export function getBoxTutorials(boxPlanId: number) {
+  return apiFetch<Tutorial[]>(`/v1/box-plans/${boxPlanId}/tutorials`)
+}
+
+export function createTutorial(boxPlanId: number, input: TutorialInput) {
+  return apiFetch<Tutorial>('/v1/tutorials', {
+    method: 'POST',
+    body: JSON.stringify({ ...input, boxPlanId }),
+  })
+}
+
+export function updateTutorial(id: number, input: TutorialInput) {
+  return apiFetch<Tutorial>(`/v1/tutorials/${id}`, {
+    method: 'PUT',
+    body: JSON.stringify(input),
+  })
+}
+
+export function deleteTutorial(id: number) {
+  return apiFetch<null>(`/v1/tutorials/${id}`, { method: 'DELETE' })
+}
+
+export function publishTutorial(id: number) {
+  return apiFetch<Tutorial>(`/v1/tutorials/${id}/publish`, { method: 'POST' })
+}
+
+export function unpublishTutorial(id: number) {
+  return apiFetch<Tutorial>(`/v1/tutorials/${id}/unpublish`, { method: 'POST' })
+}
+
+export function reorderBoxTutorials(boxPlanId: number, ids: number[]) {
+  return apiFetch<Tutorial[]>(`/v1/box-plans/${boxPlanId}/tutorials/order`, {
+    method: 'PUT',
+    body: JSON.stringify({ ids }),
+  })
 }

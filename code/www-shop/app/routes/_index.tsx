@@ -1,15 +1,14 @@
-import {Link, useLoaderData} from 'react-router';
+import {Link} from 'react-router';
 import type {Route} from './+types/_index';
-import {MockShopNotice} from '~/components/MockShopNotice';
 import {Reassurance} from '~/components/Reassurance';
 import {FaqSection} from '~/components/FaqSection';
 import {BoxIllustration} from '~/components/BoxIllustration';
 import {GeneratedImageNote} from '~/components/GeneratedImageNote';
 import {HowItWorks} from '~/components/HowItWorks';
 import {BOX_LIST} from '~/lib/boxes';
+import {BOXES_CTA_LABEL, useCheckoutEnabled} from '~/lib/checkout';
 import {NOTIFY_CTA_LABEL} from '~/lib/ctaLabel';
 import {capture} from '~/lib/posthog';
-import {isMockShop} from '~/lib/storefront';
 import {buildOpenGraphTags, canonicalUrl} from '~/lib/seo';
 import {SUBSCRIPTION_OFFERS} from '~/lib/subscriptionOffers';
 import boxSurprise from '~/assets/box-surprise.webp';
@@ -36,23 +35,15 @@ export const meta: Route.MetaFunction = ({data}) => {
   ];
 };
 
-export async function loader({context, request}: Route.LoaderArgs) {
+export async function loader({request}: Route.LoaderArgs) {
   return {
-    isMockShop: isMockShop(context.env.PUBLIC_STORE_DOMAIN),
     canonicalUrl: canonicalUrl(request, '/'),
   };
 }
 
 export default function Homepage() {
-  const data = useLoaderData<typeof loader>();
-
   return (
     <div className="home">
-      {data.isMockShop ? (
-        <div className="page-width mock-notice-wrapper">
-          <MockShopNotice />
-        </div>
-      ) : null}
       <Hero />
       <DreamSection />
       <ActivitiesSection />
@@ -64,6 +55,7 @@ export default function Homepage() {
 }
 
 function Hero() {
+  const checkoutEnabled = useCheckoutEnabled();
   return (
     <section className="home-hero" aria-labelledby="hero-title">
       <div className="page-width hero-grid">
@@ -77,10 +69,10 @@ function Hero() {
           <div className="hero-actions">
             <Link
               className="button button-primary"
-              to="/me-prevenir"
+              to={checkoutEnabled ? '/collections/all' : '/me-prevenir'}
               onClick={() => capture('cta_click', {placement: 'home_hero'})}
             >
-              {NOTIFY_CTA_LABEL}
+              {checkoutEnabled ? BOXES_CTA_LABEL : NOTIFY_CTA_LABEL}
             </Link>
           </div>
         </div>
@@ -101,11 +93,15 @@ function Hero() {
 }
 
 function DreamSection() {
+  const checkoutEnabled = useCheckoutEnabled();
   return (
     <HowItWorks headingId="dream-title">
       <div className="dream-cta">
-        <Link className="button button-primary" to="/abonnements">
-          Découvrir nos abonnements
+        <Link
+          className="button button-primary"
+          to={checkoutEnabled ? '/collections/all' : '/abonnements'}
+        >
+          {checkoutEnabled ? BOXES_CTA_LABEL : 'Découvrir nos abonnements'}
         </Link>
       </div>
     </HowItWorks>
@@ -131,6 +127,7 @@ function MissionSection() {
 }
 
 function ActivitiesSection() {
+  const checkoutEnabled = useCheckoutEnabled();
   return (
     <section className="home-activities" aria-labelledby="activities-title">
       <div className="page-width">
@@ -142,7 +139,11 @@ function ActivitiesSection() {
             <li key={activity}>
               <Link
                 className="home-activity-card"
-                to={`/me-prevenir?activity=${activity}`}
+                to={
+                  checkoutEnabled
+                    ? '/collections/all'
+                    : `/me-prevenir?activity=${activity}`
+                }
                 onClick={() =>
                   capture('cta_click', {placement: 'home_activity', activity})
                 }
@@ -160,7 +161,11 @@ function ActivitiesSection() {
             <li key={offer.slug}>
               <Link
                 className="home-offer-link"
-                to={`/me-prevenir?offer=${offer.slug}`}
+                to={
+                  checkoutEnabled
+                    ? `/abonnements/${offer.slug}`
+                    : `/me-prevenir?offer=${offer.slug}`
+                }
                 onClick={() =>
                   capture('cta_click', {
                     placement: 'home_offer',

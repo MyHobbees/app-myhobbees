@@ -1,14 +1,32 @@
-export const CHECKOUT_ENABLED = false;
 
-export const PLAN_THEMES = ['crochet', 'tricot', 'broderie', 'macrame'] as const;
+export const PLAN_THEMES = [
+  'crochet',
+  'couture',
+  'peinture',
+  'tricot',
+  'broderie',
+  'macrame',
+] as const;
 
 export type PlanTheme = (typeof PLAN_THEMES)[number];
 
 export const THEME_LABELS: Record<PlanTheme, string> = {
   crochet: 'Crochet',
+  couture: 'Couture',
+  peinture: 'Peinture',
   tricot: 'Tricot',
   broderie: 'Broderie',
   macrame: 'Macramé',
+};
+
+export const SUBSCRIPTION_KINDS = ['box', 'box_app', 'app_only'] as const;
+
+export type SubscriptionKind = (typeof SUBSCRIPTION_KINDS)[number];
+
+export const SUBSCRIPTION_KIND_LABELS: Record<SubscriptionKind, string> = {
+  box: 'Box créative',
+  box_app: 'Box + App',
+  app_only: 'App seule',
 };
 
 export interface BoxPlan {
@@ -24,13 +42,17 @@ export interface BoxPlan {
 export interface SubscriptionPlan {
   frequency: string;
   id: number;
+  kind: SubscriptionKind;
   name: string;
   priceCents: number;
 }
 
-export type PlansResult<T> = {ok: true; plans: T[]} | {ok: false};
+export interface OfferPurchase {
+  planId: number;
+  priceCents: number;
+}
 
-export type SubscriptionChoice = {theme: PlanTheme | null};
+export type PlansResult<T> = {ok: true; plans: T[]} | {ok: false};
 
 const API_TIMEOUT_MS = 5000;
 
@@ -67,6 +89,7 @@ function parseSubscriptionPlan(raw: unknown): SubscriptionPlan | null {
   const row = raw as Record<string, unknown>;
   if (
     typeof row.id !== 'number' ||
+    !SUBSCRIPTION_KINDS.includes(row.kind as SubscriptionKind) ||
     typeof row.name !== 'string' ||
     typeof row.frequency !== 'string' ||
     typeof row.price_cents !== 'number'
@@ -75,6 +98,7 @@ function parseSubscriptionPlan(raw: unknown): SubscriptionPlan | null {
   }
   return {
     id: row.id,
+    kind: row.kind as SubscriptionKind,
     name: row.name,
     frequency: row.frequency,
     priceCents: row.price_cents,
@@ -106,11 +130,19 @@ async function fetchPublicPlans<T>(
   }
 }
 
-export function fetchPublicBoxPlans(apiBaseUrl: string) {
+export async function fetchPublicBoxPlans(
+  apiBaseUrl: string,
+  checkoutEnabled: boolean,
+): Promise<PlansResult<BoxPlan>> {
+  if (!checkoutEnabled) return {ok: false};
   return fetchPublicPlans(apiBaseUrl, '/v1/box-plans/public', parseBoxPlan);
 }
 
-export function fetchPublicSubscriptionPlans(apiBaseUrl: string) {
+export async function fetchPublicSubscriptionPlans(
+  apiBaseUrl: string,
+  checkoutEnabled: boolean,
+): Promise<PlansResult<SubscriptionPlan>> {
+  if (!checkoutEnabled) return {ok: false};
   return fetchPublicPlans(
     apiBaseUrl,
     '/v1/subscription-plans/public',
@@ -127,12 +159,18 @@ export function formatPrice(priceCents: number): string {
   }).format(euros)} €`;
 }
 
-export function boxPlanCheckoutTarget(): string {
-  return '/me-prevenir';
+export function subscriptionPlanForKind(
+  plans: readonly SubscriptionPlan[],
+  kind: SubscriptionKind,
+): SubscriptionPlan | undefined {
+  return plans.find((plan) => plan.kind === kind);
 }
 
-export function subscriptionCheckoutTarget(choice: SubscriptionChoice): string {
-  const params = new URLSearchParams({offer: 'box-creative'});
-  if (choice.theme) params.set('theme', choice.theme);
-  return `/me-prevenir?${params.toString()}`;
+export function boxPlansForTheme(
+  plans: readonly BoxPlan[],
+  theme: string,
+): BoxPlan[] {
+  return plans
+    .filter((plan) => plan.theme === theme)
+    .sort((a, b) => a.level - b.level || a.id - b.id);
 }

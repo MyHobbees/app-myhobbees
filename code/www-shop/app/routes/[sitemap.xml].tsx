@@ -12,7 +12,7 @@ const PUBLIC_PATHS = [
   '/me-prevenir',
 ] as const;
 
-export function loader({request}: Route.LoaderArgs) {
+export async function loader({request}: Route.LoaderArgs) {
   const urls = PUBLIC_PATHS.map(
     (path) => `  <url><loc>${canonicalUrl(request, path)}</loc></url>`,
   ).join('\n');

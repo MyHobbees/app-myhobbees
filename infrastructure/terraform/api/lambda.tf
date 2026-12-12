@@ -57,14 +57,24 @@ resource "aws_lambda_function" "Api" {
       DB_PASSWORD = var.db_app_password
       JWT_SECRET  = var.jwt_secret
 
-      SHOPIFY_STORE_DOMAIN  = var.shopify_store_domain
-      SHOPIFY_CLIENT_ID     = var.shopify_client_id
-      SHOPIFY_CLIENT_SECRET = var.shopify_client_secret
-
       ADMIN_EMAIL         = var.admin_email
       ADMIN_PASSWORD_HASH = var.admin_password_hash
 
+      STRIPE_SECRET_KEY      = var.stripe_secret_key
+      STRIPE_WEBHOOK_SECRET  = var.stripe_webhook_secret
+      STRIPE_PUBLISHABLE_KEY = var.stripe_publishable_key
+      EASYPOST_API_KEY       = var.easypost_api_key
+      EASYPOST_FROM_ADDRESS  = var.easypost_from_address
+      EASYPOST_PARCEL        = var.easypost_parcel
+
+      MAIL_ENABLED  = tostring(var.mail_enabled)
+      MAIL_FROM     = var.mail_from
+      MAIL_REPLY_TO = var.mail_reply_to
+
       CREDENTIAL_SHARE_SECRET = var.credential_share_secret
+
+      WWW_SHOP_BASE_URL = var.www_shop_base_url
+      APP_BASE_URL      = var.www_app_base_url
 
       POSTHOG_PERSONAL_API_KEY = var.posthog_personal_api_key
       POSTHOG_PROJECT_ID       = var.posthog_project_id
@@ -72,6 +82,15 @@ resource "aws_lambda_function" "Api" {
 
       STAGING_DB_IDENTIFIER = var.env == "prd" ? "${var.app}-stg-database" : ""
       GITHUB_ACTIONS_TOKEN  = var.env == "prd" ? var.github_actions_token : ""
+
+      MEDIA_VIDEO_BUCKET = "${var.app}-${var.env}-video"
+      MEDIA_IMAGE_BUCKET = "${var.app}-${var.env}-images"
+
+      MEDIA_VIDEO_CDN_DOMAIN = var.media_video_cdn_domain
+      MEDIA_IMAGE_CDN_DOMAIN = var.media_image_cdn_domain
+
+      CLOUDFRONT_VIDEO_KEY_ID      = var.cloudfront_video_key_id
+      CLOUDFRONT_VIDEO_PRIVATE_KEY = var.cloudfront_video_private_key
     }
   }
 

@@ -77,7 +77,7 @@ export function CustomersPage() {
     <div className="flex flex-col gap-6">
       <div>
         <h1 className="text-2xl font-semibold">Clients</h1>
-        <p className="text-muted-foreground">Clients de la boutique Shopify</p>
+        <p className="text-muted-foreground">Clients de la boutique</p>
       </div>
 
       {error && (

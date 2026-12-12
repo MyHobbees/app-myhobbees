@@ -1,11 +1,16 @@
 package app
 
 import (
+	"context"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"strconv"
 	"testing"
 	"time"
 
+	"github.com/myhobbees/api/internal/db"
 	"github.com/myhobbees/api/internal/jwt"
 )
 
@@ -48,12 +53,17 @@ func TestProtectedRoutesRequireAuth(t *testing.T) {
 	// construction, even if its own router forgets auth.Middleware (see
 	// aidd_docs/tasks/.../review.md, the fail-closed-by-accident finding).
 	protectedPaths := []string{
-		"/v1/shopify/status",
 		"/v1/infra/staging/status",
 		"/v1/example/me",
 		"/v1/analytics/posthog/overview?days=30",
+		"/v1/analytics/sales?days=30",
+		"/v1/orders",
+		"/v1/orders/1",
+		"/v1/customers",
+		"/v1/customers/1",
 		"/v1/leads",
 		"/v1/admins",
+		"/v1/media/video-url?key=x.mp4",
 		"/v1/box-plans",
 		"/v1/subscription-plans",
 	}
@@ -175,12 +185,50 @@ func TestAdminsRouteRequiresSuperAdmin(t *testing.T) {
 // separation this ticket requires: /v1/app/* and the admin group inside /v1
 // are mounted as sibling groups in app.go, each demanding its own aud.
 func TestAppRouteAcceptsAppToken(t *testing.T) {
+	port := os.Getenv("TEST_DB_PORT")
+	if port == "" {
+		t.Skip("TEST_DB_PORT not set")
+	}
 	secret := "test-secret-at-least-32-characters-long"
 	t.Setenv("JWT_SECRET", secret)
+	t.Setenv("DB_HOST", "localhost")
+	t.Setenv("DB_PORT", port)
+	t.Setenv("DB_NAME", "myhobbees_loc")
+	t.Setenv("DB_USERNAME", "myhobbees")
+	t.Setenv("DB_PASSWORD", "myhobbees")
+	t.Setenv("DB_SSLMODE", "disable")
+
+	ctx := context.Background()
+	pool, err := db.Pool(ctx)
+	if err != nil {
+		t.Skipf("postgres unavailable: %v", err)
+	}
+	if err := pool.Ping(ctx); err != nil {
+		t.Skipf("postgres unreachable: %v", err)
+	}
+	suffix := fmt.Sprintf("%d", time.Now().UnixNano())
+	var customerID, appUserID int64
+	if err := pool.QueryRow(ctx,
+		`INSERT INTO customers (email, stripe_customer_id) VALUES ($1, $2) RETURNING id`,
+		"app-token-"+suffix+"@example.com", "cus_app_token_"+suffix,
+	).Scan(&customerID); err != nil {
+		t.Skipf("customers table unavailable: %v", err)
+	}
+	t.Cleanup(func() {
+		_, _ = pool.Exec(ctx, `DELETE FROM app_users WHERE customer_id = $1`, customerID)
+		_, _ = pool.Exec(ctx, `DELETE FROM customers WHERE id = $1`, customerID)
+	})
+	if err := pool.QueryRow(ctx,
+		`INSERT INTO app_users (customer_id, email, display_name, username) VALUES ($1, $2, 'Test', $3) RETURNING id`,
+		customerID, "app-token-"+suffix+"@example.com", "app_token_"+suffix,
+	).Scan(&appUserID); err != nil {
+		t.Fatalf("insert app user: %v", err)
+	}
+
 	srv := httptest.NewServer(New())
 	defer srv.Close()
 
-	token, err := jwt.Sign(secret, "user-1", "user@myhobbees.fr", false, jwt.AudienceApp, time.Hour)
+	token, err := jwt.Sign(secret, strconv.FormatInt(appUserID, 10), "user@myhobbees.fr", false, jwt.AudienceApp, time.Hour)
 	if err != nil {
 		t.Fatalf("sign: %v", err)
 	}

@@ -3,9 +3,9 @@ import { Link, useParams } from 'react-router'
 import { ArrowLeft, Mail } from 'lucide-react'
 
 import {
-  ShopifyFinancialBadge,
-  ShopifyFulfillmentBadge,
-} from '@/components/orders/shopify-status'
+  FinancialBadge,
+  FulfillmentBadge,
+} from '@/components/orders/order-status'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
@@ -139,13 +139,13 @@ export function CustomerDetailPage() {
                         </TableCell>
                         <TableCell>
                           {order.financialStatus ? (
-                            <ShopifyFinancialBadge status={order.financialStatus} />
+                            <FinancialBadge status={order.financialStatus} />
                           ) : (
                             '—'
                           )}
                         </TableCell>
                         <TableCell>
-                          <ShopifyFulfillmentBadge status={order.fulfillmentStatus} />
+                          <FulfillmentBadge status={order.fulfillmentStatus} />
                         </TableCell>
                         <TableCell className="text-right font-semibold">
                           {formatMoney(order.total.amount, order.total.currency)}

@@ -12,6 +12,8 @@ import (
 )
 
 func New() *chi.Mux {
+	auth.SetAppStatusLookup(routes.AppUserStatus)
+
 	r := chi.NewRouter()
 
 	r.Use(middleware.Logger)
@@ -54,10 +56,20 @@ func New() *chi.Mux {
 		// plan listings feed www-shop and expose active plans only. Nothing
 		// else belongs in this section.
 		r.Mount("/auth", routes.Auth())
+		r.Mount("/app/auth", routes.AppAuth())
 		r.Post("/leads", routes.CreateLead)
 		r.Post("/credential-shares", routes.ConsumeCredentialShare)
+		// CreateCheckoutSession: a visitor who isn't logged in must be able
+		// to buy a box or subscribe through Stripe-hosted Checkout.
+		r.Post("/checkout/session", routes.CreateCheckoutSession)
+		// StripeWebhook: verified by Stripe-Signature against
+		// STRIPE_WEBHOOK_SECRET, not a JWT — Stripe itself is the caller.
+		r.Post("/webhooks/stripe", routes.StripeWebhook)
+		r.Post("/customer-portal/request", routes.CustomerPortalRequest)
+		r.Post("/customer-portal/session", routes.CustomerPortalSession)
 		r.Get("/box-plans/public", routes.ListPublicBoxPlans)
 		r.Get("/subscription-plans/public", routes.ListPublicSubscriptionPlans)
+		r.Get("/settings/public", routes.GetPublicSettings)
 
 		// --- Tout le reste de /v1 est protégé par défaut. ---
 		// A single point of truth: anything mounted inside this group
@@ -67,14 +79,24 @@ func New() *chi.Mux {
 		r.Group(func(r chi.Router) {
 			r.Use(auth.Middleware)
 			r.Mount("/example", routes.Example())
-			r.Mount("/shopify", routes.Shopify())
+			r.Mount("/orders", routes.Orders())
+			r.Mount("/subscriptions", routes.Subscriptions())
+			r.Mount("/customers", routes.Customers())
 			r.Mount("/analytics", routes.Analytics())
 			r.Mount("/box-plans", routes.BoxPlans())
 			r.Mount("/subscription-plans", routes.SubscriptionPlans())
 			r.Mount("/infra/staging", routes.Staging())
+			r.Mount("/media", routes.Media())
+			r.Mount("/video-assets", routes.VideoAssets())
+			r.Mount("/promo-codes", routes.PromoCodes())
+
+			r.Mount("/tutorials", routes.Tutorials())
+			r.Mount("/app-users", routes.AppUsers())
 			r.Get("/leads", routes.ListLeads)
 			r.Post("/leads/seed", routes.SeedLeads)
 			r.Delete("/leads/seed", routes.CleanupSeedLeads)
+
+			r.Mount("/moderation", routes.Moderation())
 
 			// Admin management is further restricted to super-admins
 			// only, on top of (not instead of) the group's own
@@ -83,6 +105,8 @@ func New() *chi.Mux {
 			r.Group(func(r chi.Router) {
 				r.Use(auth.RequireSuperAdmin)
 				r.Mount("/admins", routes.Admins())
+				r.Post("/stripe/sync-plans", routes.SyncPlansToStripe)
+				r.Method(http.MethodPut, "/settings/checkout", routes.UpdateCheckoutSetting)
 			})
 		})
 

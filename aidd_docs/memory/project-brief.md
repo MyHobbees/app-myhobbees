@@ -2,7 +2,7 @@
 
 ## What it is
 
-- MyHobbees sells themed craft subscription boxes (crochet, tricot, broderie, macramé) through a Shopify storefront, and keeps subscribers engaged between shipments with a companion mobile app of guided tutorials and gamification.
+- MyHobbees sells themed craft subscription boxes (crochet, tricot, broderie, macramé) through its own storefront with Stripe Checkout, and keeps subscribers engaged between shipments with a companion mobile app of guided tutorials and gamification.
 
 ## Why it exists
 
@@ -20,7 +20,7 @@
 
 ## Key features
 
-- Shopify storefront (`www-shop`) selling subscription offers and one-off products
+- Storefront (`www-shop`) selling subscription offers and one-off products
 - Mobile app (`www-app`) with tutorials, XP/streaks/badges, and a community discussion space
-- Back-office (`www-back-office`) for staff to manage orders, products, customers, and Shopify connectivity
-- Go API bridging the back-office/app to Shopify's Admin API and the Postgres database
+- Back-office (`www-back-office`) for staff to manage orders, shipping labels, plans, customers, and sales
+- Go API bridging the storefront/back-office/app to Stripe, EasyPost and the Postgres database

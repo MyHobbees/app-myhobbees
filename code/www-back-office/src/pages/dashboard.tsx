@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, XAxis } from 'recharts'
 
-import { OrderStateBadge } from '@/components/orders/shopify-status'
+import { OrderStateBadge } from '@/components/orders/order-status'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import {
@@ -310,7 +310,6 @@ export function DashboardPage() {
                     <div className="ml-auto flex items-center gap-3">
                       <OrderStateBadge
                         fulfillmentStatus={order.fulfillmentStatus}
-                        cancelled={Boolean(order.cancelledAt)}
                         preparing={order.tags.includes('en-preparation')}
                       />
                       <span className="w-20 text-right text-sm font-semibold">

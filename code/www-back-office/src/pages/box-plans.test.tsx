@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { MemoryRouter } from 'react-router'
 
 import { BoxPlansPage } from './box-plans'
 import * as api from '@/lib/api'
@@ -33,7 +34,11 @@ beforeEach(() => {
 
 async function openForm() {
   const user = userEvent.setup()
-  render(<BoxPlansPage />)
+  render(
+    <MemoryRouter>
+      <BoxPlansPage />
+    </MemoryRouter>,
+  )
   await waitFor(() =>
     expect(screen.getByText('Tricot debutant')).toBeInTheDocument(),
   )
@@ -73,6 +78,63 @@ describe('BoxPlansPage', () => {
     })
   })
 
+  it('offers Couture and Peinture and creates a couture plan', async () => {
+    const user = await openForm()
+    const select = screen.getByLabelText(/thème/i)
+    expect(
+      within(select).getByRole('option', { name: 'Couture' }),
+    ).toBeInTheDocument()
+    expect(
+      within(select).getByRole('option', { name: 'Peinture' }),
+    ).toBeInTheDocument()
+
+    const created: api.BoxPlan = {
+      ...existing,
+      id: 3,
+      theme: 'couture',
+      level: 1,
+      name: 'Couture debutant',
+      price_cents: 2490,
+    }
+    vi.mocked(api.createBoxPlan).mockResolvedValue(created)
+
+    await user.selectOptions(select, 'couture')
+    await user.selectOptions(screen.getByLabelText(/niveau/i), '1')
+    await user.type(screen.getByLabelText(/^nom$/i), 'Couture debutant')
+    await user.type(screen.getByLabelText(/prix/i), '24,90')
+    await user.click(screen.getByRole('button', { name: /enregistrer/i }))
+
+    await waitFor(() =>
+      expect(api.createBoxPlan).toHaveBeenCalledWith({
+        theme: 'couture',
+        level: 1,
+        name: 'Couture debutant',
+        description: null,
+        price_cents: 2490,
+        active: true,
+      }),
+    )
+    expect(await screen.findByText('Couture debutant')).toBeInTheDocument()
+  })
+
+  it('shows the Stripe error in the form and does not add the plan', async () => {
+    const user = await openForm()
+    vi.mocked(api.createBoxPlan).mockRejectedValue(
+      new Error('Échec de la synchronisation Stripe : Invalid API Key provided'),
+    )
+
+    await user.selectOptions(screen.getByLabelText(/thème/i), 'crochet')
+    await user.selectOptions(screen.getByLabelText(/niveau/i), '2')
+    await user.type(screen.getByLabelText(/^nom$/i), 'Crochet intermediaire')
+    await user.type(screen.getByLabelText(/prix/i), '29,90')
+    await user.click(screen.getByRole('button', { name: /enregistrer/i }))
+
+    expect(
+      await screen.findByText(/synchronisation stripe : invalid api key/i),
+    ).toBeInTheDocument()
+    expect(screen.queryByText('Crochet intermediaire')).not.toBeInTheDocument()
+  })
+
   it('rejects a missing theme client-side without calling the API', async () => {
     const user = await openForm()
 
@@ -97,7 +159,11 @@ describe('BoxPlansPage', () => {
   it('deactivates a box plan from the list', async () => {
     const user = userEvent.setup()
     vi.mocked(api.updateBoxPlan).mockResolvedValue({ ...existing, active: false })
-    render(<BoxPlansPage />)
+    render(
+      <MemoryRouter>
+        <BoxPlansPage />
+      </MemoryRouter>,
+    )
     await waitFor(() =>
       expect(screen.getByText('Tricot debutant')).toBeInTheDocument(),
     )

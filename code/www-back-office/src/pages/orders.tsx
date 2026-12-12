@@ -3,13 +3,15 @@ import { useNavigate } from 'react-router'
 import {
   Calendar,
   Download,
+  ExternalLink,
   LayoutGrid,
   List,
   ListFilter,
+  Repeat,
   Search,
 } from 'lucide-react'
 
-import { OrderStateBadge } from '@/components/orders/shopify-status'
+import { FinancialBadge, OrderStateBadge, SubscriptionStatusBadge } from '@/components/orders/order-status'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
@@ -32,20 +34,26 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import {
-  fulfillOrder,
+  createOrderLabel,
   getOrders,
-  prepareOrder,
+  markOrderShipped,
   type OrderSummary,
 } from '@/lib/api'
 import { formatDateTime, formatMoney, initials } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
-type Bucket = 'to-process' | 'in-progress' | 'shipped' | 'cancelled'
+type Bucket = 'to-process' | 'in-progress' | 'shipped'
 type ChipKey = 'all' | Bucket
 type PeriodKey = 'all' | '7d' | '30d'
+type TypeKey = 'all' | OrderSummary['orderType']
+
+const orderTypes: { key: TypeKey; label: string }[] = [
+  { key: 'all', label: 'Tous les types' },
+  { key: 'one_off', label: 'Achat unique' },
+  { key: 'subscription', label: 'Abonnement' },
+]
 
 function bucketOf(order: OrderSummary): Bucket {
-  if (order.cancelledAt) return 'cancelled'
   switch (order.fulfillmentStatus) {
     case 'FULFILLED':
       return 'shipped'
@@ -62,7 +70,6 @@ const chips: { key: ChipKey; label: string }[] = [
   { key: 'to-process', label: 'À traiter' },
   { key: 'in-progress', label: 'En préparation' },
   { key: 'shipped', label: 'Expédiées' },
-  { key: 'cancelled', label: 'Annulées' },
 ]
 
 const periods: { key: PeriodKey; label: string }[] = [
@@ -75,7 +82,6 @@ const boardColumns: { bucket: Bucket; label: string; accent: string }[] = [
   { bucket: 'to-process', label: 'À traiter', accent: 'border-t-muted-foreground/40' },
   { bucket: 'in-progress', label: 'En préparation', accent: 'border-t-amber-500' },
   { bucket: 'shipped', label: 'Expédiées', accent: 'border-t-blue-500' },
-  { bucket: 'cancelled', label: 'Annulées', accent: 'border-t-destructive' },
 ]
 
 function isWithinDays(iso: string, days: number) {
@@ -88,22 +94,30 @@ export function OrdersPage() {
   const [error, setError] = useState<string | null>(null)
   const [chip, setChip] = useState<ChipKey>('all')
   const [period, setPeriod] = useState<PeriodKey>('all')
+  const [type, setType] = useState<TypeKey>('all')
   const [search, setSearch] = useState('')
   const [view, setView] = useState<'list' | 'board'>('list')
   const [actingOn, setActingOn] = useState<string | null>(null)
 
   useEffect(() => {
-    getOrders()
-      .then(setOrders)
-      .catch((err) =>
-        setError(err instanceof Error ? err.message : 'Erreur inconnue'),
-      )
-  }, [])
+    let current = true
+    getOrders(type === 'all' ? undefined : type)
+      .then((result) => {
+        if (current) setOrders(result)
+      })
+      .catch((err) => {
+        if (current)
+          setError(err instanceof Error ? err.message : 'Erreur inconnue')
+      })
+    return () => {
+      current = false
+    }
+  }, [type])
 
   async function onPrepare(id: string) {
     setActingOn(id)
     try {
-      await prepareOrder(id)
+      await createOrderLabel(id)
       setOrders((prev) =>
         (prev ?? []).map((o) =>
           o.id === id ? { ...o, tags: [...o.tags, 'en-preparation'] } : o,
@@ -119,7 +133,7 @@ export function OrdersPage() {
   async function onFulfill(id: string) {
     setActingOn(id)
     try {
-      await fulfillOrder(id)
+      await markOrderShipped(id)
       setOrders((prev) =>
         (prev ?? []).map((o) =>
           o.id === id ? { ...o, fulfillmentStatus: 'FULFILLED' } : o,
@@ -135,9 +149,7 @@ export function OrdersPage() {
   const kpis = useMemo(() => {
     if (!orders) return null
     const currency = orders[0]?.total.currency ?? 'EUR'
-    const recent = orders.filter(
-      (o) => isWithinDays(o.processedAt, 30) && !o.cancelledAt,
-    )
+    const recent = orders.filter((o) => isWithinDays(o.processedAt, 30))
     return [
       {
         label: 'À traiter',
@@ -178,7 +190,8 @@ export function OrdersPage() {
       if (
         query &&
         !o.name.toLowerCase().includes(query) &&
-        !(o.customer?.name ?? '').toLowerCase().includes(query)
+        !(o.customer?.name ?? '').toLowerCase().includes(query) &&
+        !(o.customer?.email ?? '').toLowerCase().includes(query)
       )
         return false
       return true
@@ -297,6 +310,23 @@ export function OrdersPage() {
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="outline">
+              <Repeat />
+              {type === 'all'
+                ? 'Type'
+                : orderTypes.find((t) => t.key === type)?.label}
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="start">
+            {orderTypes.map((t) => (
+              <DropdownMenuItem key={t.key} onClick={() => setType(t.key)}>
+                {t.label}
+              </DropdownMenuItem>
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="outline">
               <Calendar />
               Période
             </Button>
@@ -318,8 +348,10 @@ export function OrdersPage() {
               <TableRow>
                 <TableHead>Commande</TableHead>
                 <TableHead>Client</TableHead>
-                <TableHead>Articles</TableHead>
+                <TableHead>Type</TableHead>
+                <TableHead>Box</TableHead>
                 <TableHead>Statut</TableHead>
+                <TableHead>Suivi</TableHead>
                 <TableHead className="text-right">Total</TableHead>
               </TableRow>
             </TableHeader>
@@ -327,7 +359,7 @@ export function OrdersPage() {
               {orders === null && !error
                 ? Array.from({ length: 5 }, (_, i) => (
                     <TableRow key={i}>
-                      <TableCell colSpan={5}>
+                      <TableCell colSpan={7}>
                         <Skeleton className="h-10 w-full" />
                       </TableCell>
                     </TableRow>
@@ -342,11 +374,6 @@ export function OrdersPage() {
                         <div className="flex flex-col">
                           <div className="flex items-center gap-2">
                             <span className="font-medium">{order.name}</span>
-                            {order.tags.includes('subscription') && (
-                              <Badge variant="outline" className="text-xs">
-                                Abonnement
-                              </Badge>
-                            )}
                           </div>
                           <span className="text-xs text-muted-foreground">
                             {formatDateTime(order.processedAt)}
@@ -361,21 +388,59 @@ export function OrdersPage() {
                                 {initials(order.customer.name)}
                               </AvatarFallback>
                             </Avatar>
-                            {order.customer.name}
+                            <div className="flex flex-col">
+                              <span>{order.customer.name}</span>
+                              <span className="text-xs text-muted-foreground">
+                                {order.customer.email}
+                              </span>
+                            </div>
                           </div>
                         ) : (
                           <span className="text-muted-foreground">—</span>
                         )}
                       </TableCell>
+                      <TableCell>
+                        <Badge variant="outline" className="text-xs">
+                          {order.orderType === 'subscription'
+                            ? 'Abonnement'
+                            : 'Achat unique'}
+                        </Badge>
+                      </TableCell>
                       <TableCell className="text-muted-foreground">
-                        {order.itemsCount} article{order.itemsCount > 1 ? 's' : ''}
+                        {order.box?.name ?? '—'}
+                        {order.box && order.box.count > 1 && (
+                          <span className="ml-1 text-xs">+{order.box.count - 1}</span>
+                        )}
                       </TableCell>
                       <TableCell>
-                        <OrderStateBadge
-                          fulfillmentStatus={order.fulfillmentStatus}
-                          cancelled={Boolean(order.cancelledAt)}
-                          preparing={order.tags.includes('en-preparation')}
-                        />
+                        <div className="flex flex-wrap gap-1.5">
+                          <OrderStateBadge
+                            fulfillmentStatus={order.fulfillmentStatus}
+                            preparing={order.tags.includes('en-preparation')}
+                          />
+                          {order.financialStatus === 'PAYMENT_FAILED' && (
+                            <FinancialBadge status="PAYMENT_FAILED" />
+                          )}
+                          {order.subscriptionStatus === 'canceled' && (
+                            <SubscriptionStatusBadge status="canceled" />
+                          )}
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        {order.trackingUrl ? (
+                          <a
+                            href={order.trackingUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            onClick={(e) => e.stopPropagation()}
+                            className="inline-flex items-center gap-1 text-sm text-brand hover:underline"
+                          >
+                            {order.trackingCode || 'Suivre'}
+                            <ExternalLink className="size-3" />
+                          </a>
+                        ) : (
+                          <span className="text-muted-foreground">—</span>
+                        )}
                       </TableCell>
                       <TableCell className="text-right font-semibold">
                         {formatMoney(order.total.amount, order.total.currency)}
@@ -385,7 +450,7 @@ export function OrdersPage() {
               {orders !== null && filtered.length === 0 && (
                 <TableRow>
                   <TableCell
-                    colSpan={5}
+                    colSpan={7}
                     className="h-24 text-center text-muted-foreground"
                   >
                     Aucune commande ne correspond aux filtres
@@ -396,7 +461,7 @@ export function OrdersPage() {
           </Table>
         </div>
       ) : (
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+        <div className="grid gap-4 md:grid-cols-3">
           {boardColumns.map((column) => {
             const columnOrders = filtered.filter(
               (o) => bucketOf(o) === column.bucket,
@@ -454,7 +519,7 @@ export function OrdersPage() {
                             onPrepare(order.id)
                           }}
                         >
-                          Marquer préparée
+                          Créer l'étiquette
                         </Button>
                       )}
                       {column.bucket === 'in-progress' && (

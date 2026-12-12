@@ -86,6 +86,7 @@ var (
 func Analytics() chi.Router {
 	r := chi.NewRouter()
 
+	r.Get("/sales", salesOverview)
 	r.Get("/posthog/overview", func(w http.ResponseWriter, req *http.Request) {
 		days := 30
 		switch req.URL.Query().Get("days") {
@@ -344,4 +345,122 @@ func toInt(v any) int {
 	default:
 		return 0
 	}
+}
+
+type salesDayPoint struct {
+	Date         string  `json:"date"`
+	Subscription float64 `json:"subscription"`
+	OneOff       float64 `json:"oneOff"`
+}
+
+type salesTopProduct struct {
+	Title    string  `json:"title"`
+	Quantity int     `json:"quantity"`
+	Revenue  float64 `json:"revenue"`
+}
+
+type salesOverviewJSON struct {
+	Currency            string            `json:"currency"`
+	Revenue             float64           `json:"revenue"`
+	Orders              int               `json:"orders"`
+	AverageOrder        float64           `json:"averageOrder"`
+	SubscriptionRevenue float64           `json:"subscriptionRevenue"`
+	OneOffRevenue       float64           `json:"oneOffRevenue"`
+	ActiveSubscriptions int               `json:"activeSubscriptions"`
+	RevenueByDay        []salesDayPoint   `json:"revenueByDay"`
+	TopProducts         []salesTopProduct `json:"topProducts"`
+}
+
+func salesOverview(w http.ResponseWriter, req *http.Request) {
+	days := 30
+	switch req.URL.Query().Get("days") {
+	case "7":
+		days = 7
+	case "90":
+		days = 90
+	}
+
+	out, err := querySalesOverview(req.Context(), days)
+	if err != nil {
+		log.Printf("analytics: sales overview: %v", err)
+		httpjson.Error(w, http.StatusBadGateway, "Could not load analytics")
+		return
+	}
+	httpjson.OK(w, http.StatusOK, out)
+}
+
+func querySalesOverview(ctx context.Context, days int) (*salesOverviewJSON, error) {
+	pool, err := db.Pool(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	out := &salesOverviewJSON{Currency: "EUR", RevenueByDay: []salesDayPoint{}, TopProducts: []salesTopProduct{}}
+
+	rows, err := pool.Query(ctx, `
+		SELECT d::date::text,
+			COALESCE(sum(o.amount_cents) FILTER (WHERE o.order_type = 'subscription'), 0),
+			COALESCE(sum(o.amount_cents) FILTER (WHERE o.order_type = 'one_off'), 0),
+			count(o.id),
+			COALESCE(max(o.currency), '')
+		FROM generate_series(current_date - $1::int, current_date, interval '1 day') d
+		LEFT JOIN orders o ON o.created_at::date = d::date AND o.created_at >= current_date - $1::int
+		GROUP BY d ORDER BY d
+	`, days)
+	if err != nil {
+		return nil, fmt.Errorf("revenue by day: %w", err)
+	}
+	defer rows.Close()
+
+	var subCents, oneOffCents int64
+	for rows.Next() {
+		var date, currency string
+		var sub, oneOff int64
+		var count int
+		if err := rows.Scan(&date, &sub, &oneOff, &count, &currency); err != nil {
+			return nil, err
+		}
+		out.RevenueByDay = append(out.RevenueByDay, salesDayPoint{Date: date, Subscription: float64(sub) / 100, OneOff: float64(oneOff) / 100})
+		subCents += sub
+		oneOffCents += oneOff
+		out.Orders += count
+		if currency != "" {
+			out.Currency = upper(currency)
+		}
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+
+	out.SubscriptionRevenue = float64(subCents) / 100
+	out.OneOffRevenue = float64(oneOffCents) / 100
+	out.Revenue = out.SubscriptionRevenue + out.OneOffRevenue
+	if out.Orders > 0 {
+		out.AverageOrder = out.Revenue / float64(out.Orders)
+	}
+
+	if err := pool.QueryRow(ctx, `SELECT count(*) FROM subscriptions WHERE status IN ('active', 'trialing')`).Scan(&out.ActiveSubscriptions); err != nil {
+		return nil, fmt.Errorf("active subscriptions: %w", err)
+	}
+
+	top, err := pool.Query(ctx, `
+		SELECT bp.name, count(*), COALESCE(sum(o.amount_cents), 0)
+		FROM orders o JOIN box_plans bp ON bp.id = o.box_plan_id
+		WHERE o.created_at >= current_date - $1::int
+		GROUP BY bp.id, bp.name ORDER BY 3 DESC, 2 DESC LIMIT 5
+	`, days)
+	if err != nil {
+		return nil, fmt.Errorf("top products: %w", err)
+	}
+	defer top.Close()
+	for top.Next() {
+		var title string
+		var qty int
+		var cents int64
+		if err := top.Scan(&title, &qty, &cents); err != nil {
+			return nil, err
+		}
+		out.TopProducts = append(out.TopProducts, salesTopProduct{Title: title, Quantity: qty, Revenue: float64(cents) / 100})
+	}
+	return out, top.Err()
 }

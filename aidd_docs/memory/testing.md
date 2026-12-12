@@ -16,11 +16,11 @@
 
 ## Run
 
-- `cd code/api && go test ./...`
+- `cd code/api && go test ./...`; plan tests wipe `box_plans`/`subscription_plans`, so point them at a disposable Postgres with `TEST_DB_PORT` (default `5433`) and use the `httptest` fake Stripe (`newFakeStripe`, via `STRIPE_API_BASE`), never a real Stripe account
 - `cd code/www-back-office && npm run test`
 
 ## Browser QA
 
-- Entry: `cd code/www-back-office && npm run dev` (Vite); `cd code/www-shop && npm run dev` (`shopify hydrogen dev`)
+- Entry: `cd code/www-back-office && npm run dev` (Vite); `cd code/www-shop && npm run dev` (`react-router dev`)
 - Auth: back-office logs in via `POST /v1/auth/login` against the `admins` table (bootstrapped from `ADMIN_EMAIL` / `ADMIN_PASSWORD_HASH` on an empty table) — see [auth.md](auth.md)
 - State: `leads` fixtures are seeded and torn down through the API's own endpoints, `POST /v1/leads/seed?count=N` and `DELETE /v1/leads/seed`, both blocked everywhere except `APP_ENV=stg`; see [deployment.md](deployment.md) for how the back-office detects stg to show the "Outils dev" page at all
