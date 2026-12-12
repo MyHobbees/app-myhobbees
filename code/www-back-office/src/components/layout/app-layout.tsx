@@ -11,6 +11,7 @@ import {
   Package,
   Repeat,
   ShieldCheck,
+  Smartphone,
   Sun,
   TrendingUp,
   Users,
@@ -63,6 +64,7 @@ const navGroups: { label: string; items: NavItem[] }[] = [
       { title: 'Box', url: '/box-plans', icon: Boxes },
       { title: 'Abonnement', url: '/subscription-plans', icon: Repeat },
       { title: 'Clients', url: '/customers', icon: Users },
+      { title: 'Utilisateurs app', url: '/app-users', icon: Smartphone },
     ],
   },
   {
