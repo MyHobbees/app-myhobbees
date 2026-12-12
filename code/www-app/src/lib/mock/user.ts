@@ -1,5 +1,3 @@
-import { Difficulty } from '@/lib/mock/gamification';
-
 export type PresetAvatar = {
   id: string;
   emoji: string;
@@ -22,9 +20,6 @@ export type UserProfile = {
   bio: string;
   avatarUri: string | null;
   presetAvatarId: string;
-  difficulty: Difficulty;
-  subscriptionTheme: string | null;
-  nextShipmentDate: string;
 };
 
 export const initialProfile: UserProfile = {
@@ -34,7 +29,4 @@ export const initialProfile: UserProfile = {
   bio: 'Accro aux loisirs créatifs, une passion par mois ✨',
   avatarUri: null,
   presetAvatarId: 'cat',
-  difficulty: 'niveau1',
-  subscriptionTheme: 'crochet',
-  nextShipmentDate: new Date(Date.now() + 20 * 24 * 60 * 60 * 1000).toISOString(),
 };
