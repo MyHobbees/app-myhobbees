@@ -98,7 +98,7 @@ export default function Collection() {
               <div className="product-item-content">
                 <h3 id={`box-${box.slug}-title`}>{box.title}</h3>
                 <p>{box.tagline}</p>
-                {box.project || box.duration || box.level ? (
+                {box.project || box.duration || (box.level && !purchasable[box.slug]) ? (
                   <dl className="box-details">
                     {box.project ? (
                       <>
@@ -112,7 +112,7 @@ export default function Collection() {
                         <dd>{box.duration}</dd>
                       </>
                     ) : null}
-                    {box.level ? (
+                    {box.level && !purchasable[box.slug] ? (
                       <>
                         <dt>Niveau</dt>
                         <dd>{box.level}</dd>

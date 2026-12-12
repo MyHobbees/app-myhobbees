@@ -131,7 +131,9 @@ export async function action({request}: Route.ActionArgs) {
 
   if (intent === 'pay') {
     const [boxes, subscriptions] = await Promise.all([
-      fetchPublicBoxPlans(apiBaseUrl(), true),
+      cart.lines.length > 0
+        ? fetchPublicBoxPlans(apiBaseUrl(), true)
+        : Promise.resolve({ok: true as const, plans: [] as BoxPlan[]}),
       cart.subscriptionPlanId !== null
         ? fetchPublicSubscriptionPlans(apiBaseUrl(), true)
         : Promise.resolve({ok: true as const, plans: [] as SubscriptionPlan[]}),
@@ -238,8 +240,9 @@ export default function Panier() {
             ) : null}
             <h1 id="basket-title">Mon panier</h1>
             <p>
-              Retrouve ici les box que tu as choisies, ajuste les quantités et
-              paie en une fois.
+              {cart.state === 'ready' && cart.items.length === 0
+                ? 'Retrouve ici ton abonnement et paie en une fois.'
+                : 'Retrouve ici les box que tu as choisies, ajuste les quantités et paie en une fois.'}
             </p>
           </div>
           <ol className="basket-steps" aria-label="Étapes de la commande">
@@ -309,16 +312,18 @@ function CartContents({
             <CartLineItem key={plan.id} plan={plan} quantity={quantity} />
           ))}
         </ul>
-        <ul className="basket-chips">
-          {CHIPS.map(({icon: Icon, label}) => (
-            <li className="basket-chip" key={label}>
-              <span aria-hidden="true" className="basket-chip-icon">
-                <Icon />
-              </span>
-              {label}
-            </li>
-          ))}
-        </ul>
+        {items.length > 0 ? (
+          <ul className="basket-chips">
+            {CHIPS.map(({icon: Icon, label}) => (
+              <li className="basket-chip" key={label}>
+                <span aria-hidden="true" className="basket-chip-icon">
+                  <Icon />
+                </span>
+                {label}
+              </li>
+            ))}
+          </ul>
+        ) : null}
       </div>
       <section className="basket-summary" aria-labelledby="basket-summary-title">
         <h2 id="basket-summary-title">Récapitulatif</h2>
@@ -327,10 +332,12 @@ function CartContents({
             <dt>Sous-total ({articlesLabel(count)})</dt>
             <dd>{formatPrice(totalCents)}</dd>
           </div>
-          <div>
-            <dt>Livraison</dt>
-            <dd className="basket-summary-muted">Calculée au paiement</dd>
-          </div>
+          {items.length > 0 ? (
+            <div>
+              <dt>Livraison</dt>
+              <dd className="basket-summary-muted">Calculée au paiement</dd>
+            </div>
+          ) : null}
         </dl>
         <p className="basket-total">
           <span>Total</span>
