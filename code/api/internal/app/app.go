@@ -87,6 +87,8 @@ func New() *chi.Mux {
 			r.Mount("/media", routes.Media())
 			r.Mount("/video-assets", routes.VideoAssets())
 			r.Mount("/promo-codes", routes.PromoCodes())
+
+			r.Mount("/tutorials", routes.Tutorials())
 			r.Mount("/app-users", routes.AppUsers())
 			r.Get("/leads", routes.ListLeads)
 			r.Post("/leads/seed", routes.SeedLeads)
