@@ -1,4 +1,4 @@
-import { findBoxPlan, formatDuration, tutorialsOfBox, type CatalogueResponse } from '@/lib/catalogue';
+import { findBoxPlan, formatDuration, matchesSearch, tutorialStatusLabel, tutorialsOfBox, type CatalogueResponse } from '@/lib/catalogue';
 import { themeById } from '@/lib/theme-style';
 
 jest.mock('react-native', () => ({ Platform: { OS: 'web' } }));
@@ -44,5 +44,21 @@ describe('catalogue helpers', () => {
     expect(formatDuration(90)).toBe('2 min');
     expect(formatDuration(10)).toBe('1 min');
     expect(formatDuration(null)).toBeNull();
+  });
+
+  it('searches titles and descriptions without accents or case', () => {
+    const tutorial = { title: 'Le nœud plat', description: 'Macramé facile' };
+    expect(matchesSearch(tutorial, '  MACRAME ')).toBe(true);
+    expect(matchesSearch(tutorial, 'plat')).toBe(true);
+    expect(matchesSearch(tutorial, 'bougie')).toBe(false);
+    expect(matchesSearch(tutorial, '')).toBe(true);
+  });
+
+  it('labels the tutorial status', () => {
+    expect(tutorialStatusLabel('not_started', 0, 6)).toBeNull();
+    expect(tutorialStatusLabel('in_progress', 5, 6)).toBe('En cours · étape 6/6');
+    expect(tutorialStatusLabel('in_progress', 0, 0)).toBe('En cours');
+    expect(tutorialStatusLabel('not_started', 6, 6)).toBe('Terminé');
+    expect(tutorialStatusLabel('completed', 0, 6)).toBe('Terminé');
   });
 });

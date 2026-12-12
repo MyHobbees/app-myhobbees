@@ -1,9 +1,8 @@
-import { LinearGradient } from 'expo-linear-gradient';
 import { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
-import { BrandGradient, Radius } from '@/constants/theme';
+import { Radius } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 type ProgressBarProps = {
@@ -28,16 +27,7 @@ export function ProgressBar({ progress, height = 6, color, trackColor }: Progres
   return (
     <View style={[styles.track, { height, backgroundColor: trackColor ?? theme.backgroundSelected }]}>
       <Animated.View style={[styles.fill, { height }, animatedStyle]}>
-        {color ? (
-          <View style={[styles.gradient, { backgroundColor: color }]} />
-        ) : (
-          <LinearGradient
-            colors={BrandGradient}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 0 }}
-            style={styles.gradient}
-          />
-        )}
+        <View style={[styles.gradient, { backgroundColor: color ?? theme.fill }]} />
       </Animated.View>
     </View>
   );

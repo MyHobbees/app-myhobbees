@@ -6,118 +6,114 @@ import {
   TabTriggerSlotProps,
   TabListProps,
 } from 'expo-router/ui';
-import { useRouter } from 'expo-router';
-import { Bell, User } from 'lucide-react-native';
-import { Children, useEffect } from 'react';
-import { Image, Pressable, StyleSheet, Text, useColorScheme, View } from 'react-native';
+import { House, MessagesSquare, SquarePlay, User, type LucideIcon } from 'lucide-react-native';
+import { Children } from 'react';
+import { Image, Pressable, StyleSheet, View } from 'react-native';
 
+import { NotificationsBell } from './notifications-bell';
 import { ThemedText } from './themed-text';
-import { ThemedView } from './themed-view';
 
-import { Colors, MaxContentWidth, Radius, Spacing } from '@/constants/theme';
+import { Control, Palette, Radius, Spacing, TabBarHeight } from '@/constants/theme';
 import { useIsDesktop } from '@/hooks/use-is-desktop';
+import { useTheme } from '@/hooks/use-theme';
 import { DESKTOP_MAX_WIDTH } from '@/lib/layout';
-import { useNotificationsStore } from '@/stores/use-notifications-store';
+
+type PressState = { pressed: boolean; hovered?: boolean };
 
 export default function AppTabs() {
   const desktop = useIsDesktop();
 
   if (desktop) {
     return (
-      <Tabs style={styles.desktopRoot}>
+      <Tabs style={styles.root}>
         <TabList asChild>
           <DesktopTopBar>
             <TabTrigger name="index" href="/" asChild>
-              <DesktopTabButton>Accueil</DesktopTabButton>
+              <DesktopTabLink>Accueil</DesktopTabLink>
             </TabTrigger>
             <TabTrigger name="tutos" href="/tutos" asChild>
-              <DesktopTabButton>Tutos</DesktopTabButton>
+              <DesktopTabLink>Tutos</DesktopTabLink>
             </TabTrigger>
             <TabTrigger name="communaute" href="/communaute" asChild>
-              <DesktopTabButton>La ruche</DesktopTabButton>
+              <DesktopTabLink>La ruche</DesktopTabLink>
             </TabTrigger>
             <TabTrigger name="profil" href="/profil" asChild>
               <DesktopProfileButton />
             </TabTrigger>
           </DesktopTopBar>
         </TabList>
-        <TabSlot style={styles.desktopSlot} />
+        <TabSlot style={styles.slot} />
       </Tabs>
     );
   }
 
   return (
-    <Tabs>
-      <TabSlot style={{ height: '100%' }} />
+    <Tabs style={styles.root}>
+      <TabSlot style={styles.slot} />
       <TabList asChild>
-        <CustomTabList>
+        <MobileTabBar>
           <TabTrigger name="index" href="/" asChild>
-            <TabButton>Accueil</TabButton>
+            <MobileTabButton icon={House}>Accueil</MobileTabButton>
           </TabTrigger>
           <TabTrigger name="tutos" href="/tutos" asChild>
-            <TabButton>Tutos</TabButton>
+            <MobileTabButton icon={SquarePlay}>Tutos</MobileTabButton>
           </TabTrigger>
           <TabTrigger name="communaute" href="/communaute" asChild>
-            <TabButton>Communauté</TabButton>
+            <MobileTabButton icon={MessagesSquare}>La ruche</MobileTabButton>
           </TabTrigger>
           <TabTrigger name="profil" href="/profil" asChild>
-            <TabButton>Profil</TabButton>
+            <MobileTabButton icon={User}>Profil</MobileTabButton>
           </TabTrigger>
-        </CustomTabList>
+        </MobileTabBar>
       </TabList>
     </Tabs>
   );
 }
 
-export function TabButton({ children, isFocused, ...props }: TabTriggerSlotProps) {
-  const scheme = useColorScheme();
-  const colors = Colors[scheme === 'dark' ? 'dark' : 'light'];
+type MobileTabButtonProps = TabTriggerSlotProps & { icon: LucideIcon };
+
+export function MobileTabButton({ children, isFocused, icon: Icon, ...props }: MobileTabButtonProps) {
+  const theme = useTheme();
 
   return (
-    <Pressable {...props} style={({ pressed }) => pressed && styles.pressed}>
-      <View
-        style={[
-          styles.tabButtonView,
-          { backgroundColor: isFocused ? colors.brandSoft : colors.backgroundElement },
-        ]}>
-        <ThemedText type="small" style={{ color: isFocused ? colors.brand : colors.textSecondary }}>
-          {children}
-        </ThemedText>
+    <Pressable {...props} accessibilityRole="link" accessibilityState={{ selected: Boolean(isFocused) }} style={styles.mobileTab}>
+      <View style={[styles.mobileTabPill, isFocused && { backgroundColor: theme.primary }]}>
+        <Icon size={Control.iconSize} color={isFocused ? Palette.ink : theme.text} />
       </View>
+      <ThemedText type={isFocused ? 'captionBold' : 'caption'}>{children}</ThemedText>
     </Pressable>
   );
 }
 
-export function CustomTabList(props: TabListProps) {
-  const scheme = useColorScheme();
-  const colors = Colors[scheme === 'dark' ? 'dark' : 'light'];
+export function MobileTabBar(props: TabListProps) {
+  const theme = useTheme();
 
   return (
-    <View {...props} style={styles.tabListContainer}>
-      <ThemedView type="backgroundElement" style={styles.innerContainer}>
-        <ThemedText type="smallBold" style={[styles.brandText, { color: colors.brand }]}>
-          MyHobbees
-        </ThemedText>
-        {props.children}
-      </ThemedView>
+    <View
+      {...props}
+      style={[styles.mobileBar, { backgroundColor: theme.backgroundElement, borderTopColor: theme.hairline }]}>
+      {props.children}
     </View>
   );
 }
 
-function DesktopTabButton({ children, isFocused, ...props }: TabTriggerSlotProps) {
-  const scheme = useColorScheme();
-  const colors = Colors[scheme === 'dark' ? 'dark' : 'light'];
+function DesktopTabLink({ children, isFocused, ...props }: TabTriggerSlotProps) {
+  const theme = useTheme();
 
   return (
     <Pressable
       {...props}
       accessibilityRole="link"
-      style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [
-        styles.desktopTab,
-        { backgroundColor: isFocused ? colors.brandSoft : hovered ? colors.backgroundSelected : 'transparent' },
+      accessibilityState={{ selected: Boolean(isFocused) }}
+      style={({ pressed, hovered }: PressState) => [
+        styles.desktopLink,
+        isFocused && { backgroundColor: theme.brandSoft },
         pressed && styles.pressed,
+        hovered && !isFocused && { backgroundColor: theme.surfaceYellow },
       ]}>
-      <ThemedText type="smallBold" style={{ color: isFocused ? colors.brand : colors.text }}>
+      <ThemedText
+        type={isFocused ? 'smallBold' : 'small'}
+        style={[styles.desktopLinkText, { color: theme.brandDeep }]}>
         {children}
       </ThemedText>
     </Pressable>
@@ -125,68 +121,42 @@ function DesktopTabButton({ children, isFocused, ...props }: TabTriggerSlotProps
 }
 
 function DesktopProfileButton({ isFocused, ...props }: TabTriggerSlotProps) {
-  const scheme = useColorScheme();
-  const colors = Colors[scheme === 'dark' ? 'dark' : 'light'];
+  const theme = useTheme();
 
   return (
     <Pressable
       {...props}
       accessibilityRole="link"
-      accessibilityLabel="Profil"
-      style={({ pressed }) => [
-        styles.iconButton,
-        { backgroundColor: isFocused ? colors.brandSoft : colors.backgroundSelected },
-        pressed && styles.pressed,
+      accessibilityLabel="Mon profil"
+      accessibilityState={{ selected: Boolean(isFocused) }}
+      style={({ pressed, hovered }: PressState) => [
+        styles.profileButton,
+        { backgroundColor: hovered || pressed ? theme.primaryHover : theme.primary },
+        isFocused && { borderColor: Palette.ink },
       ]}>
-      <User size={20} color={isFocused ? colors.brand : colors.text} />
-    </Pressable>
-  );
-}
-
-function BellButton() {
-  const router = useRouter();
-  const scheme = useColorScheme();
-  const colors = Colors[scheme === 'dark' ? 'dark' : 'light'];
-  const unread = useNotificationsStore((s) => s.unreadCount);
-  const refreshUnread = useNotificationsStore((s) => s.refreshUnread);
-
-  useEffect(() => {
-    refreshUnread();
-  }, [refreshUnread]);
-
-  return (
-    <Pressable
-      accessibilityRole="link"
-      accessibilityLabel="Notifications"
-      onPress={() => router.push('/notifications')}
-      style={({ pressed }) => [styles.iconButton, { backgroundColor: colors.backgroundSelected }, pressed && styles.pressed]}>
-      <Bell size={20} color={colors.text} />
-      {unread > 0 && (
-        <View style={[styles.badge, { backgroundColor: colors.brand }]}>
-          <Text style={styles.badgeText}>{unread > 9 ? '9+' : unread}</Text>
-        </View>
-      )}
+      <User size={Control.iconSize} color={Palette.ink} />
     </Pressable>
   );
 }
 
 function DesktopTopBar(props: TabListProps) {
-  const scheme = useColorScheme();
-  const colors = Colors[scheme === 'dark' ? 'dark' : 'light'];
+  const theme = useTheme();
   const items = Children.toArray(props.children);
   const profile = items.pop();
 
   return (
     <View
       {...props}
-      style={[styles.topBar, { backgroundColor: colors.backgroundElement, borderBottomColor: colors.hairline }]}>
+      style={[styles.topBar, { backgroundColor: theme.background, borderBottomColor: theme.border }]}>
       <View style={styles.topBarInner}>
-        <Image source={require('../../assets/images/icon.png')} accessibilityLabel="MyHobbees" style={styles.logo} />
-        <ThemedText type="smallBold" style={[styles.brandName, { color: colors.brand }]}>
-          MyHobbees
-        </ThemedText>
+        <View style={styles.brand}>
+          <Image source={require('../../assets/images/icon.png')} accessibilityLabel="" style={styles.logo} />
+          <ThemedText type="h4" style={styles.brandName}>
+            MyHobbees
+          </ThemedText>
+        </View>
         <View style={styles.topBarLinks}>{items}</View>
-        <BellButton />
+        <NotificationsBell />
         {profile}
       </View>
     </View>
@@ -194,10 +164,10 @@ function DesktopTopBar(props: TabListProps) {
 }
 
 const styles = StyleSheet.create({
-  desktopRoot: {
+  root: {
     flex: 1,
   },
-  desktopSlot: {
+  slot: {
     flex: 1,
   },
   topBar: {
@@ -211,77 +181,69 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.two,
-    paddingVertical: Spacing.two,
-    paddingHorizontal: 20,
+    paddingVertical: Spacing.three,
+    paddingHorizontal: 24,
+  },
+  brand: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.two,
+    marginRight: Spacing.five - Spacing.two,
   },
   logo: {
-    width: 36,
-    height: 36,
+    width: 32,
+    height: 32,
     borderRadius: Radius.md,
   },
   brandName: {
-    marginRight: Spacing.four,
+    fontSize: 26,
+    lineHeight: 32,
   },
   topBarLinks: {
     flex: 1,
     flexDirection: 'row',
+    gap: Spacing.two,
+  },
+  desktopLink: {
+    paddingVertical: 4,
+    paddingHorizontal: 10,
+    borderRadius: Radius.sm,
+  },
+  desktopLinkText: {
+    fontSize: 16,
+    lineHeight: 24,
+  },
+  profileButton: {
+    width: Control.height,
+    height: Control.height,
+    borderRadius: Radius.sm,
+    borderWidth: 2,
+    borderColor: 'transparent',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  mobileBar: {
+    height: TabBarHeight,
+    paddingTop: Spacing.two,
+    paddingHorizontal: 12,
+    paddingBottom: 20,
+    borderTopWidth: 1,
+    flexDirection: 'row',
     gap: Spacing.one,
   },
-  desktopTab: {
-    paddingVertical: Spacing.two,
-    paddingHorizontal: Spacing.three,
-    borderRadius: Radius.full,
-  },
-  iconButton: {
-    width: 40,
-    height: 40,
-    borderRadius: Radius.full,
+  mobileTab: {
+    flex: 1,
     alignItems: 'center',
-    justifyContent: 'center',
+    gap: Spacing.one,
   },
-  badge: {
-    position: 'absolute',
-    top: -2,
-    right: -2,
-    minWidth: 18,
-    height: 18,
+  mobileTabPill: {
+    width: 56,
+    height: 32,
     borderRadius: Radius.full,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: 4,
-  },
-  badgeText: {
-    color: '#ffffff',
-    fontSize: 11,
-    fontWeight: '700',
-  },
-  tabListContainer: {
-    position: 'absolute',
-    width: '100%',
-    padding: Spacing.three,
-    justifyContent: 'center',
-    alignItems: 'center',
-    flexDirection: 'row',
-  },
-  innerContainer: {
-    paddingVertical: Spacing.two,
-    paddingHorizontal: Spacing.five,
-    borderRadius: Spacing.five,
-    flexDirection: 'row',
-    alignItems: 'center',
-    flexGrow: 1,
-    gap: Spacing.two,
-    maxWidth: MaxContentWidth,
-  },
-  brandText: {
-    marginRight: 'auto',
   },
   pressed: {
     opacity: 0.7,
-  },
-  tabButtonView: {
-    paddingVertical: Spacing.one,
-    paddingHorizontal: Spacing.three,
-    borderRadius: Spacing.three,
   },
 });

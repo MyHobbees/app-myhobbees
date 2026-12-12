@@ -1,7 +1,7 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
-import { Fonts, Spacing } from '@/constants/theme';
+import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 type SectionHeaderProps = {
@@ -15,12 +15,12 @@ export function SectionHeader({ title, actionLabel, onAction }: SectionHeaderPro
 
   return (
     <View style={styles.row}>
-      <ThemedText type="smallBold" themeColor="heading" style={styles.title}>
+      <ThemedText type="h5" style={styles.title}>
         {title}
       </ThemedText>
       {actionLabel && (
-        <Pressable onPress={onAction} hitSlop={8}>
-          <ThemedText type="small" style={{ color: theme.brand }}>
+        <Pressable accessibilityRole="link" onPress={onAction} hitSlop={8}>
+          <ThemedText type="small" style={{ color: theme.brandDeep }}>
             {actionLabel}
           </ThemedText>
         </Pressable>
@@ -34,11 +34,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: Spacing.three,
+    gap: Spacing.two,
+    marginBottom: Spacing.two + 2,
   },
   title: {
-    fontSize: 18,
-    lineHeight: 26,
-    fontFamily: Fonts.headingMedium,
+    flex: 1,
   },
 });

@@ -12,6 +12,13 @@ Each frontend defines its own tokens independently; there is no shared design-to
 - `www-back-office`: `src/index.css`, Tailwind `@theme inline` mapped to CSS vars under `:root` / `.dark`, toggled by `src/stores/theme.ts`
 - `www-shop`: `app/styles/app.css`, plain `:root` CSS custom properties (`--color-*`, `--radius-*`, `--font-*`)
 
+## www-app design system (mockup "App Apprentissage & Communauté")
+
+- Tokens in `src/constants/theme.ts`: `Palette` (raw brand colours), `Colors` (semantic light/dark keys, same names as before plus `primaryHover`, `outline`, `border`, `surface{Yellow,Blue,Pink}`, `onSurfaceBlue`, `successSoft`, `track`, `fill`), `Tones` (pink/blue/yellow/green fill + badge colours, every box theme in `lib/theme-style.ts` has a `tone`), `Radius` (`sm` 4, `card` 16, `lg` 20, `xl` 24, `full`), `Control` (height 40, min width 100, badge 20, icon 20, search 44, chip 36, disabled opacity .5), fonts Fredoka 600 (titles) and Hind 400/500/600/700 (body)
+- `ThemedText` types follow the mockup scale: `display`, `title` (h1 48), `h2`, `subtitle` (h3 32), `h4`, `h5`, `default` (body), `small` (body-sm), `caption`, `captionBold`, `badge`
+- Shared UI in `src/components/ui`: `AppButton` (pill, `primary|secondary|outline|ghost`, optional lucide `icon`), `IconButton` (40x40 radius 4, tones, unread `count`), `Badge`, `Card` (tones white/yellow/blue/pink/cream), `Chip` (filter), `SearchField`, `AppInput`, `ProgressBar` (green fill by default); `Screen` takes `background` (`cream|pink|blue`) and `header` (cream band on mobile, inline on desktop); `NotificationsBell` is the blue bell used by `ScreenHeader` and the desktop top bar
+- Web navigation: `app-tabs.web.tsx` renders the 84 px bottom bar on mobile and the cream top bar on desktop; native keeps `NativeTabs` tinted with the same tokens
+
 ## Components
 
 - `www-back-office`: shadcn primitives (`button`, `card`, `input`, `table`, `sidebar`, ...) composed into domain components under `components/orders`, `components/layout`
