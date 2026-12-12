@@ -46,7 +46,7 @@ func isRunning(status string) bool {
 
 func endsAtPeriodEnd(status string) bool {
 	switch status {
-	case "canceled", "cancelled", "unpaid", "past_due", "paused":
+	case "canceled", "unpaid":
 		return true
 	}
 	return false
