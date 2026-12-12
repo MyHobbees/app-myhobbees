@@ -40,7 +40,8 @@
           "photosPermission": "MyHobbees accède à vos photos pour illustrer vos publications et votre avatar."
         }
       ],
-      "expo-font"
+      "expo-font",
+      "expo-secure-store"
     ],
     "experiments": {
       "typedRoutes": true,
