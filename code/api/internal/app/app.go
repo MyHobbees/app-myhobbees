@@ -85,6 +85,8 @@ func New() *chi.Mux {
 			r.Post("/leads/seed", routes.SeedLeads)
 			r.Delete("/leads/seed", routes.CleanupSeedLeads)
 
+			r.Mount("/moderation", routes.Moderation())
+
 			// Admin management is further restricted to super-admins
 			// only, on top of (not instead of) the group's own
 			// auth.Middleware — every other route above stays

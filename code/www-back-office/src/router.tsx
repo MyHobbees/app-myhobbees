@@ -12,6 +12,7 @@ import { CustomersPage } from '@/pages/customers'
 import { DevToolsPage } from '@/pages/dev-tools'
 import { LeadsPage } from '@/pages/leads'
 import { LoginPage } from '@/pages/login'
+import { ModerationPage } from '@/pages/moderation'
 import { OrderDetailPage } from '@/pages/order-detail'
 import { OrdersPage } from '@/pages/orders'
 import { StagingDbPage } from '@/pages/staging-db'
@@ -39,6 +40,7 @@ export const router = createBrowserRouter([
       { path: 'checkout-switch', element: <CheckoutSwitchPage /> },
       { path: 'admins', element: <AdminsPage /> },
       { path: 'staging-db', element: <StagingDbPage /> },
+      { path: 'moderation', element: <ModerationPage /> },
     ],
   },
 ])
