@@ -8,16 +8,28 @@ resource "aws_iam_role_policy" "LambdaMedia" {
 
   policy = jsonencode({
     Version = "2012-10-17"
-    Statement = [{
-      Effect = "Allow"
-      Action = [
-        "s3:PutObject",
-        "s3:GetObject",
-      ]
-      Resource = [
-        "arn:aws:s3:::${var.app}-${var.env}-video/*",
-        "arn:aws:s3:::${var.app}-${var.env}-images/*",
-      ]
-    }]
+    Statement = [
+      {
+        Effect = "Allow"
+        Action = [
+          "s3:PutObject",
+          "s3:GetObject",
+        ]
+        Resource = [
+          "arn:aws:s3:::${var.app}-${var.env}-video/*",
+          "arn:aws:s3:::${var.app}-${var.env}-images/*",
+        ]
+      },
+      {
+        Effect   = "Allow"
+        Action   = ["s3:AbortMultipartUpload"]
+        Resource = ["arn:aws:s3:::${var.app}-${var.env}-video/*"]
+      },
+      {
+        Effect   = "Allow"
+        Action   = ["s3:ListBucket"]
+        Resource = ["arn:aws:s3:::${var.app}-${var.env}-video"]
+      },
+    ]
   })
 }

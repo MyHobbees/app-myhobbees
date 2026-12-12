@@ -14,6 +14,21 @@ resource "aws_s3_bucket_server_side_encryption_configuration" "MediaVideo" {
   }
 }
 
+resource "aws_s3_bucket_lifecycle_configuration" "MediaVideo" {
+  bucket = aws_s3_bucket.MediaVideo.id
+
+  rule {
+    id     = "abort-incomplete-multipart"
+    status = "Enabled"
+
+    filter {}
+
+    abort_incomplete_multipart_upload {
+      days_after_initiation = 3
+    }
+  }
+}
+
 resource "aws_s3_bucket_public_access_block" "MediaVideo" {
   bucket                  = aws_s3_bucket.MediaVideo.id
   block_public_acls       = true
