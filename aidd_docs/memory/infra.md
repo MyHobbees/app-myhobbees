@@ -26,6 +26,13 @@ flowchart TD
 - The certificate is requested in a dedicated `us-east-1`-aliased provider — CloudFront only accepts ACM certs from that region, regardless of `var.aws_app_region` (`eu-west-3`) used everywhere else.
 - Two CNAMEs live at OVH per environment: the DNS *validation* record (keeps the cert renewable — AWS re-validates against it periodically; removing it after the cert first issues will let the certificate silently fail to auto-renew near its ~13-month expiry) and the *alias* record (the actual domain → CloudFront routing). Both must stay.
 
+## App custom domain (#163)
+
+- `app.myhobbees.fr` (prd) and `app-stg.myhobbees.fr` (stg) (`var.app_domain`) follow the back-office pattern on `aws_cloudfront_distribution.App` (`s3_app.tf`, cert in `acm.tf`, same `TLSv1.2_2021` sni-only viewer certificate). The `*.cloudfront.net` domain keeps working.
+- Two-step rollout, because `aws_acm_certificate_validation` blocks up to 10 min then fails the `fronts` apply if the validation CNAME is not live at OVH: (1) apply the certificate alone, read `app_cert_validation_{name,value,type}` in the `Terraform Fronts` CI log; (2) post the validation CNAME at OVH per environment and wait for the cert to show `ISSUED`; (3) apply the validation, alias and viewer certificate; (4) post the alias CNAME at OVH: `app-stg` (stg) or `app` (prd) pointing to the app distribution's `*.cloudfront.net` domain (`app_endpoint` output, without `https://`). Both CNAMEs must stay (validation keeps the cert renewable).
+- `var.app_endpoint` is the custom domain; media CORS (`s3_media_images.tf`, `s3_media_video.tf` bucket CORS and the CloudFront response headers policy) allows `local.app_origins` = `var.app_endpoint` plus the app's own `*.cloudfront.net` domain read from the distribution (`s3_app.tf`), so the old origin stays allowed with no hardcoded default.
+- `www_app_base_url` (Lambda `APP_BASE_URL`) is the app domain, no trailing slash (the API trims it). Used for `/activer`, `/activate`, `/reset-password` links, the portal return URL and the default Web Push subject; all three paths exist in `code/www-app/src/app/(auth)`.
+
 ## Stripe / Boxtal / SES secrets (#22)
 
 - `stripe_secret_key`, `stripe_webhook_secret`, `stripe_publishable_key` are **required** (not in `OPTIONAL_SECRETS`) for both `stg` and `prd` in `infrastructure/scripts/terraform.py` — unlike admin/PostHog, `terraform.py api <env>` fails fast if any is missing, by design: both environments must have real test-mode (stg) or live-mode (prd) Stripe keys, not placeholders.

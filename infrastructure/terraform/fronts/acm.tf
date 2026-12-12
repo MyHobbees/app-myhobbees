@@ -48,6 +48,16 @@ resource "aws_acm_certificate_validation" "BackOffice" {
   }
 }
 
+resource "aws_acm_certificate_validation" "App" {
+  provider                = aws.us_east_1
+  certificate_arn         = aws_acm_certificate.App.arn
+  validation_record_fqdns = [tolist(aws_acm_certificate.App.domain_validation_options)[0].resource_record_name]
+
+  timeouts {
+    create = "10m"
+  }
+}
+
 resource "aws_acm_certificate" "App" {
   provider          = aws.us_east_1
   domain_name       = var.app_domain
