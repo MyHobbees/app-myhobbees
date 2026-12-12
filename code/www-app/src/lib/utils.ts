@@ -5,8 +5,8 @@ export function daysAgo(days: number, hours = 0) {
   return d.toISOString();
 }
 
-export function timeAgo(iso: string) {
-  const diffMs = Date.now() - new Date(iso).getTime();
+export function timeAgo(iso: string, now = Date.now()) {
+  const diffMs = now - new Date(iso).getTime();
   const minutes = Math.floor(diffMs / 60_000);
   if (minutes < 1) return 'à l’instant';
   if (minutes < 60) return `il y a ${minutes} min`;

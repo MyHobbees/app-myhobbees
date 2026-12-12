@@ -1,69 +1,69 @@
 import { Image } from 'expo-image';
-import { Heart } from 'lucide-react-native';
+import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { ThemedText } from '@/components/themed-text';
-import { Avatar } from '@/components/ui/avatar';
-import { Spacing } from '@/constants/theme';
-import { useTheme } from '@/hooks/use-theme';
+import { CText } from '@/components/community/c-text';
+import { InitialsAvatar } from '@/components/community/initials-avatar';
+import { CommunityColors } from '@/constants/community-style';
 import { authorName, type ForumComment } from '@/lib/forum-api';
 import { timeAgo } from '@/lib/utils';
 
 type CommentRowProps = {
   comment: ForumComment;
   nested?: boolean;
+  bubbleColor?: string;
   onLike: () => void;
   onReply?: () => void;
   onReport?: () => void;
+  children?: ReactNode;
 };
 
-export function CommentRow({ comment, nested, onLike, onReply, onReport }: CommentRowProps) {
-  const theme = useTheme();
+export function CommentRow({
+  comment,
+  nested,
+  bubbleColor = CommunityColors.white,
+  onLike,
+  onReply,
+  onReport,
+  children,
+}: CommentRowProps) {
   const name = authorName(comment.author);
   const removed = comment.body === '';
 
   return (
-    <View style={[styles.row, nested && { marginLeft: Spacing.five, borderLeftColor: theme.backgroundSelected, borderLeftWidth: 2, paddingLeft: Spacing.three }]}>
-      <Avatar emoji={name.charAt(0).toUpperCase()} size={30} />
-      <View style={styles.body}>
+    <View style={[styles.row, nested && styles.nested]}>
+      <InitialsAvatar name={name} seed={comment.author.username} size={nested ? 26 : 32} />
+      <View style={styles.column}>
+        <View style={[styles.bubble, { backgroundColor: bubbleColor }, nested && styles.bubbleNested]}>
+          <CText variant="smallStrong">{name}</CText>
+          <CText variant="small" style={removed && styles.removed}>
+            {removed ? 'Commentaire supprimé' : comment.body}
+          </CText>
+          {comment.imageUrl ? (
+            <Image source={{ uri: comment.imageUrl }} style={styles.image} contentFit="cover" />
+          ) : null}
+        </View>
         <View style={styles.meta}>
-          <ThemedText type="smallBold" style={styles.name}>
-            {name}
-          </ThemedText>
-          <ThemedText type="small" themeColor="textSecondary" style={styles.time}>
-            {timeAgo(comment.createdAt)}
-          </ThemedText>
-        </View>
-        <ThemedText type="small" themeColor={removed ? 'textSecondary' : undefined}>
-          {removed ? 'Commentaire supprimé' : comment.body}
-        </ThemedText>
-        {comment.imageUrl && <Image source={{ uri: comment.imageUrl }} style={styles.image} contentFit="cover" />}
-        <View style={styles.actions}>
-          <Pressable onPress={onLike} hitSlop={8} style={styles.action}>
-            <Heart
-              size={13}
-              color={comment.likedByMe ? theme.brand : theme.textSecondary}
-              fill={comment.likedByMe ? theme.brand : 'none'}
-            />
-            <ThemedText type="small" themeColor={comment.likedByMe ? 'brand' : 'textSecondary'}>
-              {comment.likesCount}
-            </ThemedText>
+          <CText variant="caption">{timeAgo(comment.createdAt)}</CText>
+          <Pressable accessibilityRole="button" accessibilityLabel="J’aime" onPress={onLike} hitSlop={8}>
+            <CText variant="captionStrong" color={comment.likedByMe ? CommunityColors.red700 : CommunityColors.ink}>
+              {comment.likesCount} j’aime
+            </CText>
           </Pressable>
-          {onReply && (
-            <Pressable onPress={onReply} hitSlop={8}>
-              <ThemedText type="small" style={{ color: theme.brand }}>
+          {onReply ? (
+            <Pressable accessibilityRole="button" onPress={onReply} hitSlop={8}>
+              <CText variant="captionStrong" color={CommunityColors.red700}>
                 Répondre
-              </ThemedText>
+              </CText>
             </Pressable>
-          )}
-          {onReport && !removed && (
-            <Pressable onPress={onReport} hitSlop={8}>
-              <ThemedText type="small" themeColor="textSecondary">
-                Signaler
-              </ThemedText>
+          ) : null}
+          {onReport && !removed ? (
+            <Pressable accessibilityRole="button" onPress={onReport} hitSlop={8}>
+              <CText variant="caption">Signaler</CText>
             </Pressable>
-          )}
+          ) : null}
         </View>
+        {children}
       </View>
     </View>
   );
@@ -72,36 +72,40 @@ export function CommentRow({ comment, nested, onLike, onReply, onReport }: Comme
 const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
-    gap: Spacing.two,
+    gap: 10,
   },
-  body: {
+  nested: {
+    gap: 8,
+    marginTop: 6,
+  },
+  column: {
     flex: 1,
+    minWidth: 0,
+    gap: 4,
+  },
+  bubble: {
+    borderTopLeftRadius: 4,
+    borderTopRightRadius: 16,
+    borderBottomLeftRadius: 16,
+    borderBottomRightRadius: 16,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
     gap: 2,
   },
-  meta: {
-    flexDirection: 'row',
-    alignItems: 'baseline',
-    gap: Spacing.two,
+  bubbleNested: {
+    paddingVertical: 8,
   },
-  name: {
-    fontSize: 13,
-  },
-  time: {
-    fontSize: 12,
+  removed: {
+    opacity: 0.6,
   },
   image: {
     height: 140,
     borderRadius: 12,
-    marginTop: Spacing.one,
+    marginTop: 6,
   },
-  actions: {
+  meta: {
     flexDirection: 'row',
-    gap: Spacing.three,
-    marginTop: 2,
-  },
-  action: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
+    gap: 14,
+    paddingLeft: 4,
   },
 });

@@ -1,4 +1,5 @@
 import { useRouter } from 'expo-router';
+import { Download, Info } from 'lucide-react-native';
 import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
@@ -8,115 +9,152 @@ import {
   CatalogueLoading,
   CatalogueLocked,
 } from '@/components/catalogue-state';
-import { ScreenHeader } from '@/components/screen-header';
 import { ResponsiveGrid } from '@/components/responsive-grid';
 import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
 import { TutorialCard } from '@/components/tutorial-card';
-import { AppButton } from '@/components/ui/app-button';
+import { Card } from '@/components/ui/card';
 import { Chip } from '@/components/ui/chip';
-import { SectionHeader } from '@/components/ui/section-header';
+import { IconButton } from '@/components/ui/icon-button';
+import { SearchField } from '@/components/ui/search-field';
 import { Spacing } from '@/constants/theme';
-import { tutorialsOfBox } from '@/lib/catalogue';
+import { useIsDesktop } from '@/hooks/use-is-desktop';
+import { useTheme } from '@/hooks/use-theme';
+import { matchesSearch } from '@/lib/catalogue';
+import { formatBytes } from '@/lib/offline-downloads';
 import { themeById } from '@/lib/theme-style';
 import { useCatalogue } from '@/stores/use-catalogue-store';
 import { isDownloaded, useDownloadsStore } from '@/stores/use-downloads-store';
 
 export default function TutosScreen() {
   const router = useRouter();
+  const desktop = useIsDesktop();
+  const theme = useTheme();
   const [filter, setFilter] = useState<string | null>(null);
   const [onlyDownloaded, setOnlyDownloaded] = useState(false);
+  const [query, setQuery] = useState('');
   const offlineRecords = useDownloadsStore((s) => s.records);
-  const downloadsButton = offlineRecords.length > 0 && (
-    <AppButton label="Mes téléchargements" variant="secondary" onPress={() => router.push('/telechargements')} />
-  );
   const { data, status, error, load } = useCatalogue();
 
-  const header = <ScreenHeader title="Tutoriels" subtitle="Tout le catalogue, débloqué avec votre box" />;
+  const unlocked = Boolean(data && !data.locked && data.tutorials.length > 0);
+  const search = unlocked && (
+    <SearchField
+      label="Rechercher un tuto"
+      placeholder="Rechercher un tuto, une technique…"
+      value={query}
+      onChangeText={setQuery}
+      style={desktop ? styles.searchDesktop : undefined}
+    />
+  );
+  const availableThemes = (data?.themes ?? []).map((t) => themeById(t.theme));
+  const chips = unlocked && (
+    <>
+      <Chip
+        label="Tous"
+        selected={filter === null && !onlyDownloaded}
+        onPress={() => {
+          setFilter(null);
+          setOnlyDownloaded(false);
+        }}
+      />
+      {availableThemes.map((theme) => (
+        <Chip
+          key={theme.id}
+          label={theme.name}
+          selected={filter === theme.id}
+          onPress={() => setFilter(filter === theme.id ? null : theme.id)}
+        />
+      ))}
+      <Chip label="Téléchargés" selected={onlyDownloaded} onPress={() => setOnlyDownloaded(!onlyDownloaded)} />
+    </>
+  );
 
-  if (!data) {
-    return (
-      <Screen>
-        {header}
-        {status === 'error' ? <CatalogueError message={error} onRetry={load} /> : <CatalogueLoading />}
-        {downloadsButton}
-      </Screen>
-    );
-  }
+  const header = desktop ? (
+    <View style={styles.desktopHeader}>
+      <View style={styles.desktopTitles}>
+        <ThemedText type="title" accessibilityRole="header">
+          Les tutos
+        </ThemedText>
+        <ThemedText type="default">
+          {unlocked
+            ? 'Tout le catalogue est débloqué pour toi ! Des vidéos courtes et concrètes, à ton rythme.'
+            : 'Des vidéos courtes et concrètes, à ton rythme.'}
+        </ThemedText>
+      </View>
+      <View style={styles.desktopTools}>
+        {search}
+        <IconButton
+          icon={Download}
+          label="Mes téléchargements"
+          tone="blue"
+          onPress={() => router.push('/telechargements')}
+        />
+      </View>
+    </View>
+  ) : (
+    <>
+      <View style={styles.mobileTitleRow}>
+        <ThemedText type="h4" accessibilityRole="header">
+          Les tutos
+        </ThemedText>
+        <IconButton
+          icon={Download}
+          label="Mes téléchargements"
+          tone="blue"
+          onPress={() => router.push('/telechargements')}
+        />
+      </View>
+      {search}
+      {unlocked && (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipsRow}>
+          {chips}
+        </ScrollView>
+      )}
+    </>
+  );
 
-  if (data.locked) {
-    return (
-      <Screen>
-        {header}
-        <CatalogueLocked />
-      </Screen>
-    );
-  }
-
-  const availableThemes = data.themes.map((t) => themeById(t.theme));
-  const groups = data.boxPlans
-    .filter((box) => !filter || themeById(box.theme).id === filter)
-    .map((box) => ({
-      box,
-      tutorials: tutorialsOfBox(data, box.id).filter((t) => !onlyDownloaded || isDownloaded(offlineRecords, t.id)),
-    }))
-    .filter((group) => group.tutorials.length > 0);
+  const tutorials = (data?.tutorials ?? [])
+    .filter((t) => !filter || themeById(data?.boxPlans.find((b) => b.id === t.boxPlanId)?.theme ?? '').id === filter)
+    .filter((t) => !onlyDownloaded || isDownloaded(offlineRecords, t.id))
+    .filter((t) => matchesSearch(t, query));
+  const offlineSize = offlineRecords.reduce((sum, record) => sum + record.size, 0);
 
   return (
-    <Screen>
-      {header}
+    <Screen background={desktop ? 'blue' : 'pink'} header={header}>
+      {desktop && unlocked && <View style={styles.chipsWrap}>{chips}</View>}
 
-      {status === 'error' && <CatalogueError message={error} onRetry={load} />}
-
-      {data.tutorials.length === 0 ? (
+      {!data ? (
+        status === 'error' ? <CatalogueError message={error} onRetry={load} /> : <CatalogueLoading />
+      ) : data.locked ? (
+        <CatalogueLocked />
+      ) : data.tutorials.length === 0 ? (
         <CatalogueEmpty message="Aucun tutoriel n’est encore publié." />
       ) : (
         <>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
-            <Chip
-              label="Tous"
-              selected={filter === null && !onlyDownloaded}
-              onPress={() => {
-                setFilter(null);
-                setOnlyDownloaded(false);
-              }}
-            />
-            <Chip
-              label="Téléchargés"
-              emoji="📥"
-              selected={onlyDownloaded}
-              onPress={() => setOnlyDownloaded(!onlyDownloaded)}
-            />
-            {availableThemes.map((theme) => (
-              <Chip
-                key={theme.id}
-                label={theme.name}
-                emoji={theme.emoji}
-                selected={filter === theme.id}
-                onPress={() => setFilter(filter === theme.id ? null : theme.id)}
-              />
-            ))}
-          </ScrollView>
+          {status === 'error' && <CatalogueError message={error} onRetry={load} />}
 
-          {downloadsButton}
+          <Card tone="yellow" radius={16} padding={0} style={styles.banner}>
+            <Info size={20} color={theme.text} />
+            <ThemedText type="small" style={styles.bannerText}>
+              {desktop && offlineRecords.length > 0
+                ? `Télécharge un tuto pour le regarder sans connexion. ${offlineRecords.length} tuto${offlineRecords.length > 1 ? 's' : ''} · ${formatBytes(offlineSize)} déjà téléchargés.`
+                : desktop
+                  ? 'Télécharge un tuto pour le regarder sans connexion : il reste disponible dans ce navigateur, même hors ligne.'
+                  : 'Tout le catalogue est débloqué pour toi !'}
+            </ThemedText>
+          </Card>
 
-          {groups.map(({ box, tutorials }) => {
-            const boxTheme = themeById(box.theme);
-            return (
-              <View key={box.id} style={styles.group}>
-                <SectionHeader title={`${boxTheme.emoji} ${box.name}`} />
-                <ThemedText type="small" themeColor="textSecondary" style={styles.groupMeta}>
-                  {boxTheme.name} · Niveau {box.level}
-                </ThemedText>
-                <ResponsiveGrid>
-                  {tutorials.map((tutorial) => (
-                    <TutorialCard key={tutorial.id} tutorial={tutorial} wide />
-                  ))}
-                </ResponsiveGrid>
-              </View>
-            );
-          })}
-          {onlyDownloaded && groups.length === 0 && <CatalogueEmpty message="Aucun tutoriel téléchargé." />}
+          {tutorials.length === 0 ? (
+            <CatalogueEmpty
+              message={onlyDownloaded && !query ? 'Aucun tutoriel téléchargé.' : 'Aucun tuto ne correspond à ta recherche.'}
+            />
+          ) : (
+            <ResponsiveGrid gap={desktop ? 20 : Spacing.two + 2}>
+              {tutorials.map((tutorial) => (
+                <TutorialCard key={tutorial.id} tutorial={tutorial} tile={desktop} />
+              ))}
+            </ResponsiveGrid>
+          )}
         </>
       )}
     </Screen>
@@ -124,13 +162,48 @@ export default function TutosScreen() {
 }
 
 const styles = StyleSheet.create({
-  chips: {
+  mobileTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  chipsRow: {
     gap: Spacing.two,
   },
-  group: {
+  chipsWrap: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: Spacing.two,
   },
-  groupMeta: {
-    marginTop: -Spacing.two,
+  desktopHeader: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'flex-end',
+    justifyContent: 'space-between',
+    gap: Spacing.three,
+  },
+  desktopTitles: {
+    flexShrink: 1,
+    gap: 6,
+  },
+  desktopTools: {
+    flexShrink: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.two,
+  },
+  searchDesktop: {
+    width: 380,
+    maxWidth: '100%',
+  },
+  banner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingVertical: 10,
+    paddingHorizontal: 14,
+  },
+  bannerText: {
+    flex: 1,
   },
 });

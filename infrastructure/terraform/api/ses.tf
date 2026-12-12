@@ -53,7 +53,7 @@ resource "aws_iam_role_policy" "SesSend" {
       Action = [
         "ses:SendEmail",
       ]
-      Resource = [for domain in local.ses_domains : aws_ses_domain_identity.SendingDomain[domain].arn]
+      Resource = var.env == "stg" ? ["arn:aws:ses:${var.aws_app_region}:${data.aws_caller_identity.current.account_id}:identity/*"] : [for domain in local.ses_domains : aws_ses_domain_identity.SendingDomain[domain].arn]
     }]
   })
 }

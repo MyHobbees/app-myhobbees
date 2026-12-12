@@ -131,7 +131,7 @@ export default function BoxScreen() {
         <SectionHeader title="Les tutoriels de cette box" />
         <View style={styles.list}>
           {boxTutorials.map((tutorial) => (
-            <TutorialCard key={tutorial.id} tutorial={tutorial} wide />
+            <TutorialCard key={tutorial.id} tutorial={tutorial} />
           ))}
         </View>
       </View>

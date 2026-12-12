@@ -1,6 +1,6 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useVideoPlayer, VideoView } from 'expo-video';
-import { ArrowLeft, Check, Download } from 'lucide-react-native';
+import { ArrowLeft, Check, Download, MessageCircle, Trash2, X } from 'lucide-react-native';
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
@@ -11,11 +11,16 @@ import { ResponsiveColumns, SideColumn } from '@/components/responsive-columns';
 import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
 import { AppButton } from '@/components/ui/app-button';
+import { Badge } from '@/components/ui/badge';
+import { Card } from '@/components/ui/card';
+import { IconButton } from '@/components/ui/icon-button';
 import { ProgressBar } from '@/components/ui/progress-bar';
-import { Radius, Spacing } from '@/constants/theme';
+import { Palette, Radius, Spacing } from '@/constants/theme';
+import { useIsDesktop } from '@/hooks/use-is-desktop';
 import { useTheme } from '@/hooks/use-theme';
 import { ApiError } from '@/lib/api';
-import { catalogueApi, findBoxPlan, formatDuration, type TutorialDetail } from '@/lib/catalogue';
+import { catalogueApi, findBoxPlan, formatDuration, tutorialsOfBox, type TutorialDetail } from '@/lib/catalogue';
+import { percent } from '@/lib/format';
 import { getOfflineTutorial, offlineSupported } from '@/lib/offline-db';
 import { themeById } from '@/lib/theme-style';
 import { useCatalogueStore } from '@/stores/use-catalogue-store';
@@ -28,6 +33,9 @@ export default function TutorialScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const theme = useTheme();
+  const desktop = useIsDesktop();
+  const catalogueData = useCatalogueStore((s) => s.data);
+  const allStepsDone = useProgressionStore((s) => s.stepsDone);
   const tutorialKey = id ?? '';
   const [tutorial, setTutorial] = useState<TutorialDetail | null>(null);
   const [failure, setFailure] = useState<ApiError | null>(null);
@@ -119,7 +127,7 @@ export default function TutorialScreen() {
   }, [offlineMode, downloaded, tutorialKey]);
 
   const videoSource = offlineMode ? localVideoUrl : (tutorial?.video?.url ?? null);
-  const player = useVideoPlayer(videoSource, (p) => {
+  const videoPlayer = useVideoPlayer(videoSource, (p) => {
     p.loop = false;
   });
 
@@ -160,6 +168,10 @@ export default function TutorialScreen() {
 
   const boxTheme = themeById(box?.theme ?? '');
   const progress = tutorialProgress({ [tutorialKey]: stepsDone }, tutorialKey);
+  const boxTutorials = tutorialsOfBox(catalogueData, tutorial.boxPlanId);
+  const position = Math.max(1, boxTutorials.findIndex((t) => t.id === tutorial.id) + 1);
+  const firstOpenStep = tutorial.steps.find((step) => !stepsDone.includes(String(step.id)));
+  const boxDone = boxTutorials.filter((t) => t.id !== tutorial.id && tutorialProgress(allStepsDone, String(t.id)) >= 1).length;
 
   async function onCompleteStep(stepId: string) {
     setStepError(null);
@@ -179,164 +191,268 @@ export default function TutorialScreen() {
     }
   }
 
-  return (
-    <Screen withTabInset={false}>
-      <ResponsiveColumns sideWidth={420}>
-      <View style={styles.videoWrap}>
-        {videoSource ? (
-          <VideoView
-            player={player}
-            style={styles.video}
-            nativeControls
-            contentFit="cover"
-            fullscreenOptions={{ enable: true }}
-          />
-        ) : (
-          <View style={[styles.video, styles.noVideo]}>
-            <ThemedText type="small" style={styles.noVideoText}>
-              Vidéo bientôt disponible
+  const topBar = (
+    <View style={styles.topBar}>
+      <IconButton icon={ArrowLeft} label="Retour" tone="white" onPress={() => router.back()} />
+      {desktop ? (
+        <View style={styles.breadcrumb}>
+          <Pressable accessibilityRole="link" onPress={() => router.push('/tutos')}>
+            <ThemedText type="small" style={{ color: theme.brandDeep }}>
+              Tutos
             </ThemedText>
-          </View>
-        )}
-        <Pressable
-          onPress={() => router.back()}
-          style={({ pressed }) => [styles.back, pressed && styles.pressed]}>
-          <ArrowLeft size={19} color="#ffffff" />
-        </Pressable>
-      </View>
-
-      <View style={styles.headerBlock}>
-        <ThemedText type="small" style={{ color: theme.brand }}>
-          {boxTheme.emoji} {box?.name ?? boxTheme.name}
-        </ThemedText>
-        <ThemedText type="subtitle" style={styles.title}>
-          {tutorial.title}
-        </ThemedText>
-        <ThemedText type="small" themeColor="textSecondary">
-          {tutorial.description ?? ''}
-        </ThemedText>
-        <View style={styles.metaRow}>
-          {[formatDuration(tutorial.durationSec) ? `⏱ ${formatDuration(tutorial.durationSec)}` : null, `+${tutorial.xp} XP`]
-            .filter((meta): meta is string => Boolean(meta))
-            .map((meta) => (
-            <View key={meta} style={[styles.metaChip, { backgroundColor: theme.backgroundElement }]}>
-              <ThemedText type="small" themeColor="textSecondary" style={styles.metaText}>
-                {meta}
-              </ThemedText>
-            </View>
-          ))}
+          </Pressable>
+          <ThemedText type="small">/</ThemedText>
+          <ThemedText type="small" style={{ color: theme.brandDeep }}>
+            {box?.name ?? boxTheme.name}
+          </ThemedText>
+          <ThemedText type="small">/</ThemedText>
+          <ThemedText type="smallBold" numberOfLines={1} style={styles.breadcrumbCurrent}>
+            {tutorial.title}
+          </ThemedText>
         </View>
-      </View>
+      ) : (
+        <>
+          <ThemedText type="smallBold" style={styles.topTitle} numberOfLines={1}>
+            {box?.name ?? boxTheme.name}
+          </ThemedText>
+          {boxTutorials.length > 0 && <Badge label={`Tuto ${position} sur ${boxTutorials.length}`} tone="blue" />}
+        </>
+      )}
+    </View>
+  );
 
-      {offlineSupported() && (
-        <View style={[styles.downloadRow, { backgroundColor: theme.backgroundElement }]}>
-          {downloaded ? (
-            <>
-              <Download size={18} color={theme.success} />
-              <ThemedText type="small" style={{ color: theme.success, flex: 1 }}>
-                Disponible hors ligne
-              </ThemedText>
-              <AppButton label="Supprimer" variant="ghost" small onPress={() => void removeDownload(tutorialKey)} />
-            </>
-          ) : downloadProgress !== undefined ? (
-            <>
-              <Download size={18} color={theme.textSecondary} />
-              <View style={styles.downloadProgress}>
-                <ThemedText type="small" themeColor="textSecondary">
-                  Téléchargement… {Math.round(downloadProgress * 100)}%
-                </ThemedText>
-                <ProgressBar progress={downloadProgress} height={4} />
-              </View>
-              <AppButton label="Annuler" variant="ghost" small onPress={() => cancelDownload(tutorialKey)} />
-            </>
-          ) : (
-            <>
-              <Download size={18} color={theme.textSecondary} />
-              <View style={styles.downloadProgress}>
-                <ThemedText type="small" themeColor="textSecondary">
-                  Regarder sans connexion
-                </ThemedText>
-                {downloadFailure ? (
-                  <ThemedText type="small" style={{ color: theme.brandDeep }}>
-                    {downloadFailure}
-                  </ThemedText>
-                ) : null}
-              </View>
-              <AppButton
-                label="Télécharger"
-                variant="secondary"
-                small
-                disabled={!tutorial.video || offlineMode}
-                onPress={() => void startDownload(tutorialKey)}
-              />
-            </>
-          )}
+  const player = (
+    <View style={[styles.videoWrap, desktop && styles.videoWrapDesktop]}>
+      {videoSource ? (
+        <VideoView
+          player={videoPlayer}
+          style={styles.video}
+          nativeControls
+          contentFit="cover"
+          fullscreenOptions={{ enable: true }}
+        />
+      ) : (
+        <View style={[styles.video, styles.noVideo]}>
+          <ThemedText type="small" style={styles.noVideoText}>
+            Vidéo bientôt disponible
+          </ThemedText>
         </View>
       )}
+    </View>
+  );
 
-      <SideColumn>
-      <View style={styles.stepsBlock}>
-        <View style={styles.stepsHeader}>
-          <ThemedText type="smallBold" style={styles.stepsTitle}>
-            Étapes ({stepsDone.length}/{tutorial.steps.length})
-          </ThemedText>
-          <View style={styles.stepsProgress}>
-            <ProgressBar progress={progress} height={5} />
-          </View>
-        </View>
+  const duration = formatDuration(tutorial.durationSec);
+  const intro = (
+    <View style={[styles.intro, desktop && styles.introDesktop]}>
+      <ThemedText type={desktop ? 'h2' : 'h4'} accessibilityRole="header">
+        {tutorial.title}
+      </ThemedText>
+      {tutorial.description || duration ? (
+        <ThemedText type={desktop ? 'default' : 'small'}>
+          {[tutorial.description, duration].filter(Boolean).join(' · ')}
+        </ThemedText>
+      ) : null}
+    </View>
+  );
 
-        {stepError && (
-          <ThemedText type="small" style={{ color: theme.brandDeep }}>
-            {stepError}
-          </ThemedText>
-        )}
+  const actions = (
+    <View style={styles.actions}>
+      {offlineSupported() &&
+        (downloaded ? (
+          <AppButton
+            label="Retirer le téléchargement"
+            variant="outline"
+            icon={Trash2}
+            onPress={() => void removeDownload(tutorialKey)}
+            style={!desktop && styles.flex}
+          />
+        ) : downloadProgress !== undefined ? (
+          <AppButton
+            label={`Annuler · ${percent(downloadProgress)} %`}
+            variant="outline"
+            icon={X}
+            onPress={() => cancelDownload(tutorialKey)}
+            style={!desktop && styles.flex}
+          />
+        ) : (
+          <AppButton
+            label="Télécharger"
+            variant="outline"
+            icon={Download}
+            disabled={!tutorial.video || offlineMode}
+            onPress={() => void startDownload(tutorialKey)}
+            style={!desktop && styles.flex}
+          />
+        ))}
+      <AppButton
+        label="Demander à la ruche"
+        variant="secondary"
+        icon={MessageCircle}
+        onPress={() => router.push('/community/new')}
+        style={!desktop && styles.flex}
+      />
+    </View>
+  );
 
+  const downloadStatus = (
+    <>
+      {downloadProgress !== undefined && <ProgressBar progress={downloadProgress} height={6} color={Palette.blue700} trackColor={theme.surfaceBlue} />}
+      {downloaded && (
+        <ThemedText type="captionBold" style={{ color: theme.success }}>
+          Disponible hors ligne
+        </ThemedText>
+      )}
+      {downloadFailure ? (
+        <ThemedText type="small" style={{ color: theme.brandDeep }}>
+          {downloadFailure}
+        </ThemedText>
+      ) : null}
+    </>
+  );
+
+  const materials = tutorial.materials.length > 0 && (
+    <View style={styles.materials}>
+      <ThemedText type="smallBold">Dans ta box :</ThemedText>
+      {tutorial.materials.map((material) => (
+        <Badge key={material.id} label={material.label} tone="blue" />
+      ))}
+    </View>
+  );
+
+  const stepsCard = (
+    <Card radius={desktop ? Radius.xl : Radius.card} padding={desktop ? 20 : 14} style={styles.stepsCard}>
+      <View style={styles.stepsHeader}>
+        <ThemedText type="h5">Étapes du tuto</ThemedText>
+        <ThemedText type="small">
+          {stepsDone.length} / {tutorial.steps.length}
+        </ThemedText>
+      </View>
+      <ProgressBar progress={progress} height={8} trackColor={theme.surfacePink} />
+      {stepError && (
+        <ThemedText type="small" style={{ color: theme.brandDeep }}>
+          {stepError}
+        </ThemedText>
+      )}
+      {firstOpenStep && (
+        <AppButton
+          label={stepsDone.length === tutorial.steps.length - 1 ? 'Valider l’étape finale' : 'Valider l’étape'}
+          onPress={() => onCompleteStep(String(firstOpenStep.id))}
+        />
+      )}
+      <View>
         {tutorial.steps.map((step, index) => {
           const done = stepsDone.includes(String(step.id));
+          const current = firstOpenStep?.id === step.id;
           return (
             <Pressable
               key={step.id}
+              accessibilityRole="checkbox"
+              accessibilityState={{ checked: done }}
               onPress={() => onCompleteStep(String(step.id))}
               style={({ pressed }) => [
-                styles.step,
-                { backgroundColor: theme.backgroundElement },
-                done && { backgroundColor: theme.brandSoft },
+                styles.stepRow,
+                current && { backgroundColor: theme.surfaceYellow },
                 pressed && styles.pressed,
               ]}>
               <View
                 style={[
-                  styles.checkbox,
-                  { borderColor: done ? theme.brand : theme.textSecondary },
-                  done && { backgroundColor: theme.brand },
+                  styles.stepDot,
+                  { backgroundColor: done ? theme.successSoft : current ? theme.primary : theme.background },
                 ]}>
-                {done && <Check size={14} color="#ffffff" strokeWidth={3} />}
+                {done ? (
+                  <Check size={14} color={theme.text} strokeWidth={3} />
+                ) : (
+                  <ThemedText type="caption">{index + 1}</ThemedText>
+                )}
               </View>
               <View style={styles.stepTexts}>
-                <ThemedText type="smallBold" style={done ? { color: theme.brand } : undefined}>
+                <ThemedText type={current ? 'smallBold' : 'small'}>
                   {index + 1}. {step.title}
                 </ThemedText>
-                <ThemedText type="small" themeColor="textSecondary">
-                  {step.description ?? ''}
-                </ThemedText>
+                {step.description ? <ThemedText type="caption">{step.description}</ThemedText> : null}
               </View>
+              {current && <ThemedText type="caption">En cours</ThemedText>}
             </Pressable>
           );
         })}
       </View>
+    </Card>
+  );
 
-      {tutorial.materials.length > 0 && (
-        <View style={styles.stepsBlock}>
-          <ThemedText type="smallBold" style={styles.stepsTitle}>
-            Matériel
-          </ThemedText>
-          {tutorial.materials.map((material) => (
-            <ThemedText key={material.id} type="small" themeColor="textSecondary">
-              • {material.label}
-            </ThemedText>
-          ))}
+  const boxCard = boxTutorials.length > 1 && (
+    <Card radius={desktop ? Radius.xl : Radius.card} padding={desktop ? 20 : 14} style={styles.stepsCard}>
+      <View style={styles.stepsHeader}>
+        <ThemedText type="h5">{box?.name ?? boxTheme.name}</ThemedText>
+        <ThemedText type="small">
+          {boxDone + (progress >= 1 ? 1 : 0)} / {boxTutorials.length}
+        </ThemedText>
+      </View>
+      <ProgressBar
+        progress={(boxDone + (progress >= 1 ? 1 : 0)) / boxTutorials.length}
+        height={8}
+        trackColor={theme.surfacePink}
+      />
+      <View>
+        {boxTutorials.map((t, index) => {
+          const current = t.id === tutorial.id;
+          const done = current ? progress >= 1 : tutorialProgress(allStepsDone, String(t.id)) >= 1;
+          return (
+            <Pressable
+              key={t.id}
+              accessibilityRole="link"
+              disabled={current}
+              onPress={() => router.replace(`/tutorial/${t.id}`)}
+              style={({ pressed }) => [
+                styles.stepRow,
+                current && { backgroundColor: theme.surfaceYellow },
+                pressed && styles.pressed,
+              ]}>
+              <View
+                style={[
+                  styles.stepDot,
+                  { backgroundColor: done ? theme.successSoft : current ? theme.primary : theme.background },
+                ]}>
+                {done ? (
+                  <Check size={14} color={theme.text} strokeWidth={3} />
+                ) : (
+                  <ThemedText type="caption">{index + 1}</ThemedText>
+                )}
+              </View>
+              <ThemedText type={current ? 'smallBold' : 'small'} style={styles.stepTexts} numberOfLines={2}>
+                {index + 1}. {t.title}
+              </ThemedText>
+              <ThemedText type="caption">{current ? 'En cours' : formatDuration(t.durationSec)}</ThemedText>
+            </Pressable>
+          );
+        })}
+      </View>
+    </Card>
+  );
+
+  return (
+    <Screen withTabInset={false} background={desktop ? 'pink' : 'cream'}>
+      {topBar}
+      <ResponsiveColumns sideWidth={360}>
+        <View style={styles.main}>
+          {player}
+          {desktop ? (
+            <View style={styles.introRow}>
+              {intro}
+              {actions}
+            </View>
+          ) : (
+            <>
+              {intro}
+              {actions}
+            </>
+          )}
+          {downloadStatus}
+          {materials}
         </View>
-      )}
-      </SideColumn>
+        <SideColumn>
+          {stepsCard}
+          {boxCard}
+        </SideColumn>
       </ResponsiveColumns>
 
       <CelebrationModal celebration={celebration} onClose={onCloseCelebration} />
@@ -352,97 +468,104 @@ export default function TutorialScreen() {
 }
 
 const styles = StyleSheet.create({
+  topBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.two,
+  },
+  topTitle: {
+    flex: 1,
+  },
+  breadcrumb: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.two,
+  },
+  breadcrumbCurrent: {
+    flexShrink: 1,
+  },
+  main: {
+    minWidth: 0,
+    gap: 14,
+  },
   videoWrap: {
     borderRadius: Radius.lg,
     overflow: 'hidden',
+    backgroundColor: Palette.brown700,
+  },
+  videoWrapDesktop: {
+    borderRadius: Radius.xl,
+  },
+  video: {
+    width: '100%',
+    aspectRatio: 16 / 9,
+    backgroundColor: Palette.brown500,
   },
   noVideo: {
     alignItems: 'center',
     justifyContent: 'center',
   },
   noVideoText: {
-    color: '#ffffff',
+    color: Palette.white,
   },
-  video: {
-    width: '100%',
-    aspectRatio: 16 / 9,
-    backgroundColor: '#000000',
+  intro: {
+    flexShrink: 1,
+    gap: 4,
   },
-  back: {
-    position: 'absolute',
-    top: Spacing.two,
-    left: Spacing.two,
-    width: 36,
-    height: 36,
-    borderRadius: Radius.full,
-    backgroundColor: 'rgba(0,0,0,0.45)',
-    alignItems: 'center',
-    justifyContent: 'center',
+  introDesktop: {
+    flexBasis: 360,
+    flexGrow: 1,
   },
-  pressed: {
-    opacity: 0.75,
-  },
-  headerBlock: {
-    gap: Spacing.two,
-  },
-  title: {
-    fontSize: 24,
-    lineHeight: 32,
-  },
-  metaRow: {
+  introRow: {
     flexDirection: 'row',
-    gap: Spacing.two,
-    marginTop: Spacing.one,
+    flexWrap: 'wrap',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+    gap: Spacing.three,
   },
-  metaChip: {
-    paddingVertical: 4,
-    paddingHorizontal: Spacing.two,
-    borderRadius: Radius.full,
-  },
-  metaText: {
-    fontSize: 12,
-  },
-  downloadRow: {
+  actions: {
     flexDirection: 'row',
-    alignItems: 'center',
+    flexWrap: 'wrap',
     gap: Spacing.two,
-    borderRadius: Radius.lg,
-    padding: Spacing.three,
   },
-  downloadProgress: {
+  flex: {
     flex: 1,
-    gap: Spacing.one,
   },
-  stepsBlock: {
-    gap: Spacing.two,
+  materials: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: 6,
+  },
+  stepsCard: {
+    gap: 12,
   },
   stepsHeader: {
-    gap: Spacing.two,
-    marginBottom: Spacing.one,
-  },
-  stepsTitle: {
-    fontSize: 18,
-  },
-  stepsProgress: {
-    width: '100%',
-  },
-  step: {
     flexDirection: 'row',
-    gap: Spacing.three,
-    borderRadius: Radius.lg,
-    padding: Spacing.three,
+    alignItems: 'baseline',
+    justifyContent: 'space-between',
   },
-  checkbox: {
+  stepRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingVertical: 8,
+    paddingHorizontal: 10,
+    borderRadius: Radius.md,
+  },
+  stepDot: {
     width: 24,
     height: 24,
     borderRadius: Radius.full,
-    borderWidth: 2,
     alignItems: 'center',
     justifyContent: 'center',
-    marginTop: 2,
   },
   stepTexts: {
     flex: 1,
     gap: 2,
+  },
+  pressed: {
+    opacity: 0.75,
   },
 });

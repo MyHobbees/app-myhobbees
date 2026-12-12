@@ -80,6 +80,31 @@ export function tutorialsOfBox(data: CatalogueResponse | null, boxPlanId: number
   return (data?.tutorials ?? []).filter((t) => t.boxPlanId === boxPlanId);
 }
 
+function normalizeText(value: string): string {
+  return value
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .toLowerCase();
+}
+
+export function matchesSearch(tutorial: Pick<CatalogueTutorial, 'title' | 'description'>, query: string): boolean {
+  const needle = normalizeText(query.trim());
+  if (!needle) return true;
+  return normalizeText(`${tutorial.title} ${tutorial.description ?? ''}`).includes(needle);
+}
+
+export function tutorialStatusLabel(
+  status: CatalogueStatus,
+  doneSteps: number,
+  totalSteps: number,
+): string | null {
+  if (status === 'completed' || (totalSteps > 0 && doneSteps >= totalSteps)) return 'Terminé';
+  if (status === 'in_progress' || doneSteps > 0) {
+    return totalSteps > 0 ? `En cours · étape ${Math.min(doneSteps + 1, totalSteps)}/${totalSteps}` : 'En cours';
+  }
+  return null;
+}
+
 export function formatDuration(durationSec: number | null): string | null {
   if (!durationSec || durationSec <= 0) return null;
   return `${Math.max(1, Math.round(durationSec / 60))} min`;

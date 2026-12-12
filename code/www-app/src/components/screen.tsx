@@ -9,39 +9,69 @@ import { DESKTOP_MAX_WIDTH } from '@/lib/layout';
 type ScreenProps = {
   children: React.ReactNode;
   withTabInset?: boolean;
+  background?: 'cream' | 'pink' | 'blue';
+  header?: React.ReactNode;
 };
 
-export function Screen({ children, withTabInset = true }: ScreenProps) {
+export function Screen({ children, withTabInset = true, background = 'cream', header }: ScreenProps) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const desktop = useIsDesktop();
 
   const nativeInsets = withTabInset && Platform.OS === 'ios';
-  const paddingTop = desktop ? Spacing.four : nativeInsets ? Spacing.three : insets.top + Spacing.three;
+  const bandHeader = Boolean(header) && !desktop;
+  const paddingTop = desktop ? 40 : bandHeader ? Spacing.three : nativeInsets ? Spacing.three : insets.top + Spacing.three;
   const paddingBottom = nativeInsets
     ? Spacing.five
     : (withTabInset ? BottomTabInset : 0) + insets.bottom + Spacing.five;
+  const backgroundColor = { cream: theme.background, pink: theme.surfacePink, blue: theme.surfaceBlue }[background];
+
+  const scroll = (
+    <ScrollView
+      style={{ backgroundColor }}
+      contentContainerStyle={[styles.content, desktop && styles.contentDesktop, { paddingTop, paddingBottom }]}>
+      <View style={[styles.inner, desktop && styles.innerDesktop]}>
+        {desktop ? header : null}
+        {children}
+      </View>
+    </ScrollView>
+  );
+
+  if (!bandHeader) return scroll;
 
   return (
-    <ScrollView
-      style={{ backgroundColor: theme.background }}
-      contentContainerStyle={[styles.content, { paddingTop, paddingBottom }]}>
-      <View style={[styles.inner, desktop && styles.innerDesktop]}>{children}</View>
-    </ScrollView>
+    <View style={[styles.root, { backgroundColor }]}>
+      <View style={[styles.band, { backgroundColor: theme.background, paddingTop: Math.max(insets.top, Spacing.three) + Spacing.two }]}>
+        {header}
+      </View>
+      {scroll}
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  root: {
+    flex: 1,
+  },
+  band: {
+    paddingHorizontal: 20,
+    paddingBottom: Spacing.three,
+    gap: 12,
+  },
   content: {
     paddingHorizontal: 20,
     alignItems: 'center',
   },
+  contentDesktop: {
+    paddingHorizontal: 24,
+  },
   innerDesktop: {
     maxWidth: DESKTOP_MAX_WIDTH,
+    gap: 28,
   },
   inner: {
     width: '100%',
     maxWidth: MaxContentWidth,
-    gap: Spacing.four,
+    gap: Spacing.three,
   },
 });

@@ -1,13 +1,15 @@
+import { PartyPopper, Star, Trophy, X } from 'lucide-react-native';
 import { useState } from 'react';
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Modal, Pressable, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { ThemedText } from '@/components/themed-text';
-import { AppButton } from '@/components/ui/app-button';
-import { AppInput } from '@/components/ui/app-input';
-import { StarRating } from '@/components/ui/star-rating';
-import { Radius, Spacing } from '@/constants/theme';
+import { CText } from '@/components/community/c-text';
+import { CInput } from '@/components/community/form-field';
+import { IconButton } from '@/components/community/icon-button';
+import { PillButton } from '@/components/community/pill-button';
+import { CommunityColors, CommunityRadius } from '@/constants/community-style';
 import { useIsDesktop } from '@/hooks/use-is-desktop';
-import { useTheme } from '@/hooks/use-theme';
+import { ratingWord } from '@/lib/community';
 
 type RatingModalProps = {
   visible: boolean;
@@ -36,7 +38,8 @@ function RatingSheet({
   onSubmit,
   onClose,
 }: Omit<RatingModalProps, 'visible'>) {
-  const theme = useTheme();
+  const desktop = useIsDesktop();
+  const insets = useSafeAreaInsets();
   const [stars, setStars] = useState(initialStars);
   const [comment, setComment] = useState(initialComment);
   const [submitted, setSubmitted] = useState(false);
@@ -56,55 +59,111 @@ function RatingSheet({
     }
   }
 
+  const sheetStyle = desktop ? styles.dialog : [styles.sheet, { paddingBottom: Math.max(insets.bottom, 12) + 24 }];
+  const starSize = desktop ? 40 : 38;
+
   return (
-    <View style={styles.backdrop}>
-      <View style={[styles.sheet, { backgroundColor: theme.background }]}>
-        {submitted ? (
-          <View style={styles.thanks}>
-            <Text style={styles.thanksEmoji}>🎉</Text>
-            <ThemedText type="subtitle" style={styles.thanksTitle}>
-              Merci !
-            </ThemedText>
-            <ThemedText type="small" themeColor="textSecondary" style={styles.center}>
-              Votre avis nous aide à composer les prochaines box.
-            </ThemedText>
-            <AppButton label="Fermer" onPress={onClose} style={styles.fullWidth} />
+    <View style={[styles.backdrop, desktop ? styles.backdropDesktop : styles.backdropMobile]}>
+      {!desktop && <Pressable accessibilityLabel="Fermer" onPress={onClose} style={StyleSheet.absoluteFill} />}
+      <View accessibilityViewIsModal role="dialog" style={sheetStyle}>
+        {desktop ? (
+          <View style={styles.close}>
+            <IconButton icon={X} tone="cream" label="Fermer" onPress={onClose} />
           </View>
         ) : (
+          <View style={styles.handle} />
+        )}
+
+        {submitted ? (
           <>
-            <Text style={styles.headerEmoji}>🏆</Text>
-            <ThemedText type="smallBold" style={styles.title}>
-              {title}
-            </ThemedText>
-            <ThemedText type="small" themeColor="textSecondary" style={styles.center}>
-              Que pensez-vous de la box « {boxTitle} » ?
-            </ThemedText>
-            <View style={styles.stars}>
-              <StarRating value={stars} onChange={setStars} />
+            <View style={[styles.medal, desktop && styles.medalDesktop]}>
+              <PartyPopper size={desktop ? 40 : 36} color={CommunityColors.ink} />
             </View>
-            <AppInput
-              value={comment}
-              onChangeText={setComment}
-              placeholder="Un commentaire ? (facultatif)"
-              multiline
-              style={styles.input}
-            />
-            <AppButton
-              label="Envoyer mon avis"
-              disabled={stars === 0 || sending}
-              onPress={() => void submit()}
-              style={styles.fullWidth}
-            />
+            <CText variant={desktop ? 'h3' : 'h4'} style={styles.center}>
+              Merci !
+            </CText>
+            <CText variant="small" style={styles.center}>
+              Ton avis nous aide à composer les prochaines box.
+            </CText>
+            <PillButton label="Fermer" onPress={onClose} height={48} style={[styles.fullWidth]} />
+          </>
+        ) : (
+          <>
+            <View style={styles.head}>
+              <View style={[styles.medal, desktop && styles.medalDesktop]}>
+                <Trophy size={desktop ? 40 : 36} color={CommunityColors.ink} />
+              </View>
+              <CText variant={desktop ? 'h3' : 'h4'} style={styles.center}>
+                {title}
+              </CText>
+            </View>
+
+            <View style={styles.ratingBlock}>
+              <CText variant={desktop ? 'h5' : 'h5'} style={styles.center}>
+                Qu’as-tu pensé de la box {boxTitle} ?
+              </CText>
+              <View accessibilityRole="radiogroup" style={styles.stars}>
+                {[1, 2, 3, 4, 5].map((star) => (
+                  <Pressable
+                    key={star}
+                    accessibilityRole="radio"
+                    accessibilityLabel={`${star} ${star > 1 ? 'étoiles' : 'étoile'}`}
+                    accessibilityState={{ checked: star === stars }}
+                    onPress={() => setStars(star)}
+                    style={styles.star}>
+                    <Star
+                      size={starSize}
+                      color={CommunityColors.yellow700}
+                      fill={star <= stars ? CommunityColors.yellow500 : 'none'}
+                      strokeWidth={1.75}
+                    />
+                  </Pressable>
+                ))}
+              </View>
+              <CText variant="small" style={styles.word}>
+                {ratingWord(stars)}
+              </CText>
+            </View>
+
+            <View style={styles.commentBlock}>
+              <CText variant="smallStrong">Ton commentaire (facultatif)</CText>
+              <CInput
+                value={comment}
+                onChangeText={setComment}
+                placeholder="Ce que tu as aimé, ce qui t’a posé problème…"
+                multiline
+                tone="cream"
+                radius={CommunityRadius.card}
+                style={styles.comment}
+              />
+            </View>
+
             {error ? (
-              <ThemedText type="small" style={styles.center}>
+              <CText variant="small" color={CommunityColors.red700} style={styles.center}>
                 {error}
-              </ThemedText>
+              </CText>
             ) : null}
-            <Pressable onPress={onClose} hitSlop={8}>
-              <ThemedText type="small" themeColor="textSecondary" style={styles.center}>
-                Plus tard
-              </ThemedText>
-            </Pressable>
+
+            {desktop ? (
+              <View style={styles.desktopActions}>
+                <PillButton label="Plus tard" variant="outline" onPress={onClose} />
+                <PillButton label="Envoyer mon avis" disabled={stars === 0 || sending} onPress={() => void submit()} />
+              </View>
+            ) : (
+              <View style={styles.mobileActions}>
+                <PillButton
+                  label="Envoyer mon avis"
+                  disabled={stars === 0 || sending}
+                  onPress={() => void submit()}
+                  height={48} style={[styles.fullWidth]}
+                />
+                <Pressable accessibilityRole="button" onPress={onClose} hitSlop={8} style={styles.later}>
+                  <CText variant="smallStrong" color={CommunityColors.red700}>
+                    Plus tard
+                  </CText>
+                </Pressable>
+              </View>
+            )}
           </>
         )}
       </View>
@@ -115,47 +174,108 @@ function RatingSheet({
 const styles = StyleSheet.create({
   backdrop: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.55)',
+    backgroundColor: CommunityColors.backdrop,
+  },
+  backdropMobile: {
+    justifyContent: 'flex-end',
+  },
+  backdropDesktop: {
     alignItems: 'center',
     justifyContent: 'center',
-    padding: Spacing.four,
+    padding: 24,
   },
   sheet: {
-    width: '100%',
-    maxWidth: 380,
-    borderRadius: Radius.xl,
-    padding: Spacing.four,
+    backgroundColor: CommunityColors.white,
+    borderTopLeftRadius: CommunityRadius.sheet,
+    borderTopRightRadius: CommunityRadius.sheet,
+    paddingTop: 12,
+    paddingHorizontal: 24,
+    gap: 18,
     alignItems: 'center',
-    gap: Spacing.three,
   },
-  headerEmoji: {
-    fontSize: 40,
+  dialog: {
+    width: '100%',
+    maxWidth: 520,
+    backgroundColor: CommunityColors.white,
+    borderRadius: CommunityRadius.sheet,
+    paddingTop: 36,
+    paddingBottom: 32,
+    paddingHorizontal: 40,
+    gap: 20,
+    alignItems: 'center',
   },
-  title: {
-    fontSize: 18,
+  close: {
+    position: 'absolute',
+    top: 16,
+    right: 16,
+  },
+  handle: {
+    width: 40,
+    height: 4,
+    borderRadius: CommunityRadius.pill,
+    backgroundColor: CommunityColors.pink500,
+  },
+  head: {
+    alignItems: 'center',
+    gap: 10,
+  },
+  medal: {
+    width: 72,
+    height: 72,
+    borderRadius: CommunityRadius.pill,
+    backgroundColor: CommunityColors.yellow500,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  medalDesktop: {
+    width: 80,
+    height: 80,
   },
   center: {
     textAlign: 'center',
   },
-  stars: {
-    marginVertical: Spacing.one,
+  ratingBlock: {
+    alignItems: 'center',
+    gap: 10,
+    alignSelf: 'stretch',
   },
-  input: {
-    width: '100%',
-    minHeight: 72,
+  stars: {
+    flexDirection: 'row',
+    gap: 4,
+  },
+  star: {
+    width: 48,
+    height: 48,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  word: {
+    height: 20,
+    textAlign: 'center',
+  },
+  commentBlock: {
+    alignSelf: 'stretch',
+    gap: 6,
+  },
+  comment: {
+    minHeight: 84,
   },
   fullWidth: {
     alignSelf: 'stretch',
   },
-  thanks: {
+  mobileActions: {
+    alignSelf: 'stretch',
     alignItems: 'center',
-    gap: Spacing.three,
+    gap: 8,
   },
-  thanksEmoji: {
-    fontSize: 48,
+  later: {
+    height: 40,
+    justifyContent: 'center',
   },
-  thanksTitle: {
-    fontSize: 24,
-    lineHeight: 32,
+  desktopActions: {
+    alignSelf: 'stretch',
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+    gap: 10,
   },
 });

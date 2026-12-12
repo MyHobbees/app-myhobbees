@@ -1,10 +1,11 @@
+import { Truck } from 'lucide-react-native';
 import { useCallback, useRef, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { ThemedText } from '@/components/themed-text';
-import { AppButton } from '@/components/ui/app-button';
-import { Radius, Spacing } from '@/constants/theme';
-import { useTheme } from '@/hooks/use-theme';
+import { CText } from '@/components/community/c-text';
+import { PillButton } from '@/components/community/pill-button';
+import { CommunityColors, CommunityRadius } from '@/constants/community-style';
+import { useIsDesktop } from '@/hooks/use-is-desktop';
 import {
   DifficultyDescriptions,
   DifficultyLabels,
@@ -15,8 +16,14 @@ import {
 } from '@/lib/difficulty';
 import { useShipments } from '@/stores/use-shipments-store';
 
+const shortLabels: Record<Difficulty, string> = {
+  decouverte: 'Découverte',
+  niveau1: 'Intermédiaire',
+  approfondissement: 'Approfondi',
+};
+
 export function DifficultySelector() {
-  const theme = useTheme();
+  const desktop = useIsDesktop();
   const { data, status, error, load, changeNextBoxLevel } = useShipments();
   const [now] = useState(() => Date.now());
   const inFlight = useRef(false);
@@ -41,33 +48,23 @@ export function DifficultySelector() {
     if (status === 'error') {
       return (
         <View style={styles.container}>
-          <ThemedText type="small" themeColor="textSecondary">
-            {error ?? 'Chargement impossible'}
-          </ThemedText>
-          <AppButton label="Réessayer" small variant="secondary" onPress={load} />
+          <CText variant="small">{error ?? 'Chargement impossible'}</CText>
+          <PillButton label="Réessayer" variant="secondary" onPress={load} style={styles.retry} />
         </View>
       );
     }
-    return (
-      <ThemedText type="small" themeColor="textSecondary">
-        Chargement…
-      </ThemedText>
-    );
+    return <CText variant="small">Chargement…</CText>;
   }
 
   const state = selectorState(data.nextShipment, now);
   if (state.kind === 'unavailable') {
-    return (
-      <ThemedText type="small" themeColor="textSecondary">
-        {state.message}
-      </ThemedText>
-    );
+    return <CText variant="small">{state.message}</CText>;
   }
 
   const disabled = state.kind === 'locked' || saving;
 
-  return (
-    <View style={styles.container}>
+  const options = desktop ? (
+    <View accessibilityRole="radiogroup" style={styles.cards}>
       {difficultyOptions.map((option) => {
         const selected = option === state.selected;
         return (
@@ -77,72 +74,121 @@ export function DifficultySelector() {
             accessibilityRole="radio"
             accessibilityState={{ checked: selected, disabled }}
             onPress={() => !selected && void choose(option)}
-            style={[
-              styles.option,
-              { backgroundColor: theme.backgroundElement },
-              disabled && { opacity: 0.5 },
-              selected && { borderColor: theme.brand, borderWidth: 1.5, backgroundColor: theme.brandSoft },
-            ]}>
-            <View style={[styles.radio, { borderColor: selected ? theme.brand : theme.textSecondary }]}>
-              {selected && <View style={[styles.radioDot, { backgroundColor: theme.brand }]} />}
-            </View>
-            <View style={styles.texts}>
-              <ThemedText type="smallBold" style={selected ? { color: theme.brand } : undefined}>
-                {DifficultyLabels[option]}
-              </ThemedText>
-              <ThemedText type="small" themeColor="textSecondary" style={styles.description}>
-                {DifficultyDescriptions[option]}
-              </ThemedText>
-            </View>
+            style={[styles.card, selected ? styles.cardOn : styles.cardOff, disabled && styles.disabled]}>
+            <CText variant="h5">{DifficultyLabels[option]}</CText>
+            <CText variant="small">{DifficultyDescriptions[option]}</CText>
           </Pressable>
         );
       })}
+    </View>
+  ) : (
+    <View accessibilityRole="radiogroup" style={styles.segments}>
+      {difficultyOptions.map((option) => {
+        const selected = option === state.selected;
+        return (
+          <Pressable
+            key={option}
+            disabled={disabled}
+            accessibilityRole="radio"
+            accessibilityLabel={DifficultyLabels[option]}
+            accessibilityState={{ checked: selected, disabled }}
+            onPress={() => !selected && void choose(option)}
+            style={[styles.segment, selected && styles.segmentOn, disabled && styles.disabled]}>
+            <CText variant={selected ? 'smallStrong' : 'small'} style={styles.segmentLabel} numberOfLines={1}>
+              {shortLabels[option]}
+            </CText>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+
+  return (
+    <View style={styles.container}>
+      {options}
       {saveError && (
-        <ThemedText type="small" style={{ color: theme.brandDeep }}>
+        <CText variant="small" color={CommunityColors.red700}>
           {saveError}
-        </ThemedText>
+        </CText>
       )}
-      <ThemedText type="small" themeColor="textSecondary" style={styles.note}>
-        {state.message}
-      </ThemedText>
+      <View style={[styles.note, desktop && styles.noteDesktop]}>
+        <Truck size={20} color={CommunityColors.blue700} />
+        <CText variant="small" style={styles.noteText}>
+          {state.message}
+        </CText>
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
-    gap: Spacing.two,
+    gap: 12,
   },
-  option: {
+  retry: {
+    alignSelf: 'flex-start',
+  },
+  segments: {
     flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.three,
-    borderRadius: Radius.lg,
-    padding: Spacing.three,
+    gap: 4,
+    padding: 4,
+    borderRadius: CommunityRadius.pill,
+    backgroundColor: CommunityColors.cream,
   },
-  radio: {
-    width: 20,
-    height: 20,
-    borderRadius: Radius.full,
-    borderWidth: 2,
+  segment: {
+    flex: 1,
+    height: 40,
+    borderRadius: CommunityRadius.pill,
     alignItems: 'center',
     justifyContent: 'center',
+    paddingHorizontal: 4,
   },
-  radioDot: {
-    width: 10,
-    height: 10,
-    borderRadius: Radius.full,
+  segmentOn: {
+    backgroundColor: CommunityColors.buttonYellow,
   },
-  texts: {
-    flex: 1,
-    gap: 1,
+  segmentLabel: {
+    fontSize: 13,
   },
-  description: {
-    fontSize: 12,
-    lineHeight: 16,
+  cards: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 10,
+  },
+  card: {
+    flexGrow: 1,
+    flexBasis: 180,
+    gap: 4,
+    paddingVertical: 14,
+    paddingHorizontal: 16,
+    borderRadius: 18,
+    borderWidth: 2,
+  },
+  cardOn: {
+    backgroundColor: CommunityColors.yellow100,
+    borderColor: CommunityColors.yellow700,
+  },
+  cardOff: {
+    backgroundColor: CommunityColors.white,
+    borderColor: CommunityColors.yellow500,
+  },
+  disabled: {
+    opacity: 0.5,
   },
   note: {
-    fontSize: 12,
-    marginTop: Spacing.one,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    backgroundColor: CommunityColors.blue100,
+    borderRadius: 12,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+  },
+  noteDesktop: {
+    borderRadius: 14,
+    paddingVertical: 12,
+    paddingHorizontal: 14,
+  },
+  noteText: {
+    flex: 1,
   },
 });

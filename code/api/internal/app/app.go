@@ -101,6 +101,8 @@ func New() *chi.Mux {
 			r.Get("/leads", routes.ListLeads)
 			r.Post("/leads/seed", routes.SeedLeads)
 			r.Delete("/leads/seed", routes.CleanupSeedLeads)
+			r.Post("/app-content/seed", routes.SeedAppContent)
+			r.Delete("/app-content/seed", routes.CleanupSeedAppContent)
 
 			r.Mount("/moderation", routes.Moderation())
 

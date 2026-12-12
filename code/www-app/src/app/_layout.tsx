@@ -1,5 +1,5 @@
 import { Fredoka_500Medium, Fredoka_600SemiBold } from '@expo-google-fonts/fredoka';
-import { Hind_400Regular, Hind_500Medium, Hind_700Bold } from '@expo-google-fonts/hind';
+import { Hind_400Regular, Hind_500Medium, Hind_600SemiBold, Hind_700Bold } from '@expo-google-fonts/hind';
 import { useFonts } from 'expo-font';
 import { DarkTheme, DefaultTheme, Redirect, Stack, ThemeProvider, usePathname, useSegments } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
@@ -23,6 +23,7 @@ export default function RootLayout() {
     Fredoka_600SemiBold,
     Hind_400Regular,
     Hind_500Medium,
+    Hind_600SemiBold,
     Hind_700Bold,
   });
 

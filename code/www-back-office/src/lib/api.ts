@@ -335,6 +335,41 @@ export function cleanupSeedLeads() {
   return apiFetch<{ deleted: number }>('/v1/leads/seed', { method: 'DELETE' })
 }
 
+export type SeedAppContentResult = {
+  tutorials: number
+  steps: number
+  materials: number
+  videoAssets: number
+  topics: number
+  comments: number
+  videoKey: string
+  progressTutorials: number
+  notifications: number
+  ratings: number
+  user?: {
+    email: string
+    box: string
+    hasAccess: boolean
+    accessReason: string
+  }
+}
+
+export function seedAppContent(params: { email?: string; videoKey?: string }) {
+  const query = new URLSearchParams()
+  if (params.email) query.set('email', params.email)
+  if (params.videoKey) query.set('videoKey', params.videoKey)
+  const suffix = query.toString() ? `?${query.toString()}` : ''
+  return apiFetch<SeedAppContentResult>(`/v1/app-content/seed${suffix}`, {
+    method: 'POST',
+  })
+}
+
+export function cleanupSeedAppContent() {
+  return apiFetch<Record<string, number>>('/v1/app-content/seed', {
+    method: 'DELETE',
+  })
+}
+
 export type Admin = {
   id: number
   email: string
