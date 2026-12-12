@@ -8,7 +8,7 @@
 
 ```mermaid
 flowchart LR
-    Root[Root Stack] --> Tabs["(tabs): Accueil, Tutos, Communauté, Profil"]
+    Root[Root Stack] --> Tabs["(tabs): Accueil, Tutos, La ruche, Profil"]
     Root --> Tutorial["tutorial/[id]"]
     Root --> Box["box/[id]"]
     Root --> Topic["community/topic/[id]"]
@@ -22,7 +22,7 @@ flowchart LR
 ## Desktop web layout (#88)
 
 - Breakpoint 1024 px, content max 1200 px, constants and pure helpers in `src/lib/layout.ts` (tested in `src/lib/__tests__/layout.test.ts`); `useIsDesktop()` (`src/hooks/use-is-desktop.ts`) is true only on web at or above the breakpoint, so native and narrow windows keep the mobile layout and switch live on resize
-- `app-tabs.web.tsx` renders a full-width top bar on desktop (logo, Accueil, Tutos, La ruche, bell with unread badge, profile) and the previous floating pill below the breakpoint
+- `app-tabs.web.tsx` renders a full-width top bar on desktop (wordmark, Accueil, Tutos, La ruche, bell with unread badge, profile) and the bottom bar below the breakpoint; the bar itself lives in `components/desktop-top-bar.tsx` (`DesktopTopBarFrame`, `DesktopNavLink`, `DesktopProfileLink`) and `DesktopNav` (router-driven) reuses it on screens outside the tabs: `Screen topNav` (tutorial, box, downloads) and notifications
 - Two columns through `ResponsiveColumns` + `SideColumn` (`src/components/responsive-columns.tsx`): children keep their mobile order, only wrapping a block in `SideColumn` sends it to the side column on desktop; used by Home, tutorial player (steps on the side), Profile (identity on the left)
 - `ResponsiveGrid` (3 columns) for the tutorial catalogue; Ruche shows the feed beside `TopicDetail` (exported from `community/topic/[id].tsx`, `TopicCard` takes `onSelect`)
 - `DialogFrame` turns `community/new` into a centred dialog (`transparentModal` in `_layout.tsx`); `RatingModal` fades instead of sliding. `notifications` and `profile/edit` stay full-screen modals
