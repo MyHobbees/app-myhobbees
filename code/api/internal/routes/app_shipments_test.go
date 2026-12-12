@@ -258,3 +258,22 @@ func TestMyShipments_RejectsInvalidPrincipal(t *testing.T) {
 		t.Fatalf("expected 401, got %d", res.StatusCode)
 	}
 }
+
+func TestMyShipments_AppOnlySubscriptionHasNoNextShipment(t *testing.T) {
+	f := newShipmentsFixture(t)
+	ctx := context.Background()
+	subID, _ := webhookFixture(t, f.pool, strp("macrame"), 1)
+	var customerID int64
+	if err := f.pool.QueryRow(ctx, `SELECT customer_id FROM subscriptions WHERE id = $1`, subID).Scan(&customerID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.pool.Exec(ctx, `UPDATE subscription_plans SET kind = 'app_only' WHERE id = (SELECT subscription_plan_id FROM subscriptions WHERE id = $1)`, subID); err != nil {
+		t.Fatal(err)
+	}
+	userID := f.appUser(t, customerID)
+
+	_, body := f.get(t, strconv.FormatInt(userID, 10))
+	if body.NextShipment != nil {
+		t.Fatalf("app-only plans ship no box: %+v", body.NextShipment)
+	}
+}

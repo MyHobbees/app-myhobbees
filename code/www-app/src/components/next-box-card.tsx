@@ -1,4 +1,5 @@
-import { useRouter } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
+import { useCallback } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
@@ -10,7 +11,12 @@ import { useShipments } from '@/stores/use-shipments-store';
 
 export function NextBoxCard() {
   const router = useRouter();
-  const { data } = useShipments();
+  const { data, load } = useShipments();
+  useFocusEffect(
+    useCallback(() => {
+      void load();
+    }, [load]),
+  );
   const next = data?.nextShipment;
   if (!next) return null;
 
@@ -25,7 +31,7 @@ export function NextBoxCard() {
             Prochaine box · {formatShipmentDate(next.date)}
           </ThemedText>
           <ThemedText type="smallBold" style={styles.title}>
-            {next.box ? next.box.name : 'Box découverte'}
+            {next.box ? next.box.name : 'Ta prochaine box'}
           </ThemedText>
           <ThemedText type="small" style={styles.muted}>
             {next.canChange

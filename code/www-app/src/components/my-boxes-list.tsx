@@ -1,4 +1,6 @@
-import { Linking, StyleSheet, Text, View } from 'react-native';
+import { useFocusEffect } from 'expo-router';
+import { useCallback } from 'react';
+import { Alert, Linking, StyleSheet, Text, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { AppButton } from '@/components/ui/app-button';
@@ -11,6 +13,11 @@ import { useShipments } from '@/stores/use-shipments-store';
 export function MyBoxesList() {
   const theme = useTheme();
   const { data, status, error, load } = useShipments();
+  useFocusEffect(
+    useCallback(() => {
+      void load();
+    }, [load]),
+  );
 
   if (!data) {
     if (status === 'error') {
@@ -58,7 +65,11 @@ export function MyBoxesList() {
                 label="Suivre"
                 small
                 variant="secondary"
-                onPress={() => void Linking.openURL(shipment.trackingUrl as string)}
+                onPress={() =>
+                  Linking.openURL(shipment.trackingUrl as string).catch(() =>
+                    Alert.alert('Suivi indisponible', 'Impossible d’ouvrir le lien de suivi.'),
+                  )
+                }
               />
             )}
           </View>

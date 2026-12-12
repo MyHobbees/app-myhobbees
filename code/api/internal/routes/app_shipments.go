@@ -72,11 +72,11 @@ func buildNextShipment(s mySubscription, box *shipmentBoxJSON, now time.Time) *n
 		Date:           formatTime(s.currentPeriodEnd),
 		Box:            box,
 		ChangeDeadline: formatTime(deadline),
-		CanChange:      s.theme != nil && now.Before(deadline),
+		CanChange:      subscription.ValidateChange(s.theme, nil, s.currentPeriodEnd, now) == nil,
 	}
 }
 
-func GetMyShipments(w http.ResponseWriter, req *http.Request) {
+func getMyShipments(w http.ResponseWriter, req *http.Request) {
 	principal, ok := auth.AppPrincipalFrom(req.Context())
 	if !ok {
 		httpjson.Error(w, http.StatusUnauthorized, "No principal")
@@ -99,6 +99,17 @@ func GetMyShipments(w http.ResponseWriter, req *http.Request) {
 	sub, err := loadMySubscription(req, principal.UserID)
 	switch {
 	case err == nil:
+		var kind string
+		if qerr := pool.QueryRow(req.Context(),
+			`SELECT sp.kind FROM subscriptions s JOIN subscription_plans sp ON sp.id = s.subscription_plan_id WHERE s.id = $1`,
+			sub.id).Scan(&kind); qerr != nil {
+			log.Printf("app shipments: plan kind: %v", qerr)
+			httpjson.Error(w, http.StatusBadGateway, "Could not load shipments")
+			return
+		}
+		if kind == "app_only" {
+			break
+		}
 		var box *shipmentBoxJSON
 		if sub.theme != nil {
 			level, _ := subscription.RenewalBoxLevel(sub.currentLevel, sub.override)

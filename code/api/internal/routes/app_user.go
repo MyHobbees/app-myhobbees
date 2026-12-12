@@ -73,7 +73,7 @@ func App() chi.Router {
 	r.Get("/tutorials/{id}", GetTutorial)
 	r.Get("/tutorials/{id}/download", GetTutorialDownload)
 	r.Get("/me/subscription", getMySubscription)
-	r.Get("/me/shipments", GetMyShipments)
+	r.Get("/me/shipments", getMyShipments)
 	r.Put("/me/subscription/next-box", putMyNextBox)
 
 	return r
