@@ -54,7 +54,12 @@ export const useProgressionStore = create<ProgressionState>((set, get) => ({
     try {
       result = await progressApi.completeStep(tutorialId, stepId);
     } catch (error) {
-      set((state) => ({ stepsDone: { ...state.stepsDone, [tutorialId]: before } }));
+      set((state) => ({
+        stepsDone: {
+          ...state.stepsDone,
+          [tutorialId]: (state.stepsDone[tutorialId] ?? []).filter((id) => id !== stepId),
+        },
+      }));
       throw error;
     }
 

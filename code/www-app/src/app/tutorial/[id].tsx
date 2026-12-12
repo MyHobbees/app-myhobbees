@@ -57,6 +57,7 @@ export default function TutorialScreen() {
   const progress = tutorialProgress({ [tutorial.id]: stepsDone }, tutorial.id);
 
   async function onCompleteStep(stepId: string) {
+    setStepError(null);
     try {
       await completeStep(tutorial!.id, stepId);
     } catch (error) {
