@@ -771,7 +771,9 @@ func createForumReport(w http.ResponseWriter, req *http.Request) {
 	var open int
 	if err := tx.QueryRow(ctx, `
 		SELECT COUNT(DISTINCT reporter_id) FROM forum_reports
-		WHERE target_type = $1 AND target_id = $2 AND status = 'open'`, body.TargetType, body.TargetID).Scan(&open); err != nil {
+		WHERE target_type = $1 AND target_id = $2 AND status = 'open'
+		AND created_at > COALESCE((SELECT MAX(created_at) FROM moderation_actions
+			WHERE target_type = $1 AND target_id = $2 AND action = 'restore'), '-infinity')`, body.TargetType, body.TargetID).Scan(&open); err != nil {
 		forumServerError(w, "count reports", err)
 		return
 	}

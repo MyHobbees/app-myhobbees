@@ -393,6 +393,9 @@ func TestForum_ThreeReportsHideTopic(t *testing.T) {
 		tokens = append(tokens, token)
 	}
 
+	t.Cleanup(func() {
+		_, _ = f.pool.Exec(ctx, `DELETE FROM moderation_actions WHERE target_type = 'topic' AND target_id = $1`, topicID)
+	})
 	for i, token := range tokens {
 		if status, _ := f.call(t, http.MethodPost, "/reports", token, map[string]any{"targetType": "topic", "targetId": topicID, "reason": "spam"}); status != http.StatusCreated {
 			t.Fatalf("report %d: %d", i, status)
@@ -407,6 +410,32 @@ func TestForum_ThreeReportsHideTopic(t *testing.T) {
 	}
 	if status, _ := f.call(t, http.MethodGet, fmt.Sprintf("/topics/%d", topicID), f.tokenA, nil); status != http.StatusOK {
 		t.Fatalf("author must still see hidden topic: %d", status)
+	}
+
+	if _, err := f.pool.Exec(ctx, `UPDATE forum_topics SET status = 'visible' WHERE id = $1`, topicID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.pool.Exec(ctx, `UPDATE forum_reports SET created_at = NOW() - INTERVAL '1 hour' WHERE target_type = 'topic' AND target_id = $1`, topicID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.pool.Exec(ctx, `INSERT INTO moderation_actions (admin_id, action, target_type, target_id) VALUES (NULL, 'restore', 'topic', $1)`, topicID); err != nil {
+		t.Fatal(err)
+	}
+	if status, _ := f.call(t, http.MethodPost, "/reports", f.tokenA, map[string]any{"targetType": "topic", "targetId": topicID, "reason": "spam"}); status != http.StatusForbidden {
+		t.Fatalf("own content: %d", status)
+	}
+	var other int
+	if err := f.pool.QueryRow(ctx, `SELECT COUNT(*) FROM forum_reports WHERE target_type = 'topic' AND target_id = $1`, topicID).Scan(&other); err != nil || other != 3 {
+		t.Fatalf("reports kept: %d %v", other, err)
+	}
+	if _, err := f.pool.Exec(ctx, `DELETE FROM forum_reports WHERE target_type = 'topic' AND target_id = $1 AND reporter_id = $2`, topicID, f.userB); err != nil {
+		t.Fatal(err)
+	}
+	if status, _ := f.call(t, http.MethodPost, "/reports", f.tokenB, map[string]any{"targetType": "topic", "targetId": topicID, "reason": "spam"}); status != http.StatusCreated {
+		t.Fatalf("new report after restore: %d", status)
+	}
+	if status, _ := f.call(t, http.MethodGet, fmt.Sprintf("/topics/%d", topicID), f.tokenB, nil); status != http.StatusOK {
+		t.Fatalf("one report after a restore must not re-hide: %d", status)
 	}
 }
 
