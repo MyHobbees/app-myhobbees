@@ -2,7 +2,9 @@ package routes
 
 import (
 	"encoding/json"
+	"errors"
 	"log"
+	"math"
 	"net/http"
 	"regexp"
 	"strings"
@@ -40,6 +42,9 @@ func (b promoCodeBody) validate(now time.Time) (stripe.PromoCodeInput, string) {
 	if b.PercentOff != nil {
 		if *b.PercentOff <= 0 || *b.PercentOff > 100 {
 			return in, "percent_off must be between 0 (excluded) and 100"
+		}
+		if math.Abs(*b.PercentOff*100-math.Round(*b.PercentOff*100)) > 1e-9 {
+			return in, "percent_off must have at most 2 decimals"
 		}
 		in.PercentOff = *b.PercentOff
 	} else {
@@ -141,6 +146,11 @@ func createPromoCode(w http.ResponseWriter, req *http.Request) {
 	created, err := client.CreatePromoCode(req.Context(), input)
 	if err != nil {
 		log.Printf("promo-codes: create: %v", err)
+		var apiErr *stripe.APIError
+		if errors.As(err, &apiErr) && apiErr.Status == http.StatusBadRequest && strings.Contains(apiErr.Message, "already exists") {
+			httpjson.Error(w, http.StatusConflict, "Ce code existe déjà")
+			return
+		}
 		httpjson.Error(w, http.StatusBadGateway, "Échec de la création du code Stripe : "+err.Error())
 		return
 	}

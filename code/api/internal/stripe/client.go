@@ -17,6 +17,15 @@ import (
 
 var ErrNotConfigured = errors.New("stripe not configured")
 
+type APIError struct {
+	Status  int
+	Message string
+}
+
+func (e *APIError) Error() string {
+	return fmt.Sprintf("stripe responded with status %d: %s", e.Status, e.Message)
+}
+
 type Client struct {
 	secretKey string
 	baseURL   string
@@ -78,10 +87,11 @@ func (c *Client) doVersioned(ctx context.Context, method, path, version string, 
 		}
 		raw, _ := io.ReadAll(res.Body)
 		_ = json.Unmarshal(raw, &errBody)
-		if errBody.Error.Message != "" {
-			return fmt.Errorf("stripe responded with status %d: %s", res.StatusCode, errBody.Error.Message)
+		message := errBody.Error.Message
+		if message == "" {
+			message = string(raw)
 		}
-		return fmt.Errorf("stripe responded with status %d: %s", res.StatusCode, string(raw))
+		return &APIError{Status: res.StatusCode, Message: message}
 	}
 
 	if out != nil {

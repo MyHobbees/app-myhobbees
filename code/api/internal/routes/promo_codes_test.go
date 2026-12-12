@@ -15,10 +15,12 @@ import (
 )
 
 type fakePromoStripe struct {
-	mu      sync.Mutex
-	calls   []fakeStripeCall
-	version []string
-	failing string
+	mu          sync.Mutex
+	calls       []fakeStripeCall
+	version     []string
+	failing     string
+	failMessage string
+	paged       bool
 }
 
 func newFakePromoStripe(t *testing.T) *fakePromoStripe {
@@ -28,12 +30,24 @@ func newFakePromoStripe(t *testing.T) *fakePromoStripe {
 		_ = r.ParseForm()
 		f.mu.Lock()
 		defer f.mu.Unlock()
-		f.calls = append(f.calls, fakeStripeCall{Method: r.Method, Path: r.URL.Path, Form: r.PostForm})
+		f.calls = append(f.calls, fakeStripeCall{Method: r.Method, Path: r.URL.Path, Form: r.Form})
 		f.version = append(f.version, r.Header.Get("Stripe-Version"))
 		w.Header().Set("Content-Type", "application/json")
 		if f.failing != "" && strings.HasSuffix(r.URL.Path, f.failing) {
 			w.WriteHeader(http.StatusBadRequest)
-			_, _ = w.Write([]byte(`{"error":{"message":"An active promotion code with this code already exists."}}`))
+			message := f.failMessage
+			if message == "" {
+				message = "An active promotion code with this code already exists."
+			}
+			_, _ = w.Write([]byte(`{"error":{"message":"` + message + `"}}`))
+			return
+		}
+		if f.paged && r.URL.Path == "/v1/promotion_codes" && r.Method == http.MethodGet {
+			if r.URL.Query().Get("starting_after") == "" {
+				_, _ = w.Write([]byte(`{"data":[{"id":"promo_a","code":"A","active":true,"promotion":{"coupon":{"id":"c"}}}],"has_more":true}`))
+			} else {
+				_, _ = w.Write([]byte(`{"data":[{"id":"promo_b","code":"B","active":true,"promotion":{"coupon":{"id":"c"}}}],"has_more":false}`))
+			}
 			return
 		}
 		switch {
@@ -129,12 +143,10 @@ func TestPromoCodes_CreatePercent(t *testing.T) {
 	if promo.Form.Get("expires_at") == "" {
 		t.Fatalf("expires_at missing: %v", promo.Form)
 	}
-	if fake.version[0] != promoAPIVersionForTest {
+	if fake.version[0] != "2025-09-30.clover" {
 		t.Fatalf("Stripe-Version = %q", fake.version[0])
 	}
 }
-
-const promoAPIVersionForTest = "2025-09-30.clover"
 
 func TestPromoCodes_CreateAmount(t *testing.T) {
 	fake := newFakePromoStripe(t)
@@ -158,16 +170,17 @@ func TestPromoCodes_CreateValidation(t *testing.T) {
 	past := time.Now().Add(-time.Hour).UTC().Format(time.RFC3339)
 
 	cases := map[string]map[string]any{
-		"empty code":      {"code": "", "percent_off": 10},
-		"bad chars":       {"code": "A B!", "percent_off": 10},
-		"neither":         {"code": "ABC"},
-		"both":            {"code": "ABC", "percent_off": 10, "amount_off_cents": 500},
-		"percent over":    {"code": "ABC", "percent_off": 101},
-		"percent zero":    {"code": "ABC", "percent_off": 0},
-		"negative amount": {"code": "ABC", "amount_off_cents": -5},
-		"zero redemption": {"code": "ABC", "percent_off": 10, "max_redemptions": 0},
-		"bad date":        {"code": "ABC", "percent_off": 10, "expires_at": "tomorrow"},
-		"past date":       {"code": "ABC", "percent_off": 10, "expires_at": past},
+		"empty code":       {"code": "", "percent_off": 10},
+		"bad chars":        {"code": "A B!", "percent_off": 10},
+		"neither":          {"code": "ABC"},
+		"both":             {"code": "ABC", "percent_off": 10, "amount_off_cents": 500},
+		"percent over":     {"code": "ABC", "percent_off": 101},
+		"percent zero":     {"code": "ABC", "percent_off": 0},
+		"percent decimals": {"code": "ABC", "percent_off": 12.345},
+		"negative amount":  {"code": "ABC", "amount_off_cents": -5},
+		"zero redemption":  {"code": "ABC", "percent_off": 10, "max_redemptions": 0},
+		"bad date":         {"code": "ABC", "percent_off": 10, "expires_at": "tomorrow"},
+		"past date":        {"code": "ABC", "percent_off": 10, "expires_at": past},
 	}
 	for name, body := range cases {
 		res := doJSON(t, http.MethodPost, srv.URL+"/promo-codes", token, body)
@@ -187,11 +200,54 @@ func TestPromoCodes_CreateStripeFailureCleansCoupon(t *testing.T) {
 	token := tokenFor(t, 1, "admin@myhobbees.fr", false)
 
 	res := doJSON(t, http.MethodPost, srv.URL+"/promo-codes", token, map[string]any{"code": "DUP", "percent_off": 10})
-	if res.StatusCode != http.StatusBadGateway {
-		t.Fatalf("expected 502, got %d", res.StatusCode)
+	if res.StatusCode != http.StatusConflict {
+		t.Fatalf("expected 409 for a duplicate code, got %d", res.StatusCode)
 	}
 	if fake.find(http.MethodDelete, "/v1/coupons/cpn_1") == nil {
 		t.Fatalf("orphan coupon must be deleted")
+	}
+}
+
+func TestPromoCodes_CreateOtherStripeFailureIs502(t *testing.T) {
+	fake := newFakePromoStripe(t)
+	fake.failing = "/coupons"
+	fake.failMessage = "Invalid API Key provided"
+	srv := promoServer(t)
+	token := tokenFor(t, 1, "admin@myhobbees.fr", false)
+
+	res := doJSON(t, http.MethodPost, srv.URL+"/promo-codes", token, map[string]any{"code": "ABC", "percent_off": 10})
+	if res.StatusCode != http.StatusBadGateway {
+		t.Fatalf("expected 502, got %d", res.StatusCode)
+	}
+}
+
+func TestPromoCodes_CreateAcceptsTwoDecimals(t *testing.T) {
+	newFakePromoStripe(t)
+	srv := promoServer(t)
+	token := tokenFor(t, 1, "admin@myhobbees.fr", false)
+
+	res := doJSON(t, http.MethodPost, srv.URL+"/promo-codes", token, map[string]any{"code": "ABC", "percent_off": 12.34})
+	if res.StatusCode != http.StatusCreated {
+		t.Fatalf("expected 201, got %d", res.StatusCode)
+	}
+}
+
+func TestPromoCodes_ListPaginates(t *testing.T) {
+	fake := newFakePromoStripe(t)
+	fake.paged = true
+	srv := promoServer(t)
+	token := tokenFor(t, 1, "admin@myhobbees.fr", false)
+
+	res := doJSON(t, http.MethodGet, srv.URL+"/promo-codes", token, nil)
+	if res.StatusCode != http.StatusOK {
+		t.Fatalf("expected 200, got %d", res.StatusCode)
+	}
+	got := decodeJSON[[]promoCodeJSON](t, res)
+	if len(got) != 2 || got[0].ID != "promo_a" || got[1].ID != "promo_b" {
+		t.Fatalf("unexpected list: %+v", got)
+	}
+	if len(fake.calls) != 2 || fake.calls[1].Form.Get("starting_after") != "promo_a" {
+		t.Fatalf("second page must start after promo_a: %+v", fake.calls)
 	}
 }
 

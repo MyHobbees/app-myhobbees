@@ -104,6 +104,16 @@ describe('PromoCodesPage', () => {
     expect(api.createPromoCode).not.toHaveBeenCalled()
   })
 
+  it('rejects a percentage with more than 2 decimals', async () => {
+    const user = await openForm()
+    await user.type(screen.getByLabelText(/^code$/i), 'BAD')
+    await user.type(screen.getByLabelText(/réduction \(%\)/i), '12,345')
+    await user.click(screen.getByRole('button', { name: /^créer$/i }))
+
+    expect(await screen.findByText(/2 décimales/i)).toBeInTheDocument()
+    expect(api.createPromoCode).not.toHaveBeenCalled()
+  })
+
   it('disables a code', async () => {
     const user = userEvent.setup()
     vi.mocked(api.disablePromoCode).mockResolvedValue({

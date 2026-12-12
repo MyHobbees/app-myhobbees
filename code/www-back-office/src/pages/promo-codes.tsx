@@ -87,6 +87,10 @@ export function PromoCodesPage() {
         setFormError('Le pourcentage doit être compris entre 0 et 100')
         return
       }
+      if (Math.abs(percent * 100 - Math.round(percent * 100)) > 1e-9) {
+        setFormError('Le pourcentage accepte au plus 2 décimales')
+        return
+      }
       input.percent_off = percent
     } else {
       const cents = parsePriceCents(value)

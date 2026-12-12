@@ -158,6 +158,9 @@ func TestCreateCheckoutSession_CartBuildsOnePaymentSession(t *testing.T) {
 	if !hasShippingCollection(form) {
 		t.Fatalf("a box cart must collect a shipping address")
 	}
+	if form.Get("allow_promotion_codes") != "true" {
+		t.Fatalf("allow_promotion_codes must be enabled: %v", form)
+	}
 }
 
 func TestCreateCheckoutSession_LegacyOneOffIsOneLineCart(t *testing.T) {
@@ -175,6 +178,9 @@ func TestCreateCheckoutSession_LegacyOneOffIsOneLineCart(t *testing.T) {
 	}
 	if form.Get("metadata[cart]") != fmt.Sprintf("%d:1:2990", id) {
 		t.Fatalf("unexpected cart metadata: %q", form.Get("metadata[cart]"))
+	}
+	if form.Get("allow_promotion_codes") != "true" {
+		t.Fatalf("allow_promotion_codes must be enabled: %v", form)
 	}
 }
 

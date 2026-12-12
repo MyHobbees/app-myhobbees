@@ -70,17 +70,35 @@ func (c *Client) CreatePromoCode(ctx context.Context, in PromoCodeInput) (*Promo
 	return &out, nil
 }
 
+const (
+	promoPageSize = 100
+	promoMaxPages = 10
+)
+
 func (c *Client) ListPromoCodes(ctx context.Context) ([]PromoCode, error) {
-	form := url.Values{}
-	form.Set("limit", "100")
-	form.Set("expand[]", "data.promotion.coupon")
-	var out struct {
-		Data []PromoCode `json:"data"`
+	var all []PromoCode
+	startingAfter := ""
+	for page := 0; page < promoMaxPages; page++ {
+		form := url.Values{}
+		form.Set("limit", strconv.Itoa(promoPageSize))
+		form.Set("expand[]", "data.promotion.coupon")
+		if startingAfter != "" {
+			form.Set("starting_after", startingAfter)
+		}
+		var out struct {
+			Data    []PromoCode `json:"data"`
+			HasMore bool        `json:"has_more"`
+		}
+		if err := c.doVersioned(ctx, http.MethodGet, "/promotion_codes", promoAPIVersion, form, &out); err != nil {
+			return nil, err
+		}
+		all = append(all, out.Data...)
+		if !out.HasMore || len(out.Data) == 0 {
+			break
+		}
+		startingAfter = out.Data[len(out.Data)-1].ID
 	}
-	if err := c.doVersioned(ctx, http.MethodGet, "/promotion_codes", promoAPIVersion, form, &out); err != nil {
-		return nil, err
-	}
-	return out.Data, nil
+	return all, nil
 }
 
 func (c *Client) DisablePromoCode(ctx context.Context, id string) (*PromoCode, error) {
