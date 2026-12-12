@@ -530,6 +530,7 @@ func applyModerationAction(w http.ResponseWriter, req *http.Request) {
 		moderationServerError(w, "commit", err)
 		return
 	}
+	notifyModerationAction(ctx, pool, body)
 	httpjson.OK(w, http.StatusOK, created)
 }
 

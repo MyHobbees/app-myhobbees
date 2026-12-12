@@ -166,6 +166,11 @@ variable "boxtal_parcel" {
   default = ""
 }
 
+variable "boxtal_auto_label" {
+  type    = string
+  default = ""
+}
+
 variable "mail_enabled" {
   type    = bool
   default = false

@@ -7,6 +7,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { CelebrationModal } from '@/components/celebration-modal';
 import { RatingModal } from '@/components/rating-modal';
 import { CatalogueError, CatalogueLoading, CatalogueLocked } from '@/components/catalogue-state';
+import { ResponsiveColumns, SideColumn } from '@/components/responsive-columns';
 import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
 import { AppButton } from '@/components/ui/app-button';
@@ -180,6 +181,7 @@ export default function TutorialScreen() {
 
   return (
     <Screen withTabInset={false}>
+      <ResponsiveColumns sideWidth={420}>
       <View style={styles.videoWrap}>
         {videoSource ? (
           <VideoView
@@ -272,6 +274,7 @@ export default function TutorialScreen() {
         </View>
       )}
 
+      <SideColumn>
       <View style={styles.stepsBlock}>
         <View style={styles.stepsHeader}>
           <ThemedText type="smallBold" style={styles.stepsTitle}>
@@ -333,6 +336,8 @@ export default function TutorialScreen() {
           ))}
         </View>
       )}
+      </SideColumn>
+      </ResponsiveColumns>
 
       <CelebrationModal celebration={celebration} onClose={onCloseCelebration} />
 

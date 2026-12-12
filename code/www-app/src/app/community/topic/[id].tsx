@@ -29,7 +29,10 @@ import { useForumStore } from '@/stores/use-forum-store';
 
 export default function TopicScreen() {
   const { id: rawId } = useLocalSearchParams<{ id: string }>();
-  const id = Number(rawId);
+  return <TopicDetail id={Number(rawId)} />;
+}
+
+export function TopicDetail({ id }: { id: number }) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const topic = useForumStore((s) => s.topics[id]);

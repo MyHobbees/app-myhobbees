@@ -9,6 +9,7 @@ import {
   CatalogueLocked,
 } from '@/components/catalogue-state';
 import { ScreenHeader } from '@/components/screen-header';
+import { ResponsiveGrid } from '@/components/responsive-grid';
 import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
 import { TutorialCard } from '@/components/tutorial-card';
@@ -107,11 +108,11 @@ export default function TutosScreen() {
                 <ThemedText type="small" themeColor="textSecondary" style={styles.groupMeta}>
                   {boxTheme.name} · Niveau {box.level}
                 </ThemedText>
-                <View style={styles.list}>
+                <ResponsiveGrid>
                   {tutorials.map((tutorial) => (
                     <TutorialCard key={tutorial.id} tutorial={tutorial} wide />
                   ))}
-                </View>
+                </ResponsiveGrid>
               </View>
             );
           })}
@@ -131,8 +132,5 @@ const styles = StyleSheet.create({
   },
   groupMeta: {
     marginTop: -Spacing.two,
-  },
-  list: {
-    gap: Spacing.three,
   },
 });

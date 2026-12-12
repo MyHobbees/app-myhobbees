@@ -19,6 +19,7 @@ flowchart LR
 - stg has no `migrate-database-stg` job in this push pipeline at all (removed): the stg instance is normally stopped (it auto-stops after idling — see [infra.md](infra.md)), so a push-triggered migration attempt routinely timed out against a database that wasn't running. `deploy-api-stg` only ever needs `terraform-api-stg`. Migrations for stg are now triggered on demand instead, straight from the back-office's "Démarrer le staging" action, once the instance reports `available` — see [infra.md](infra.md)'s "Staging DB control exception" section for the full mechanism.
 
 - All AWS-side work (Terraform apply, S3/Lambda deploy, migrations) runs through Python scripts in `infrastructure/scripts/` using `boto3`, not Terraform Cloud or a PaaS
+- SES mail config (`MAIL_*`) goes through optional `TF_<ENV>__MAIL_*` GitHub secrets in the `terraform-api-*` jobs; see [infra.md](infra.md)
 
 ## Environments
 

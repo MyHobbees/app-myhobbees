@@ -17,6 +17,7 @@
 ## Run
 
 - `cd code/api && go test ./...`; plan tests wipe `box_plans`/`subscription_plans`, so point them at a disposable Postgres with `TEST_DB_PORT` (default `5433`) and use the `httptest` fake Stripe (`newFakeStripe`, via `STRIPE_API_BASE`), never a real Stripe account
+- Notification tests (`internal/notifications`, `routes/app_notifications_test.go`) skip when Postgres or the `notifications` table (migration 027) is missing; apply all migrations to the disposable DB first
 - `cd code/www-back-office && npm run test`
 
 ## Browser QA
