@@ -12,7 +12,7 @@ import { boxThemes } from '@/lib/theme-style';
 import { timeAgo } from '@/lib/utils';
 import { useForumStore } from '@/stores/use-forum-store';
 
-export function TopicCard({ topic }: { topic: Topic }) {
+export function TopicCard({ topic, onSelect, selected }: { topic: Topic; onSelect?: (id: number) => void; selected?: boolean }) {
   const router = useRouter();
   const theme = useTheme();
   const toggleTopicLike = useForumStore((s) => s.toggleTopicLike);
@@ -22,8 +22,13 @@ export function TopicCard({ topic }: { topic: Topic }) {
 
   return (
     <Pressable
-      onPress={() => router.push(`/community/topic/${topic.id}`)}
-      style={({ pressed }) => [styles.card, { backgroundColor: theme.backgroundElement }, pressed && styles.pressed]}>
+      onPress={() => (onSelect ? onSelect(topic.id) : router.push(`/community/topic/${topic.id}`))}
+      style={({ pressed }) => [
+        styles.card,
+        { backgroundColor: theme.backgroundElement },
+        { borderColor: selected ? theme.brand : 'transparent' },
+        pressed && styles.pressed,
+      ]}>
       <View style={styles.header}>
         <Avatar emoji={name.charAt(0).toUpperCase()} size={36} />
         <View style={styles.headerText}>
@@ -75,6 +80,7 @@ export function TopicCard({ topic }: { topic: Topic }) {
 
 const styles = StyleSheet.create({
   card: {
+    borderWidth: 2,
     borderRadius: Radius.lg,
     padding: Spacing.three,
     gap: Spacing.two,
