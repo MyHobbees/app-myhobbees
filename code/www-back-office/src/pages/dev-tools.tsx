@@ -13,7 +13,13 @@ import {
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Separator } from '@/components/ui/separator'
-import { cleanupSeedLeads, seedLeads } from '@/lib/api'
+import {
+  cleanupSeedAppContent,
+  cleanupSeedLeads,
+  seedAppContent,
+  seedLeads,
+  type SeedAppContentResult,
+} from '@/lib/api'
 import { useEnvStore } from '@/stores/env'
 
 const DEFAULT_COUNT = 10
@@ -39,6 +45,51 @@ export function DevToolsPage() {
     null,
   )
   const [error, setError] = useState<string | null>(null)
+
+  const [contentEmail, setContentEmail] = useState('')
+  const [contentVideoKey, setContentVideoKey] = useState('')
+  const [contentSeeding, setContentSeeding] = useState(false)
+  const [contentCleaning, setContentCleaning] = useState(false)
+  const [contentResult, setContentResult] = useState<SeedAppContentResult | null>(
+    null,
+  )
+  const [contentCleanup, setContentCleanup] = useState<number | null>(null)
+  const [contentError, setContentError] = useState<string | null>(null)
+
+  async function onSeedContent(e: FormEvent) {
+    e.preventDefault()
+    setContentSeeding(true)
+    setContentError(null)
+    setContentResult(null)
+    setContentCleanup(null)
+    try {
+      setContentResult(
+        await seedAppContent({
+          email: contentEmail.trim(),
+          videoKey: contentVideoKey.trim(),
+        }),
+      )
+    } catch (err) {
+      setContentError(err instanceof Error ? err.message : 'Erreur inconnue')
+    } finally {
+      setContentSeeding(false)
+    }
+  }
+
+  async function onCleanupContent() {
+    setContentCleaning(true)
+    setContentError(null)
+    setContentResult(null)
+    setContentCleanup(null)
+    try {
+      const result = await cleanupSeedAppContent()
+      setContentCleanup(Object.values(result).reduce((a, b) => a + b, 0))
+    } catch (err) {
+      setContentError(err instanceof Error ? err.message : 'Erreur inconnue')
+    } finally {
+      setContentCleaning(false)
+    }
+  }
 
   async function onSeed(e: FormEvent) {
     e.preventDefault()
@@ -76,7 +127,7 @@ export function DevToolsPage() {
       <div>
         <h1 className="text-2xl font-semibold">Outils dev</h1>
         <p className="text-muted-foreground">
-          Peuple la base de données de staging avec des leads de test
+          Peuple la base de données de staging avec des données de test
         </p>
       </div>
 
@@ -151,6 +202,97 @@ export function DevToolsPage() {
             <Alert variant="destructive">
               <AlertTitle>Échec de l'opération</AlertTitle>
               <AlertDescription>{error}</AlertDescription>
+            </Alert>
+          )}
+        </CardContent>
+      </Card>
+
+      <Card className="max-w-xl">
+        <CardHeader>
+          <CardTitle>Contenu de l'app</CardTitle>
+          <CardDescription>
+            Crée des tutoriels publiés (étapes, matériel, vidéo de démo) pour
+            chaque box, dont « Box couture niveau 1 », et quelques sujets de la
+            ruche signés par l'équipe. Avec l'email d'un utilisateur de l'app,
+            ajoute aussi sa progression, une notification et une note sur la
+            box qu'il a achetée. Tout est reconnaissable par le préfixe{' '}
+            <code>seed</code> et nettoyable.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-4">
+          <form onSubmit={onSeedContent} className="flex flex-col gap-4">
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="content-email">
+                Email de l'utilisateur de l'app (optionnel)
+              </Label>
+              <Input
+                id="content-email"
+                type="email"
+                value={contentEmail}
+                onChange={(e) => setContentEmail(e.target.value)}
+                disabled={!isStg}
+              />
+            </div>
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="content-video-key">
+                Clé S3 de la vidéo de démo (optionnel)
+              </Label>
+              <Input
+                id="content-video-key"
+                placeholder="seed/demo.mp4"
+                value={contentVideoKey}
+                onChange={(e) => setContentVideoKey(e.target.value)}
+                disabled={!isStg}
+              />
+              <p className="text-xs text-muted-foreground">
+                Aucun fichier n'est créé : l'objet doit déjà exister dans le
+                bucket vidéo, sinon la lecture échoue.
+              </p>
+            </div>
+            <div>
+              <Button type="submit" disabled={contentSeeding || !isStg}>
+                {contentSeeding && <Loader2 className="animate-spin" />}
+                {contentSeeding ? 'Génération en cours…' : 'Seeder le contenu app'}
+              </Button>
+            </div>
+          </form>
+
+          {contentResult && (
+            <p className="text-sm text-muted-foreground">
+              ✓ {contentResult.tutorials} tutoriels, {contentResult.steps} étapes,{' '}
+              {contentResult.topics} sujets et {contentResult.comments}{' '}
+              commentaires de test semés
+              {contentResult.user &&
+                ` ; progression de ${contentResult.user.email} sur « ${contentResult.user.box} » (accès au catalogue : ${contentResult.user.hasAccess ? 'oui' : 'non'})`}
+            </p>
+          )}
+
+          <Separator />
+
+          <div>
+            <Button
+              variant="outline"
+              onClick={onCleanupContent}
+              disabled={contentCleaning || !isStg}
+              className="border-destructive/40 text-destructive hover:bg-destructive/10 hover:text-destructive"
+            >
+              {contentCleaning ? <Loader2 className="animate-spin" /> : <Trash2 />}
+              {contentCleaning
+                ? 'Suppression en cours…'
+                : 'Nettoyer le contenu app'}
+            </Button>
+          </div>
+
+          {contentCleanup !== null && (
+            <p className="text-sm text-muted-foreground">
+              ✓ {contentCleanup} lignes de contenu de test supprimées
+            </p>
+          )}
+
+          {contentError && (
+            <Alert variant="destructive">
+              <AlertTitle>Échec de l'opération</AlertTitle>
+              <AlertDescription>{contentError}</AlertDescription>
             </Alert>
           )}
         </CardContent>

@@ -12,11 +12,15 @@ import { useEnvStore } from '@/stores/env'
 vi.mock('@/lib/api', () => ({
   seedLeads: vi.fn(),
   cleanupSeedLeads: vi.fn(),
+  seedAppContent: vi.fn(),
+  cleanupSeedAppContent: vi.fn(),
 }))
 
 beforeEach(() => {
   vi.mocked(api.seedLeads).mockReset()
   vi.mocked(api.cleanupSeedLeads).mockReset()
+  vi.mocked(api.seedAppContent).mockReset()
+  vi.mocked(api.cleanupSeedAppContent).mockReset()
   // A user only ever reaches this page via the nav link once env === 'stg'
   // (see app-layout.test.tsx); default most tests to that reality and let
   // the dedicated "off-stg" test below override it.
@@ -103,5 +107,62 @@ describe('DevToolsPage', () => {
       expect(screen.getByText(/7 leads de test supprimées/i)).toBeInTheDocument(),
     )
     expect(screen.queryByText(/leads de test créées/i)).not.toBeInTheDocument()
+  })
+
+  it('seeds app content for the entered email and shows the summary', async () => {
+    const user = userEvent.setup()
+    vi.mocked(api.seedAppContent).mockResolvedValue({
+      tutorials: 9,
+      steps: 36,
+      materials: 40,
+      videoAssets: 1,
+      topics: 4,
+      comments: 4,
+      videoKey: 'seed/demo.mp4',
+      progressTutorials: 2,
+      notifications: 1,
+      ratings: 1,
+      user: {
+        email: 'abo@example.com',
+        box: 'Box couture niveau 1',
+        hasAccess: true,
+        accessReason: 'one_off',
+      },
+    })
+
+    render(<DevToolsPage />)
+
+    await user.type(screen.getByLabelText(/email de l'utilisateur/i), 'abo@example.com')
+    await user.click(screen.getByRole('button', { name: /seeder le contenu app/i }))
+
+    await waitFor(() =>
+      expect(api.seedAppContent).toHaveBeenCalledWith({
+        email: 'abo@example.com',
+        videoKey: '',
+      }),
+    )
+    expect(await screen.findByText(/9 tutoriels, 36 étapes/i)).toBeInTheDocument()
+    expect(screen.getByText(/abo@example.com sur « Box couture niveau 1 »/)).toBeInTheDocument()
+  })
+
+  it('cleans up app content and shows the total deleted', async () => {
+    const user = userEvent.setup()
+    vi.mocked(api.cleanupSeedAppContent).mockResolvedValue({ tutorials: 9, topics: 4 })
+
+    render(<DevToolsPage />)
+
+    await user.click(screen.getByRole('button', { name: /nettoyer le contenu app/i }))
+
+    expect(
+      await screen.findByText(/13 lignes de contenu de test supprimées/i),
+    ).toBeInTheDocument()
+  })
+
+  it('disables the app content actions when env is not stg', () => {
+    useEnvStore.setState({ env: 'prd' })
+    render(<DevToolsPage />)
+
+    expect(screen.getByRole('button', { name: /seeder le contenu app/i })).toBeDisabled()
+    expect(screen.getByRole('button', { name: /nettoyer le contenu app/i })).toBeDisabled()
   })
 })
