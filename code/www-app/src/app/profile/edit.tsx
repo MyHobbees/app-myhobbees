@@ -35,8 +35,8 @@ export default function EditProfileScreen() {
       .get()
       .then((p) => {
         setEmail(p.email);
-        setDisplayName(p.displayName);
-        setUsername(p.username);
+        setDisplayName((current) => current || p.displayName);
+        setUsername((current) => current || p.username);
         setAvatarUri(p.avatarUrl || null);
       })
       .catch(() => {});
@@ -81,7 +81,10 @@ export default function EditProfileScreen() {
     setError(null);
     setSaving(true);
     try {
-      if (picked) applyProfile(await uploadAvatar(picked.uri, picked.contentType));
+      if (picked) {
+        applyProfile(await uploadAvatar(picked.uri, picked.contentType));
+        setPicked(null);
+      }
       applyProfile(await profileApi.update(displayName.trim(), username.trim()));
       router.back();
     } catch (e) {
