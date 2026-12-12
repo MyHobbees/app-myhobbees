@@ -12,7 +12,6 @@ const (
 	profileLink = "/profil"
 )
 
-// Excerpt collapses whitespace and cuts to max runes, appending an ellipsis when truncated.
 func Excerpt(s string, max int) string {
 	s = strings.Join(strings.Fields(s), " ")
 	runes := []rune(s)

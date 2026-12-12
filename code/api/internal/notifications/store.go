@@ -18,7 +18,6 @@ type Item struct {
 	CreatedAt time.Time  `json:"createdAt"`
 }
 
-// List returns one keyset page (id DESC) after cursor, 0 meaning the first page; nextCursor is 0 on the last page.
 func List(ctx context.Context, pool *pgxpool.Pool, userID, cursor, limit int) ([]Item, int, error) {
 	rows, err := pool.Query(ctx, `
 		SELECT id, type, title, body, link, count, read_at, created_at
@@ -55,7 +54,6 @@ func UnreadCount(ctx context.Context, pool *pgxpool.Pool, userID int) (int, erro
 	return n, err
 }
 
-// MarkRead marks the user's own rows as read, either the given ids or all of them.
 func MarkRead(ctx context.Context, pool *pgxpool.Pool, userID int, ids []int, all bool) error {
 	if all {
 		_, err := pool.Exec(ctx, `UPDATE notifications SET read_at = NOW() WHERE app_user_id = $1 AND read_at IS NULL`, userID)
@@ -96,7 +94,6 @@ func (p Preferences) Enabled(c Category) bool {
 	return true
 }
 
-// GetPreferences treats a missing row as everything enabled.
 func GetPreferences(ctx context.Context, pool *pgxpool.Pool, userID int) (Preferences, error) {
 	prefs := Preferences{Shipment: true, Community: true, Reminders: true}
 	rows, err := pool.Query(ctx, `SELECT shipment, community, reminders FROM notification_preferences WHERE app_user_id = $1`, userID)

@@ -41,7 +41,6 @@ var categories = map[Type]Category{
 	TypeRatingReminder: CategoryReminders,
 }
 
-// CategoryOf returns false for moderation, which is always delivered and not toggleable.
 func CategoryOf(t Type) (Category, bool) {
 	c, ok := categories[t]
 	return c, ok
@@ -83,7 +82,6 @@ type Notification struct {
 	Merged    bool
 }
 
-// Channel is the delivery seam for push channels; it is called only for stored notifications.
 type Channel interface {
 	Deliver(ctx context.Context, n Notification) error
 }
@@ -112,7 +110,6 @@ func (p Payload) titleFor(count int) string {
 	return p.Title
 }
 
-// Notify stores a notification unless the user disabled its category, then hands it to the channels best-effort.
 func Notify(ctx context.Context, pool *pgxpool.Pool, userID int, t Type, p Payload) (Result, error) {
 	if !validType(t) {
 		return Result{}, fmt.Errorf("%w: %q", ErrInvalidType, t)
@@ -207,7 +204,6 @@ func deliver(ctx context.Context, n Notification) {
 
 // --- Helpers for other producers ---
 
-// Shipped notifies the buyer that their box left; called from the order-shipped path.
 func Shipped(ctx context.Context, pool *pgxpool.Pool, userID int, trackingURL string) error {
 	body := "Ta box vient de partir de l'atelier."
 	if trackingURL != "" {

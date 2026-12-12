@@ -41,7 +41,7 @@ export default function NotificationsScreen() {
     await markRead(notification.id);
     const { link } = notification;
     if (!link) return;
-    if (link.startsWith('/')) router.push(link as never);
+    if (link.startsWith('/') && !link.startsWith('//')) router.push(link as never);
     else if (/^https?:\/\//.test(link)) Linking.openURL(link).catch(() => {});
   };
 
