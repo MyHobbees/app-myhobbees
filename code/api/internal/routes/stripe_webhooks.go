@@ -110,6 +110,8 @@ func StripeWebhook(w http.ResponseWriter, req *http.Request) {
 		return
 	}
 
+	notifyAfterWebhookCommit(ctx, pool, envelope.Type, envelope.Data.Object)
+
 	httpjson.OK(w, http.StatusOK, map[string]bool{"ok": true})
 }
 
