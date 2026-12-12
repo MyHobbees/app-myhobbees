@@ -1,23 +1,42 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { Compass, Flame, Lock, MessageCircle, Sprout, Star, Target, Award, type LucideIcon } from 'lucide-react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
+const badgeIcons: Record<string, LucideIcon> = {
+  'premiere-creation': Sprout,
+  'trois-tutos': Target,
+  'membre-actif': MessageCircle,
+  'serie-7': Flame,
+  exploratrice: Compass,
+  perfectionniste: Star,
+};
+
+export function BadgeIcon({ badgeId, size = 26, color }: { badgeId: string; size?: number; color: string }) {
+  const Icon = badgeIcons[badgeId] ?? Award;
+  return <Icon size={size} color={color} />;
+}
+
 type BadgeMedalProps = {
-  emoji: string;
+  badgeId: string;
   title: string;
   description?: string;
   unlocked: boolean;
 };
 
-export function BadgeMedal({ emoji, title, description, unlocked }: BadgeMedalProps) {
+export function BadgeMedal({ badgeId, title, description, unlocked }: BadgeMedalProps) {
   const theme = useTheme();
 
   return (
     <View style={[styles.container, { backgroundColor: theme.backgroundElement }, !unlocked && styles.locked]}>
       <View style={[styles.medal, { backgroundColor: unlocked ? theme.brandSoft : theme.backgroundSelected }]}>
-        <Text style={styles.emoji}>{unlocked ? emoji : '🔒'}</Text>
+        {unlocked ? (
+          <BadgeIcon badgeId={badgeId} color={theme.brand} />
+        ) : (
+          <Lock size={24} color={theme.textSecondary} />
+        )}
       </View>
       <ThemedText type="smallBold" style={styles.title} numberOfLines={1}>
         {title}
@@ -48,9 +67,6 @@ const styles = StyleSheet.create({
     borderRadius: Radius.full,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  emoji: {
-    fontSize: 26,
   },
   title: {
     textAlign: 'center',
