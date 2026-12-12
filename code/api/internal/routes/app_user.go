@@ -57,5 +57,9 @@ func App() chi.Router {
 	r.Get("/me/progress", GetMyProgress)
 	r.Post("/me/password", ChangeMyPassword)
 
+	r.Get("/catalogue", GetCatalogue)
+	r.Get("/tutorials/{id}", GetTutorial)
+	r.Get("/tutorials/{id}/download", GetTutorialDownload)
+
 	return r
 }
