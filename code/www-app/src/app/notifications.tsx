@@ -1,6 +1,5 @@
 import { Stack, useRouter } from 'expo-router';
 import {
-  ArrowLeft,
   CornerDownLeft,
   Flame,
   Heart,
@@ -14,14 +13,15 @@ import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, FlatList, Linking, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { CText } from '@/components/community/c-text';
-import { FilterChip } from '@/components/community/filter-chip';
-import { PillButton } from '@/components/community/pill-button';
-import { TopBar } from '@/components/community/top-bar';
-import { IconButton } from '@/components/community/icon-button';
+import { ThemedText } from '@/components/themed-text';
+import { Chip } from '@/components/ui/chip';
+import { AppButton } from '@/components/ui/app-button';
+import { TopBar } from '@/components/ui/top-bar';
+import { DesktopNav } from '@/components/desktop-top-bar';
 import { PushOptInCard } from '@/components/push-opt-in';
-import { CommunityColors, CommunityRadius } from '@/constants/community-style';
+import { Radius } from '@/constants/theme';
 import { useIsDesktop } from '@/hooks/use-is-desktop';
+import { useTheme } from '@/hooks/use-theme';
 import {
   categoryLabel,
   filterNotifications,
@@ -34,14 +34,16 @@ import {
 import { type AppNotification, type NotificationType } from '@/lib/notifications-api';
 import { useNotificationsStore } from '@/stores/use-notifications-store';
 
-const typeStyles: Record<NotificationType, { icon: LucideIcon; tile: string }> = {
-  shipment: { icon: Truck, tile: CommunityColors.blue100 },
-  forum_like: { icon: Heart, tile: CommunityColors.pink100 },
-  forum_reply: { icon: CornerDownLeft, tile: CommunityColors.yellow100 },
-  reminder: { icon: Flame, tile: CommunityColors.pink100 },
-  badge: { icon: Trophy, tile: CommunityColors.yellow100 },
-  rating_reminder: { icon: Star, tile: CommunityColors.yellow100 },
-  moderation: { icon: ShieldAlert, tile: CommunityColors.pink100 },
+type TileTone = 'surfaceBlue' | 'surfacePink' | 'surfaceYellow';
+
+const typeStyles: Record<NotificationType, { icon: LucideIcon; tile: TileTone }> = {
+  shipment: { icon: Truck, tile: 'surfaceBlue' },
+  forum_like: { icon: Heart, tile: 'surfacePink' },
+  forum_reply: { icon: CornerDownLeft, tile: 'surfaceYellow' },
+  reminder: { icon: Flame, tile: 'surfacePink' },
+  badge: { icon: Trophy, tile: 'surfaceYellow' },
+  rating_reminder: { icon: Star, tile: 'surfaceYellow' },
+  moderation: { icon: ShieldAlert, tile: 'surfacePink' },
 };
 
 type RowProps = {
@@ -52,6 +54,7 @@ type RowProps = {
 };
 
 function NotificationRow({ item, desktop, now, onOpen }: RowProps) {
+  const theme = useTheme();
   const { icon: Icon, tile } = typeStyles[item.type] ?? typeStyles.shipment;
   const read = item.readAt !== null;
   const tileSize = desktop ? 44 : 40;
@@ -64,25 +67,25 @@ function NotificationRow({ item, desktop, now, onOpen }: RowProps) {
       style={[
         styles.row,
         desktop && styles.rowDesktop,
-        { backgroundColor: read ? 'transparent' : CommunityColors.white },
+        { backgroundColor: read ? 'transparent' : theme.backgroundElement },
       ]}>
       <View
         style={[
           styles.tile,
-          { width: tileSize, height: tileSize, backgroundColor: read ? CommunityColors.white : tile },
+          { width: tileSize, height: tileSize, backgroundColor: read ? theme.backgroundElement : theme[tile] },
         ]}>
-        <Icon size={20} color={CommunityColors.ink} />
+        <Icon size={20} color={theme.text} />
       </View>
       <View style={styles.texts}>
-        <CText variant={desktop ? 'body' : 'small'}>
-          <CText variant={desktop ? 'bodyStrong' : 'smallStrong'}>{item.title}</CText>
+        <ThemedText type={desktop ? 'default' : 'small'}>
+          <ThemedText type={desktop ? 'defaultBold' : 'smallBold'}>{item.title}</ThemedText>
           {item.body !== '' ? ` ${item.body}` : ''}
-        </CText>
-        <CText variant="caption">
+        </ThemedText>
+        <ThemedText type="caption">
           {desktop ? `${when} · ${categoryLabel(notificationCategory(item.type))}` : when}
-        </CText>
+        </ThemedText>
       </View>
-      {!read && <View accessibilityLabel="Non lue" style={[styles.dot, desktop && styles.dotDesktop]} />}
+      {!read && <View accessibilityLabel="Non lue" style={[styles.dot, desktop && styles.dotDesktop, { backgroundColor: theme.brandDeep }]} />}
     </Pressable>
   );
 }
@@ -90,6 +93,7 @@ function NotificationRow({ item, desktop, now, onOpen }: RowProps) {
 export default function NotificationsScreen() {
   const router = useRouter();
   const desktop = useIsDesktop();
+  const theme = useTheme();
   const insets = useSafeAreaInsets();
   const items = useNotificationsStore((s) => s.items);
   const loading = useNotificationsStore((s) => s.loading);
@@ -120,32 +124,33 @@ export default function NotificationsScreen() {
 
   const renderEmpty = () => {
     if (!loaded || (loading && items.length === 0)) {
-      return <ActivityIndicator color={CommunityColors.ink} style={styles.state} />;
+      return <ActivityIndicator color={theme.text} style={styles.state} />;
     }
     if (error) {
       return (
         <View style={styles.state}>
-          <CText variant="small" style={styles.centered}>
+          <ThemedText type="small" style={styles.centered}>
             {error}
-          </CText>
-          <PillButton label="Réessayer" variant="secondary" onPress={refresh} />
+          </ThemedText>
+          <AppButton label="Réessayer" variant="secondary" onPress={refresh} />
         </View>
       );
     }
     return (
-      <CText variant="small" style={[styles.state, styles.centered]}>
+      <ThemedText type="small" style={[styles.state, styles.centered]}>
         Aucune notification pour le moment.
-      </CText>
+      </ThemedText>
     );
   };
 
   const footer =
-    loading && items.length > 0 ? <ActivityIndicator color={CommunityColors.ink} style={styles.footer} /> : null;
+    loading && items.length > 0 ? <ActivityIndicator color={theme.text} style={styles.footer} /> : null;
 
   if (desktop) {
     return (
-      <View style={styles.page}>
+      <View style={[styles.page, { backgroundColor: theme.background }]}>
         <Stack.Screen options={{ headerShown: false }} />
+        <DesktopNav />
         <FlatList
           data={visible}
           keyExtractor={(n) => String(n.id)}
@@ -157,16 +162,10 @@ export default function NotificationsScreen() {
           ListHeaderComponent={
             <View style={styles.desktopHeader}>
               <View style={styles.titleRow}>
-                <IconButton
-                  icon={ArrowLeft}
-                  tone="white"
-                  label="Retour"
-                  onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
-                />
-                <CText variant="h1" style={styles.grow}>
+                <ThemedText type="title" style={styles.grow}>
                   Notifications
-                </CText>
-                <PillButton
+                </ThemedText>
+                <AppButton
                   label="Tout marquer comme lu"
                   variant="outline"
                   disabled={unreadCount === 0}
@@ -176,7 +175,7 @@ export default function NotificationsScreen() {
               <PushOptInCard />
               <View style={styles.chips}>
                 {notificationFilters.map((entry) => (
-                  <FilterChip
+                  <Chip
                     key={entry.id}
                     label={entry.label}
                     selected={filter === entry.id}
@@ -196,7 +195,7 @@ export default function NotificationsScreen() {
   }
 
   return (
-    <View style={styles.page}>
+    <View style={[styles.page, { backgroundColor: theme.background }]}>
       <Stack.Screen options={{ headerShown: false }} />
       <TopBar
         title="Notifications"
@@ -204,9 +203,9 @@ export default function NotificationsScreen() {
         right={
           unreadCount > 0 ? (
             <Pressable accessibilityRole="button" onPress={markAllRead} hitSlop={8} style={styles.readAll}>
-              <CText variant="smallStrong" color={CommunityColors.red700}>
+              <ThemedText type="smallBold" color={theme.brandDeep}>
                 Tout lire
-              </CText>
+              </ThemedText>
             </Pressable>
           ) : null
         }
@@ -223,9 +222,9 @@ export default function NotificationsScreen() {
         ListFooterComponent={footer}
         renderItem={({ item: section }) => (
           <View style={styles.section}>
-            <CText variant="h5" style={styles.sectionTitle}>
+            <ThemedText type="h5" style={styles.sectionTitle}>
               {section.label}
-            </CText>
+            </ThemedText>
             {section.items.map((entry) => (
               <NotificationRow key={entry.id} item={entry} desktop={false} now={now} onOpen={open} />
             ))}
@@ -239,7 +238,6 @@ export default function NotificationsScreen() {
 const styles = StyleSheet.create({
   page: {
     flex: 1,
-    backgroundColor: CommunityColors.cream,
   },
   grow: {
     flex: 1,
@@ -290,7 +288,7 @@ const styles = StyleSheet.create({
     alignItems: 'flex-start',
     gap: 12,
     padding: 12,
-    borderRadius: CommunityRadius.card,
+    borderRadius: Radius.card,
   },
   rowDesktop: {
     gap: 14,
@@ -299,7 +297,7 @@ const styles = StyleSheet.create({
     borderRadius: 18,
   },
   tile: {
-    borderRadius: CommunityRadius.pill,
+    borderRadius: Radius.full,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -310,8 +308,7 @@ const styles = StyleSheet.create({
   dot: {
     width: 10,
     height: 10,
-    borderRadius: CommunityRadius.pill,
-    backgroundColor: CommunityColors.red700,
+    borderRadius: Radius.full,
     marginTop: 6,
   },
   dotDesktop: {

@@ -35,7 +35,7 @@ export default function BoxScreen() {
 
   if (!data) {
     return (
-      <Screen withTabInset={false}>
+      <Screen withTabInset={false} topNav>
         {status === 'error' ? (
           <CatalogueError message={error} onRetry={load} />
         ) : (
@@ -47,7 +47,7 @@ export default function BoxScreen() {
 
   if (data.locked) {
     return (
-      <Screen withTabInset={false}>
+      <Screen withTabInset={false} topNav>
         <CatalogueLocked />
       </Screen>
     );
@@ -55,7 +55,7 @@ export default function BoxScreen() {
 
   if (!box) {
     return (
-      <Screen withTabInset={false}>
+      <Screen withTabInset={false} topNav>
         <ThemedText type="small" themeColor="textSecondary">
           Box introuvable.
         </ThemedText>
@@ -69,7 +69,7 @@ export default function BoxScreen() {
   const boxTutorials = tutorialsOfBox(data, box.id);
 
   return (
-    <Screen withTabInset={false}>
+    <Screen withTabInset={false} topNav>
       <LinearGradient
         colors={boxTheme.gradient}
         start={{ x: 0, y: 0 }}

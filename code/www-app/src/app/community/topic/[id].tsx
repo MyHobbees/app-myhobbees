@@ -15,16 +15,16 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CommentRow } from '@/components/comment-row';
-import { CText } from '@/components/community/c-text';
-import { CInput } from '@/components/community/form-field';
-import { IconButton } from '@/components/community/icon-button';
-import { InitialsAvatar } from '@/components/community/initials-avatar';
-import { PillButton } from '@/components/community/pill-button';
-import { TagBadge } from '@/components/community/tag-badge';
-import { TopBar } from '@/components/community/top-bar';
+import { ThemedText } from '@/components/themed-text';
+import { AppInput } from '@/components/ui/app-input';
+import { IconButton } from '@/components/ui/icon-button';
+import { Avatar } from '@/components/ui/avatar';
+import { AppButton } from '@/components/ui/app-button';
+import { Badge } from '@/components/ui/badge';
+import { TopBar } from '@/components/ui/top-bar';
 import { ReportModal, type ReportTarget } from '@/components/report-modal';
-import { CommunityColors, CommunityRadius } from '@/constants/community-style';
-import { MaxContentWidth } from '@/constants/theme';
+import { MaxContentWidth, Radius } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
 import { pluralize, tagLabel, tagToneFor } from '@/lib/community';
 import { authorName, uploadForumImage } from '@/lib/forum-api';
 import { timeAgo } from '@/lib/utils';
@@ -43,6 +43,7 @@ export default function TopicScreen() {
 
 export function TopicDetail({ id, embedded }: { id: number; embedded?: boolean }) {
   const insets = useSafeAreaInsets();
+  const theme = useTheme();
   const topic = useForumStore((s) => s.topics[id]);
   const comments = useForumStore((s) => s.comments[id]);
   const loadTopic = useForumStore((s) => s.loadTopic);
@@ -68,10 +69,10 @@ export function TopicDetail({ id, embedded }: { id: number; embedded?: boolean }
 
   if (!topic || !comments) {
     return (
-      <View style={[styles.container, !embedded && styles.page]}>
+      <View style={[styles.container, !embedded && { backgroundColor: theme.background }]}>
         {!embedded && <TopBar title="Sujet" />}
         <View style={styles.missing}>
-          {loadError ? <CText variant="small">{loadError}</CText> : <ActivityIndicator color={CommunityColors.ink} />}
+          {loadError ? <ThemedText type="small">{loadError}</ThemedText> : <ActivityIndicator color={theme.text} />}
         </View>
       </View>
     );
@@ -79,7 +80,7 @@ export function TopicDetail({ id, embedded }: { id: number; embedded?: boolean }
 
   const name = authorName(topic.author);
   const photos = topic.images.filter((image) => image.url);
-  const tag = topic.tag ? <TagBadge label={tagLabel(topic.tag.name)} tone={tagToneFor(topic.tag.theme)} /> : null;
+  const tag = topic.tag ? <Badge label={tagLabel(topic.tag.name)} tone={tagToneFor(topic.tag.theme)} /> : null;
   const canSend = !!text.trim() && !sending;
 
   async function pickPhoto() {
@@ -110,20 +111,20 @@ export function TopicDetail({ id, embedded }: { id: number; embedded?: boolean }
   }
 
   const post = (
-    <View style={embedded ? styles.postEmbedded : styles.post}>
+    <View style={embedded ? styles.postEmbedded : [styles.post, { backgroundColor: theme.backgroundElement }]}>
       <View style={styles.row}>
-        <InitialsAvatar name={name} seed={topic.author.username} size={embedded ? 44 : 36} />
+        <Avatar name={name} seed={topic.author.username} size={embedded ? 44 : 36} />
         <View style={styles.grow}>
-          <CText variant={embedded ? 'bodyStrong' : 'smallStrong'}>{name}</CText>
-          <CText variant="caption">{timeAgo(topic.createdAt)}</CText>
+          <ThemedText type={embedded ? 'defaultBold' : 'smallBold'}>{name}</ThemedText>
+          <ThemedText type="caption">{timeAgo(topic.createdAt)}</ThemedText>
         </View>
         {embedded ? tag : null}
       </View>
 
-      <CText variant={embedded ? 'h3' : 'h5'} style={embedded ? styles.titleEmbedded : styles.title}>
+      <ThemedText type={embedded ? 'subtitle' : 'h5'} style={embedded ? styles.titleEmbedded : styles.title}>
         {topic.title}
-      </CText>
-      <CText variant={embedded ? 'body' : 'small'}>{topic.body}</CText>
+      </ThemedText>
+      <ThemedText type={embedded ? 'default' : 'small'}>{topic.body}</ThemedText>
 
       {photos.length > 0 && (
         <View style={styles.photos}>
@@ -144,21 +145,26 @@ export function TopicDetail({ id, embedded }: { id: number; embedded?: boolean }
           accessibilityLabel={topic.likedByMe ? 'Je n’aime plus' : 'J’aime'}
           accessibilityState={{ selected: topic.likedByMe }}
           onPress={() => toggleTopicLike(id)}
-          style={[styles.likePill, topic.likedByMe ? styles.likePillOn : styles.likePillOff]}>
+          style={[
+            styles.likePill,
+            topic.likedByMe
+              ? { backgroundColor: theme.surfacePink, borderColor: theme.brand }
+              : { backgroundColor: theme.backgroundElement, borderColor: theme.border },
+          ]}>
           <Heart
             size={18}
-            color={topic.likedByMe ? CommunityColors.red700 : CommunityColors.ink}
-            fill={topic.likedByMe ? CommunityColors.red500 : 'none'}
+            color={topic.likedByMe ? theme.brandDeep : theme.text}
+            fill={topic.likedByMe ? theme.brand : 'none'}
           />
-          <CText
-            variant={topic.likedByMe ? 'smallStrong' : 'small'}
-            color={topic.likedByMe ? CommunityColors.red700 : CommunityColors.ink}>
+          <ThemedText
+            type={topic.likedByMe ? 'smallBold' : 'small'}
+            color={topic.likedByMe ? theme.brandDeep : theme.text}>
             {embedded ? `${topic.likesCount} j’aime` : topic.likesCount}
-          </CText>
+          </ThemedText>
         </Pressable>
         <View style={styles.repliesCount}>
-          <MessageCircle size={18} color={CommunityColors.ink} />
-          <CText variant="small">{pluralize(topic.commentsCount, 'réponse')}</CText>
+          <MessageCircle size={18} color={theme.text} />
+          <ThemedText type="small">{pluralize(topic.commentsCount, 'réponse')}</ThemedText>
         </View>
         {topic.author.id !== currentUserId && (
           <Pressable
@@ -166,14 +172,14 @@ export function TopicDetail({ id, embedded }: { id: number; embedded?: boolean }
             onPress={() => setReportTarget({ type: 'topic', id })}
             hitSlop={8}
             style={styles.reportLink}>
-            <CText variant="caption">Signaler</CText>
+            <ThemedText type="caption">Signaler</ThemedText>
           </Pressable>
         )}
       </View>
     </View>
   );
 
-  const bubbleColor = embedded ? CommunityColors.cream : CommunityColors.white;
+  const bubbleColor = embedded ? theme.background : theme.backgroundElement;
 
   const commentsList = (
     <View style={styles.comments}>
@@ -201,7 +207,7 @@ export function TopicDetail({ id, embedded }: { id: number; embedded?: boolean }
           ))}
         </CommentRow>
       ))}
-      {comments.length === 0 && <CText variant="small">Soyez la première personne à commenter !</CText>}
+      {comments.length === 0 && <ThemedText type="small">Soyez la première personne à commenter !</ThemedText>}
     </View>
   );
 
@@ -209,58 +215,62 @@ export function TopicDetail({ id, embedded }: { id: number; embedded?: boolean }
     <>
       {replyTo && (
         <View style={styles.replyRow}>
-          <CText variant="caption" style={styles.grow}>
-            Réponse à <CText variant="captionStrong">{replyTo.author}</CText>
-          </CText>
+          <ThemedText type="caption" style={styles.grow}>
+            Réponse à <ThemedText type="captionBold">{replyTo.author}</ThemedText>
+          </ThemedText>
           <Pressable accessibilityRole="button" accessibilityLabel="Annuler la réponse" onPress={() => setReplyTo(null)} hitSlop={8}>
-            <X size={14} color={CommunityColors.ink} />
+            <X size={14} color={theme.text} />
           </Pressable>
         </View>
       )}
       {photo && (
         <View style={styles.row}>
           <Image source={{ uri: photo.uri }} style={styles.thumb} contentFit="cover" />
-          {progress !== null && <CText variant="caption">{Math.round(progress * 100)} %</CText>}
+          {progress !== null && <ThemedText type="caption">{Math.round(progress * 100)} %</ThemedText>}
           <Pressable accessibilityRole="button" accessibilityLabel="Retirer la photo" onPress={() => setPhoto(null)} hitSlop={8} disabled={sending}>
-            <X size={14} color={CommunityColors.ink} />
+            <X size={14} color={theme.text} />
           </Pressable>
         </View>
       )}
       {error && (
-        <CText variant="small" color={CommunityColors.red700}>
+        <ThemedText type="small" color={theme.brandDeep}>
           {error}
-        </CText>
+        </ThemedText>
       )}
     </>
   );
 
   const composer = embedded ? (
-    <View style={styles.composerEmbedded}>
+    <View style={[styles.composerEmbedded, { borderTopColor: theme.hairline }]}>
       {composerExtras}
       <View style={styles.composerRowTop}>
-        <InitialsAvatar name={currentUser?.displayName ?? ''} seed={currentUser?.username ?? undefined} size={36} />
-        <CInput
+        <Avatar name={currentUser?.displayName ?? ''} seed={currentUser?.username ?? undefined} size={36} />
+        <AppInput
           value={text}
           onChangeText={setText}
           placeholder={replyTo ? `Répondre à ${replyTo.author}…` : 'Écris un commentaire…'}
           multiline
-          radius={CommunityRadius.card}
+          radius={Radius.card}
           style={styles.composerTextarea}
         />
         <IconButton icon={ImagePlus} tone="sky" label="Ajouter une photo" onPress={pickPhoto} disabled={sending} />
-        <PillButton label="Publier" disabled={!canSend} onPress={submit} />
+        <AppButton label="Publier" disabled={!canSend} onPress={submit} />
       </View>
     </View>
   ) : (
-    <View style={[styles.composer, { paddingBottom: Math.max(insets.bottom, 12) + 8 }]}>
+    <View
+      style={[
+        styles.composer,
+        { backgroundColor: theme.backgroundElement, borderTopColor: theme.hairline, paddingBottom: Math.max(insets.bottom, 12) + 8 },
+      ]}>
       {composerExtras}
       <View style={styles.composerRow}>
-        <CInput
+        <AppInput
           value={text}
           onChangeText={setText}
           placeholder={replyTo ? `Répondre à ${replyTo.author}…` : 'Écris un commentaire…'}
           tone="cream"
-          radius={CommunityRadius.pill}
+          radius={Radius.full}
           style={styles.composerInput}
           onSubmitEditing={submit}
         />
@@ -275,7 +285,7 @@ export function TopicDetail({ id, embedded }: { id: number; embedded?: boolean }
       <View style={styles.container}>
         <ScrollView contentContainerStyle={styles.scrollEmbedded}>
           {post}
-          <View style={styles.divider} />
+          <View style={[styles.divider, { backgroundColor: theme.hairline }]} />
           {commentsList}
         </ScrollView>
         {composer}
@@ -286,7 +296,7 @@ export function TopicDetail({ id, embedded }: { id: number; embedded?: boolean }
 
   return (
     <KeyboardAvoidingView
-      style={[styles.container, styles.page]}
+      style={[styles.container, { backgroundColor: theme.background }]}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <TopBar title="Sujet" right={tag} />
       <ScrollView contentContainerStyle={styles.scroll}>
@@ -304,9 +314,6 @@ export function TopicDetail({ id, embedded }: { id: number; embedded?: boolean }
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-  },
-  page: {
-    backgroundColor: CommunityColors.cream,
   },
   missing: {
     flex: 1,
@@ -336,8 +343,7 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   post: {
-    backgroundColor: CommunityColors.white,
-    borderRadius: CommunityRadius.card,
+    borderRadius: Radius.card,
     padding: 14,
     gap: 10,
   },
@@ -370,19 +376,11 @@ const styles = StyleSheet.create({
   likePill: {
     height: 36,
     paddingHorizontal: 12,
-    borderRadius: CommunityRadius.pill,
+    borderRadius: Radius.full,
     borderWidth: 1,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-  },
-  likePillOn: {
-    backgroundColor: CommunityColors.pink100,
-    borderColor: CommunityColors.red200,
-  },
-  likePillOff: {
-    backgroundColor: CommunityColors.white,
-    borderColor: CommunityColors.pink500,
   },
   repliesCount: {
     flexDirection: 'row',
@@ -395,7 +393,6 @@ const styles = StyleSheet.create({
   },
   divider: {
     height: 1,
-    backgroundColor: CommunityColors.pink100,
   },
   comments: {
     gap: 12,
@@ -403,16 +400,13 @@ const styles = StyleSheet.create({
   composer: {
     paddingHorizontal: 16,
     paddingTop: 10,
-    backgroundColor: CommunityColors.white,
     borderTopWidth: 1,
-    borderTopColor: CommunityColors.pink100,
     gap: 6,
   },
   composerEmbedded: {
     paddingHorizontal: 24,
     paddingVertical: 16,
     borderTopWidth: 1,
-    borderTopColor: CommunityColors.pink100,
     gap: 8,
   },
   composerRow: {

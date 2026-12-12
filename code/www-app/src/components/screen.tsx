@@ -1,6 +1,7 @@
 import { Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { DesktopNav } from '@/components/desktop-top-bar';
 import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
 import { useIsDesktop } from '@/hooks/use-is-desktop';
 import { useTheme } from '@/hooks/use-theme';
@@ -11,9 +12,10 @@ type ScreenProps = {
   withTabInset?: boolean;
   background?: 'cream' | 'pink' | 'blue';
   header?: React.ReactNode;
+  topNav?: boolean;
 };
 
-export function Screen({ children, withTabInset = true, background = 'cream', header }: ScreenProps) {
+export function Screen({ children, withTabInset = true, background = 'cream', header, topNav }: ScreenProps) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const desktop = useIsDesktop();
@@ -36,6 +38,15 @@ export function Screen({ children, withTabInset = true, background = 'cream', he
       </View>
     </ScrollView>
   );
+
+  if (desktop && topNav) {
+    return (
+      <View style={[styles.root, { backgroundColor }]}>
+        <DesktopNav />
+        {scroll}
+      </View>
+    );
+  }
 
   if (!bandHeader) return scroll;
 

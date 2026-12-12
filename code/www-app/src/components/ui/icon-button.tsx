@@ -5,7 +5,7 @@ import { Control, Fonts, Palette, Radius } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { formatCount } from '@/lib/format';
 
-export type IconButtonTone = 'yellow' | 'blue' | 'white' | 'cream' | 'pink';
+export type IconButtonTone = 'yellow' | 'blue' | 'white' | 'cream' | 'pink' | 'sky';
 
 type IconButtonProps = {
   icon: LucideIcon;
@@ -13,13 +13,14 @@ type IconButtonProps = {
   onPress?: () => void;
   tone?: IconButtonTone;
   count?: number;
+  round?: boolean;
   disabled?: boolean;
   style?: StyleProp<ViewStyle>;
 };
 
 type PressState = { pressed: boolean; hovered?: boolean };
 
-export function IconButton({ icon: Icon, label, onPress, tone = 'yellow', count = 0, disabled, style }: IconButtonProps) {
+export function IconButton({ icon: Icon, label, onPress, tone = 'yellow', count = 0, round, disabled, style }: IconButtonProps) {
   const theme = useTheme();
   const colors = {
     yellow: { rest: theme.primary, hover: theme.primaryHover },
@@ -27,6 +28,7 @@ export function IconButton({ icon: Icon, label, onPress, tone = 'yellow', count 
     white: { rest: theme.backgroundElement, hover: theme.surfaceYellow },
     cream: { rest: theme.background, hover: theme.surfaceYellow },
     pink: { rest: theme.surfacePink, hover: theme.surfaceYellow },
+    sky: { rest: theme.surfaceBlue, hover: theme.secondary },
   }[tone];
   const iconColor = tone === 'yellow' || tone === 'blue' ? Palette.ink : theme.text;
 
@@ -39,6 +41,7 @@ export function IconButton({ icon: Icon, label, onPress, tone = 'yellow', count 
       disabled={disabled}
       style={({ pressed, hovered }: PressState) => [
         styles.base,
+        round && styles.round,
         { backgroundColor: hovered || pressed ? colors.hover : colors.rest },
         disabled && styles.disabled,
         style,
@@ -60,6 +63,9 @@ const styles = StyleSheet.create({
     borderRadius: Radius.sm,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  round: {
+    borderRadius: Radius.full,
   },
   disabled: {
     opacity: Control.disabledOpacity,

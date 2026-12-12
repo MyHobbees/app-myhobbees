@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { CommunityColors, CommunityRadius } from '@/constants/community-style';
+import { Palette, Radius } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
 
 type ToggleSwitchProps = {
   value: boolean;
@@ -10,16 +11,18 @@ type ToggleSwitchProps = {
 };
 
 export function ToggleSwitch({ value, onValueChange, label, disabled }: ToggleSwitchProps) {
+  const theme = useTheme();
+
   return (
     <Pressable
       accessibilityRole="switch"
       accessibilityLabel={label}
-      accessibilityState={{ checked: value, disabled: !!disabled }}
+      accessibilityState={{ checked: value, disabled: Boolean(disabled) }}
       disabled={disabled}
       onPress={() => onValueChange(!value)}
       style={[
         styles.track,
-        { backgroundColor: value ? CommunityColors.green500 : CommunityColors.brown300, alignItems: value ? 'flex-end' : 'flex-start' },
+        { backgroundColor: value ? theme.fill : Palette.brown300, alignItems: value ? 'flex-end' : 'flex-start' },
         disabled && styles.disabled,
       ]}>
       <View style={styles.knob} />
@@ -32,15 +35,15 @@ const styles = StyleSheet.create({
     width: 52,
     height: 32,
     padding: 3,
-    borderRadius: CommunityRadius.pill,
+    borderRadius: Radius.full,
     justifyContent: 'center',
     flexShrink: 0,
   },
   knob: {
     width: 26,
     height: 26,
-    borderRadius: CommunityRadius.pill,
-    backgroundColor: CommunityColors.white,
+    borderRadius: Radius.full,
+    backgroundColor: Palette.white,
   },
   disabled: {
     opacity: 0.5,

@@ -5,14 +5,14 @@ import { ActivityIndicator, FlatList, Platform, Pressable, ScrollView, StyleShee
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { TopicDetail } from '@/app/community/topic/[id]';
-import { CText } from '@/components/community/c-text';
-import { FilterChip } from '@/components/community/filter-chip';
-import { PillButton } from '@/components/community/pill-button';
+import { ThemedText } from '@/components/themed-text';
+import { Chip } from '@/components/ui/chip';
+import { AppButton } from '@/components/ui/app-button';
 import { NotificationsBell } from '@/components/notifications-bell';
 import { TopicCard } from '@/components/topic-card';
-import { BottomTabInset } from '@/constants/theme';
-import { CommunityColors, CommunityRadius } from '@/constants/community-style';
+import { BottomTabInset, Radius } from '@/constants/theme';
 import { useIsDesktop } from '@/hooks/use-is-desktop';
+import { useTheme } from '@/hooks/use-theme';
 import { tagLabel } from '@/lib/community';
 import { DESKTOP_MAX_WIDTH } from '@/lib/layout';
 import { emptyFeed, feedKey, useForumStore, type FeedParams } from '@/stores/use-forum-store';
@@ -29,6 +29,7 @@ export default function CommunityScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const desktop = useIsDesktop();
+  const theme = useTheme();
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [tab, setTab] = useState<Tab>('recent');
   const [tag, setTag] = useState<number | null>(null);
@@ -58,13 +59,14 @@ export default function CommunityScreen() {
   }, [loadMore, params]);
 
   const items = feed.ids.map((id) => topics[id]).filter(Boolean);
+  const activeId = selectedId ?? items[0]?.id ?? null;
   const openNew = () => router.push('/community/new');
 
   const tagChips = (
     <>
-      <FilterChip label="Tous" selected={tag === null} onPress={() => setTag(null)} />
+      <Chip label="Tous" selected={tag === null} onPress={() => setTag(null)} />
       {boxTags.map((box) => (
-        <FilterChip
+        <Chip
           key={box.id}
           label={tagLabel(box.name)}
           selected={tag === box.id}
@@ -82,8 +84,8 @@ export default function CommunityScreen() {
           accessibilityRole="tab"
           accessibilityState={{ selected: tab === t.id }}
           onPress={() => setTab(t.id)}
-          style={[styles.tab, tab === t.id && styles.tabActive]}>
-          <CText variant={tab === t.id ? 'smallStrong' : 'small'}>{t.label}</CText>
+          style={[styles.tab, tab === t.id && { borderBottomColor: theme.text }]}>
+          <ThemedText type={tab === t.id ? 'smallBold' : 'small'}>{t.label}</ThemedText>
         </Pressable>
       ))}
     </View>
@@ -91,11 +93,15 @@ export default function CommunityScreen() {
 
   const mobileHeader = (
     <View>
-      <View style={[styles.mobileHeader, { paddingTop: Platform.OS === 'web' ? 24 : insets.top + 12 }]}>
+      <View
+        style={[
+          styles.mobileHeader,
+          { backgroundColor: theme.background, paddingTop: Platform.OS === 'web' ? 24 : insets.top + 12 },
+        ]}>
         <View style={styles.titleRow}>
           <View style={styles.grow}>
-            <CText variant="h4">La ruche</CText>
-            <CText variant="small">Partage tes créations, pose tes questions !</CText>
+            <ThemedText type="h4">La ruche</ThemedText>
+            <ThemedText type="small">Partage tes créations, pose tes questions !</ThemedText>
           </View>
           <NotificationsBell />
         </View>
@@ -109,25 +115,25 @@ export default function CommunityScreen() {
 
   const emptyState = feed.loading ? null : feed.error ? (
     <View style={styles.state}>
-      <CText variant="small">{feed.error}</CText>
-      <PillButton label="Réessayer" variant="secondary" onPress={() => loadFeed(params)} />
+      <ThemedText type="small">{feed.error}</ThemedText>
+      <AppButton label="Réessayer" variant="secondary" onPress={() => loadFeed(params)} />
     </View>
   ) : (
     <View style={styles.state}>
-      <CText variant="small">Aucun sujet pour le moment.</CText>
+      <ThemedText type="small">Aucun sujet pour le moment.</ThemedText>
     </View>
   );
 
   const footer = feed.loading ? (
     <View style={styles.state}>
-      <ActivityIndicator color={CommunityColors.ink} />
+      <ActivityIndicator color={theme.text} />
     </View>
   ) : null;
 
   if (!desktop) {
     const fabBottom = (Platform.OS === 'ios' ? 16 : Math.max(BottomTabInset, 84) + 16) + (Platform.OS === 'ios' ? 0 : insets.bottom);
     return (
-      <View style={styles.mobileRoot}>
+      <View style={[styles.mobileRoot, { backgroundColor: theme.surfaceBlue }]}>
         <FlatList
           data={items}
           keyExtractor={(topic) => String(topic.id)}
@@ -145,11 +151,11 @@ export default function CommunityScreen() {
           refreshing={feed.loading && feed.ids.length === 0}
           onRefresh={() => loadFeed(params)}
         />
-        <PillButton
+        <AppButton
           label="Nouveau sujet"
           icon={Plus}
           onPress={openNew}
-          height={52}
+          size="xl"
           style={[styles.fab, { bottom: fabBottom }]}
         />
       </View>
@@ -157,21 +163,21 @@ export default function CommunityScreen() {
   }
 
   return (
-    <View style={styles.desktopRoot}>
+    <View style={[styles.desktopRoot, { backgroundColor: theme.surfaceBlue }]}>
       <View style={styles.desktopInner}>
         <View style={styles.desktopTitleRow}>
           <View style={styles.grow}>
-            <CText variant="h1">La ruche</CText>
-            <CText variant="body">Partage tes créations, pose tes questions et encourage les autres !</CText>
+            <ThemedText type="title">La ruche</ThemedText>
+            <ThemedText type="default">Partage tes créations, pose tes questions et encourage les autres !</ThemedText>
           </View>
-          <PillButton label="Nouveau sujet" icon={Plus} onPress={openNew} height={48} />
+          <AppButton label="Nouveau sujet" icon={Plus} onPress={openNew} size="lg" />
         </View>
 
         <View style={styles.desktopChips}>
           {tagChips}
-          <CText variant="caption" style={styles.chipNote}>
+          <ThemedText type="caption" style={styles.chipNote}>
             Les tags sont ajoutés automatiquement selon la box réalisée.
-          </CText>
+          </ThemedText>
         </View>
 
         <View style={styles.split}>
@@ -182,7 +188,7 @@ export default function CommunityScreen() {
               keyExtractor={(topic) => String(topic.id)}
               contentContainerStyle={styles.desktopList}
               renderItem={({ item }) => (
-                <TopicCard topic={item} onSelect={setSelectedId} selected={item.id === selectedId} />
+                <TopicCard topic={item} onSelect={setSelectedId} selected={item.id === activeId} />
               )}
               ListEmptyComponent={emptyState}
               ListFooterComponent={footer}
@@ -190,12 +196,12 @@ export default function CommunityScreen() {
               onEndReachedThreshold={0.5}
             />
           </View>
-          <View style={styles.detailPane}>
-            {selectedId !== null ? (
-              <TopicDetail key={selectedId} id={selectedId} embedded />
+          <View style={[styles.detailPane, { backgroundColor: theme.backgroundElement }]}>
+            {activeId !== null ? (
+              <TopicDetail key={activeId} id={activeId} embedded />
             ) : (
               <View style={styles.placeholder}>
-                <CText variant="small">Sélectionne un sujet pour le lire.</CText>
+                <ThemedText type="small">Sélectionne un sujet pour le lire.</ThemedText>
               </View>
             )}
           </View>
@@ -211,10 +217,8 @@ const styles = StyleSheet.create({
   },
   mobileRoot: {
     flex: 1,
-    backgroundColor: CommunityColors.blue100,
   },
   mobileHeader: {
-    backgroundColor: CommunityColors.cream,
     paddingHorizontal: 20,
     paddingBottom: 14,
     gap: 12,
@@ -246,9 +250,6 @@ const styles = StyleSheet.create({
     borderBottomWidth: 2,
     borderBottomColor: 'transparent',
   },
-  tabActive: {
-    borderBottomColor: CommunityColors.ink,
-  },
   state: {
     padding: 24,
     alignItems: 'center',
@@ -261,7 +262,6 @@ const styles = StyleSheet.create({
   desktopRoot: {
     flex: 1,
     alignItems: 'center',
-    backgroundColor: CommunityColors.cream,
   },
   desktopInner: {
     flex: 1,
@@ -303,8 +303,7 @@ const styles = StyleSheet.create({
   detailPane: {
     flex: 1,
     minWidth: 0,
-    borderRadius: CommunityRadius.cardLg,
-    backgroundColor: CommunityColors.white,
+    borderRadius: Radius.xl,
     overflow: 'hidden',
   },
   placeholder: {

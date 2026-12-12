@@ -3,11 +3,12 @@ import { useRouter } from 'expo-router';
 import { Heart, MessageCircle } from 'lucide-react-native';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { CText } from '@/components/community/c-text';
-import { InitialsAvatar } from '@/components/community/initials-avatar';
-import { TagBadge } from '@/components/community/tag-badge';
-import { CommunityColors, CommunityRadius } from '@/constants/community-style';
+import { ThemedText } from '@/components/themed-text';
+import { Avatar } from '@/components/ui/avatar';
+import { Badge } from '@/components/ui/badge';
+import { Radius } from '@/constants/theme';
 import { useIsDesktop } from '@/hooks/use-is-desktop';
+import { useTheme } from '@/hooks/use-theme';
 import { authorName, type Topic } from '@/lib/forum-api';
 import { pluralize, tagLabel, tagToneFor } from '@/lib/community';
 import { timeAgo } from '@/lib/utils';
@@ -21,6 +22,7 @@ type TopicCardProps = {
 
 export function TopicCard({ topic, onSelect, selected }: TopicCardProps) {
   const router = useRouter();
+  const theme = useTheme();
   const desktop = useIsDesktop();
   const toggleTopicLike = useForumStore((s) => s.toggleTopicLike);
   const name = authorName(topic.author);
@@ -33,42 +35,42 @@ export function TopicCard({ topic, onSelect, selected }: TopicCardProps) {
         accessibilityRole="button"
         accessibilityState={{ selected: !!selected }}
         onPress={open}
-        style={[styles.compact, { borderColor: selected ? CommunityColors.yellow500 : 'transparent' }]}>
+        style={[styles.compact, { backgroundColor: theme.backgroundElement, borderColor: selected ? theme.gold : 'transparent' }]}>
         <View style={styles.row}>
-          <InitialsAvatar name={name} seed={topic.author.username} size={28} />
-          <CText variant="smallStrong" style={styles.grow} numberOfLines={1}>
+          <Avatar name={name} seed={topic.author.username} size={28} />
+          <ThemedText type="smallBold" style={styles.grow} numberOfLines={1}>
             {name}
-          </CText>
-          {topic.tag ? <TagBadge label={tagLabel(topic.tag.name)} tone={tagToneFor(topic.tag.theme)} /> : null}
+          </ThemedText>
+          {topic.tag ? <Badge label={tagLabel(topic.tag.name)} tone={tagToneFor(topic.tag.theme)} /> : null}
         </View>
-        <CText variant="title">{topic.title}</CText>
+        <ThemedText type="h6">{topic.title}</ThemedText>
         <View style={styles.metaRow}>
-          <CText variant="caption">{timeAgo(topic.createdAt)}</CText>
-          <CText variant="caption">{topic.likesCount} j’aime</CText>
-          <CText variant="caption">{pluralize(topic.commentsCount, 'réponse')}</CText>
+          <ThemedText type="caption">{timeAgo(topic.createdAt)}</ThemedText>
+          <ThemedText type="caption">{topic.likesCount} j’aime</ThemedText>
+          <ThemedText type="caption">{pluralize(topic.commentsCount, 'réponse')}</ThemedText>
         </View>
       </Pressable>
     );
   }
 
   return (
-    <Pressable accessibilityRole="button" onPress={open} style={styles.card}>
+    <Pressable accessibilityRole="button" onPress={open} style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
       <View style={styles.row}>
-        <InitialsAvatar name={name} seed={topic.author.username} size={36} />
+        <Avatar name={name} seed={topic.author.username} size={36} />
         <View style={styles.grow}>
-          <CText variant="smallStrong" numberOfLines={1}>
+          <ThemedText type="smallBold" numberOfLines={1}>
             {name}
-          </CText>
-          <CText variant="caption">{timeAgo(topic.createdAt)}</CText>
+          </ThemedText>
+          <ThemedText type="caption">{timeAgo(topic.createdAt)}</ThemedText>
         </View>
-        {topic.tag ? <TagBadge label={tagLabel(topic.tag.name)} tone={tagToneFor(topic.tag.theme)} /> : null}
+        {topic.tag ? <Badge label={tagLabel(topic.tag.name)} tone={tagToneFor(topic.tag.theme)} /> : null}
       </View>
 
-      <CText variant="title">{topic.title}</CText>
+      <ThemedText type="h6">{topic.title}</ThemedText>
       {topic.body ? (
-        <CText variant="small" numberOfLines={2}>
+        <ThemedText type="small" numberOfLines={2}>
           {topic.body}
-        </CText>
+        </ThemedText>
       ) : null}
 
       {photos.length > 0 && (
@@ -88,14 +90,14 @@ export function TopicCard({ topic, onSelect, selected }: TopicCardProps) {
           style={styles.action}>
           <Heart
             size={18}
-            color={topic.likedByMe ? CommunityColors.red700 : CommunityColors.ink}
-            fill={topic.likedByMe ? CommunityColors.red500 : 'none'}
+            color={topic.likedByMe ? theme.brandDeep : theme.text}
+            fill={topic.likedByMe ? theme.brand : 'none'}
           />
-          <CText variant="small">{topic.likesCount}</CText>
+          <ThemedText type="small">{topic.likesCount}</ThemedText>
         </Pressable>
         <View style={styles.action}>
-          <MessageCircle size={18} color={CommunityColors.ink} />
-          <CText variant="small">{pluralize(topic.commentsCount, 'réponse')}</CText>
+          <MessageCircle size={18} color={theme.text} />
+          <ThemedText type="small">{pluralize(topic.commentsCount, 'réponse')}</ThemedText>
         </View>
       </View>
     </Pressable>
@@ -104,13 +106,11 @@ export function TopicCard({ topic, onSelect, selected }: TopicCardProps) {
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: CommunityColors.white,
-    borderRadius: CommunityRadius.card,
+    borderRadius: Radius.card,
     padding: 14,
     gap: 10,
   },
   compact: {
-    backgroundColor: CommunityColors.white,
     borderRadius: 18,
     borderWidth: 2,
     padding: 14,

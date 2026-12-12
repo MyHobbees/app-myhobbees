@@ -94,6 +94,16 @@ describe('avatar and tag colours', () => {
   });
 });
 
+describe('tag tones', () => {
+  it('follows the box theme tone', () => {
+    expect(tagToneFor('aquarelle')).toBe('pink');
+    expect(tagToneFor('macrame')).toBe('blue');
+    expect(tagToneFor('broderie')).toBe('yellow');
+    expect(tagToneFor('bougies')).toBe('green');
+    expect(tagToneFor(null)).toBe('yellow');
+  });
+});
+
 describe('labels', () => {
   it('words the rating and pluralizes', () => {
     expect(ratingWord(0)).toBe('');

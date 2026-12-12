@@ -2,10 +2,11 @@ import { Truck } from 'lucide-react-native';
 import { useCallback, useRef, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { CText } from '@/components/community/c-text';
-import { PillButton } from '@/components/community/pill-button';
-import { CommunityColors, CommunityRadius } from '@/constants/community-style';
+import { ThemedText } from '@/components/themed-text';
+import { AppButton } from '@/components/ui/app-button';
+import { Palette, Radius } from '@/constants/theme';
 import { useIsDesktop } from '@/hooks/use-is-desktop';
+import { useTheme } from '@/hooks/use-theme';
 import {
   DifficultyDescriptions,
   DifficultyLabels,
@@ -24,6 +25,7 @@ const shortLabels: Record<Difficulty, string> = {
 
 export function DifficultySelector() {
   const desktop = useIsDesktop();
+  const theme = useTheme();
   const { data, status, error, load, changeNextBoxLevel } = useShipments();
   const [now] = useState(() => Date.now());
   const inFlight = useRef(false);
@@ -48,17 +50,17 @@ export function DifficultySelector() {
     if (status === 'error') {
       return (
         <View style={styles.container}>
-          <CText variant="small">{error ?? 'Chargement impossible'}</CText>
-          <PillButton label="Réessayer" variant="secondary" onPress={load} style={styles.retry} />
+          <ThemedText type="small">{error ?? 'Chargement impossible'}</ThemedText>
+          <AppButton label="Réessayer" variant="secondary" onPress={load} style={styles.retry} />
         </View>
       );
     }
-    return <CText variant="small">Chargement…</CText>;
+    return <ThemedText type="small">Chargement…</ThemedText>;
   }
 
   const state = selectorState(data.nextShipment, now);
   if (state.kind === 'unavailable') {
-    return <CText variant="small">{state.message}</CText>;
+    return <ThemedText type="small">{state.message}</ThemedText>;
   }
 
   const disabled = state.kind === 'locked' || saving;
@@ -74,15 +76,21 @@ export function DifficultySelector() {
             accessibilityRole="radio"
             accessibilityState={{ checked: selected, disabled }}
             onPress={() => !selected && void choose(option)}
-            style={[styles.card, selected ? styles.cardOn : styles.cardOff, disabled && styles.disabled]}>
-            <CText variant="h5">{DifficultyLabels[option]}</CText>
-            <CText variant="small">{DifficultyDescriptions[option]}</CText>
+            style={[
+              styles.card,
+              selected
+                ? { backgroundColor: theme.surfaceYellow, borderColor: theme.warning }
+                : { backgroundColor: theme.backgroundElement, borderColor: theme.outline },
+              disabled && styles.disabled,
+            ]}>
+            <ThemedText type="h5">{DifficultyLabels[option]}</ThemedText>
+            <ThemedText type="small">{DifficultyDescriptions[option]}</ThemedText>
           </Pressable>
         );
       })}
     </View>
   ) : (
-    <View accessibilityRole="radiogroup" style={styles.segments}>
+    <View accessibilityRole="radiogroup" style={[styles.segments, { backgroundColor: theme.background }]}>
       {difficultyOptions.map((option) => {
         const selected = option === state.selected;
         return (
@@ -93,10 +101,13 @@ export function DifficultySelector() {
             accessibilityLabel={DifficultyLabels[option]}
             accessibilityState={{ checked: selected, disabled }}
             onPress={() => !selected && void choose(option)}
-            style={[styles.segment, selected && styles.segmentOn, disabled && styles.disabled]}>
-            <CText variant={selected ? 'smallStrong' : 'small'} style={styles.segmentLabel} numberOfLines={1}>
+            style={[styles.segment, selected && { backgroundColor: theme.primary }, disabled && styles.disabled]}>
+            <ThemedText
+              type={selected ? 'smallBold' : 'small'}
+              style={[styles.segmentLabel, selected && { color: Palette.ink }]}
+              numberOfLines={1}>
               {shortLabels[option]}
-            </CText>
+            </ThemedText>
           </Pressable>
         );
       })}
@@ -107,15 +118,15 @@ export function DifficultySelector() {
     <View style={styles.container}>
       {options}
       {saveError && (
-        <CText variant="small" color={CommunityColors.red700}>
+        <ThemedText type="small" color={theme.brandDeep}>
           {saveError}
-        </CText>
+        </ThemedText>
       )}
-      <View style={[styles.note, desktop && styles.noteDesktop]}>
-        <Truck size={20} color={CommunityColors.blue700} />
-        <CText variant="small" style={styles.noteText}>
+      <View style={[styles.note, desktop && styles.noteDesktop, { backgroundColor: theme.surfaceBlue }]}>
+        <Truck size={20} color={theme.onSurfaceBlue} />
+        <ThemedText type="small" style={styles.noteText}>
           {state.message}
-        </CText>
+        </ThemedText>
       </View>
     </View>
   );
@@ -132,19 +143,15 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: 4,
     padding: 4,
-    borderRadius: CommunityRadius.pill,
-    backgroundColor: CommunityColors.cream,
+    borderRadius: Radius.full,
   },
   segment: {
     flex: 1,
     height: 40,
-    borderRadius: CommunityRadius.pill,
+    borderRadius: Radius.full,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 4,
-  },
-  segmentOn: {
-    backgroundColor: CommunityColors.buttonYellow,
   },
   segmentLabel: {
     fontSize: 13,
@@ -163,14 +170,6 @@ const styles = StyleSheet.create({
     borderRadius: 18,
     borderWidth: 2,
   },
-  cardOn: {
-    backgroundColor: CommunityColors.yellow100,
-    borderColor: CommunityColors.yellow700,
-  },
-  cardOff: {
-    backgroundColor: CommunityColors.white,
-    borderColor: CommunityColors.yellow500,
-  },
   disabled: {
     opacity: 0.5,
   },
@@ -178,7 +177,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    backgroundColor: CommunityColors.blue100,
     borderRadius: 12,
     paddingVertical: 10,
     paddingHorizontal: 12,

@@ -1,21 +1,21 @@
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { Stack, useRouter } from 'expo-router';
-import { ImagePlus, Info, X } from 'lucide-react-native';
+import { ImagePlus, Tag, X } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { CText } from '@/components/community/c-text';
-import { DialogShell } from '@/components/community/dialog-shell';
-import { FilterChip } from '@/components/community/filter-chip';
-import { FormField } from '@/components/community/form-field';
-import { PillButton } from '@/components/community/pill-button';
-import { TagBadge } from '@/components/community/tag-badge';
-import { TopBar } from '@/components/community/top-bar';
-import { CommunityColors, CommunityRadius } from '@/constants/community-style';
-import { MaxContentWidth } from '@/constants/theme';
+import { ThemedText } from '@/components/themed-text';
+import { DialogShell } from '@/components/ui/dialog-shell';
+import { Chip } from '@/components/ui/chip';
+import { FormField } from '@/components/ui/form-field';
+import { AppButton } from '@/components/ui/app-button';
+import { Badge } from '@/components/ui/badge';
+import { TopBar } from '@/components/ui/top-bar';
+import { MaxContentWidth, Radius } from '@/constants/theme';
 import { useIsDesktop } from '@/hooks/use-is-desktop';
+import { useTheme } from '@/hooks/use-theme';
 import { tagLabel, tagToneFor } from '@/lib/community';
 import { uploadForumImage } from '@/lib/forum-api';
 import { gridItemWidth } from '@/lib/layout';
@@ -26,6 +26,7 @@ const MAX_PHOTOS = 4;
 export default function NewTopicScreen() {
   const router = useRouter();
   const desktop = useIsDesktop();
+  const theme = useTheme();
   const insets = useSafeAreaInsets();
   const createTopic = useForumStore((s) => s.createTopic);
   const boxTags = useForumStore((s) => s.boxTags);
@@ -104,24 +105,24 @@ export default function NewTopicScreen() {
       />
 
       <View style={styles.photosBlock}>
-        <CText variant="smallStrong">
-          Photos <CText variant="small">(jusqu’à {MAX_PHOTOS})</CText>
-        </CText>
+        <ThemedText type="smallBold">
+          Photos <ThemedText type="small">(jusqu’à {MAX_PHOTOS})</ThemedText>
+        </ThemedText>
         <View style={[styles.grid, { gap }]} onLayout={(event) => setGridWidth(event.nativeEvent.layout.width)}>
           {photos.map((photo, index) => (
             <View key={photo.uri} style={{ width: tileSize || undefined, height: tileHeight }}>
               <Image source={{ uri: photo.uri }} style={[styles.tile, { height: tileHeight }]} contentFit="cover" />
               {publishing ? (
-                <View style={styles.progress}>
-                  <CText variant="captionStrong">{Math.round((progress[index] ?? 0) * 100)} %</CText>
+                <View style={[styles.progress, { backgroundColor: theme.backgroundElement }]}>
+                  <ThemedText type="captionBold">{Math.round((progress[index] ?? 0) * 100)} %</ThemedText>
                 </View>
               ) : (
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel={`Retirer la photo ${index + 1}`}
                   onPress={() => setPhotos((current) => current.filter((_, i) => i !== index))}
-                  style={styles.remove}>
-                  <X size={16} color={CommunityColors.ink} />
+                  style={[styles.remove, { backgroundColor: theme.backgroundElement }]}>
+                  <X size={16} color={theme.text} />
                 </Pressable>
               )}
             </View>
@@ -132,35 +133,38 @@ export default function NewTopicScreen() {
               accessibilityLabel="Ajouter des photos"
               disabled={publishing}
               onPress={pickImages}
-              style={[styles.addTile, { width: tileSize || undefined, height: tileHeight }]}>
-              <ImagePlus size={22} color={CommunityColors.ink} />
-              <CText variant="caption">Ajouter</CText>
+              style={[
+                styles.addTile,
+                { width: tileSize || undefined, height: tileHeight, backgroundColor: theme.surfaceYellow, borderColor: theme.warning },
+              ]}>
+              <ImagePlus size={22} color={theme.text} />
+              <ThemedText type="caption">Ajouter</ThemedText>
             </Pressable>
           )}
         </View>
       </View>
 
-      <View style={styles.tagBox}>
-        <Info size={20} color={CommunityColors.blue700} style={styles.tagIcon} />
+      <View style={[styles.tagBox, { backgroundColor: theme.surfaceBlue }]}>
+        <Tag size={20} color={theme.onSurfaceBlue} style={styles.tagIcon} />
         <View style={styles.tagContent}>
-          <CText variant="small">
+          <ThemedText type="small">
             {selectedTag
               ? 'Tag choisi pour ce sujet :'
               : 'Tag ajouté automatiquement selon ta dernière box (tuto terminé ou box reçue).'}
-          </CText>
+          </ThemedText>
           <View style={styles.tagActions}>
-            {selectedTag ? <TagBadge label={tagLabel(selectedTag.name)} tone={tagToneFor(selectedTag.theme)} /> : null}
+            {selectedTag ? <Badge label={tagLabel(selectedTag.name)} tone={tagToneFor(selectedTag.theme)} /> : null}
             <Pressable accessibilityRole="button" hitSlop={8} onPress={() => setChoosingTag((open) => !open)}>
-              <CText variant="captionStrong" color={CommunityColors.red700}>
+              <ThemedText type="captionBold" color={theme.brandDeep}>
                 {choosingTag ? 'Fermer' : 'Changer'}
-              </CText>
+              </ThemedText>
             </Pressable>
           </View>
           {choosingTag && (
             <View style={styles.tagChoices}>
-              <FilterChip label="Automatique" selected={tagId === null} onPress={() => setTagId(null)} />
+              <Chip label="Automatique" selected={tagId === null} onPress={() => setTagId(null)} />
               {boxTags.map((box) => (
-                <FilterChip
+                <Chip
                   key={box.id}
                   label={tagLabel(box.name)}
                   selected={tagId === box.id}
@@ -173,9 +177,9 @@ export default function NewTopicScreen() {
       </View>
 
       {error && (
-        <CText variant="small" color={CommunityColors.red700}>
+        <ThemedText type="small" color={theme.brandDeep}>
           {error}
-        </CText>
+        </ThemedText>
       )}
     </View>
   );
@@ -187,26 +191,31 @@ export default function NewTopicScreen() {
       <DialogShell title="Nouveau sujet">
         {form}
         <View style={styles.desktopActions}>
-          <PillButton label="Annuler" variant="outline" onPress={() => router.back()} />
-          <PillButton label={publishLabel} disabled={!canPublish} onPress={publish} />
+          <AppButton label="Annuler" variant="outline" onPress={() => router.back()} />
+          <AppButton label={publishLabel} disabled={!canPublish} onPress={publish} />
         </View>
       </DialogShell>
     );
   }
 
   return (
-    <KeyboardAvoidingView style={styles.page} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <KeyboardAvoidingView style={[styles.page, { backgroundColor: theme.background }]} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <Stack.Screen options={{ headerShown: false }} />
       <TopBar title="Nouveau sujet" titleSize="h5" close />
       <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
         <View style={styles.inner}>{form}</View>
       </ScrollView>
-      <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 12) + 8 }]}>
-        <PillButton
+      <View
+        style={[
+          styles.footer,
+          { backgroundColor: theme.backgroundElement, borderTopColor: theme.hairline, paddingBottom: Math.max(insets.bottom, 12) + 8 },
+        ]}>
+        <AppButton
           label={publishLabel}
           disabled={!canPublish}
           onPress={publish}
-          height={48} style={[styles.fullWidth]}
+          size="lg"
+          style={styles.fullWidth}
         />
       </View>
     </KeyboardAvoidingView>
@@ -216,7 +225,6 @@ export default function NewTopicScreen() {
 const styles = StyleSheet.create({
   page: {
     flex: 1,
-    backgroundColor: CommunityColors.cream,
   },
   scroll: {
     paddingHorizontal: 20,
@@ -240,7 +248,7 @@ const styles = StyleSheet.create({
   },
   tile: {
     width: '100%',
-    borderRadius: CommunityRadius.input,
+    borderRadius: Radius.md,
   },
   remove: {
     position: 'absolute',
@@ -248,8 +256,7 @@ const styles = StyleSheet.create({
     right: 4,
     width: 28,
     height: 28,
-    borderRadius: CommunityRadius.pill,
-    backgroundColor: CommunityColors.white,
+    borderRadius: Radius.full,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -257,17 +264,14 @@ const styles = StyleSheet.create({
     position: 'absolute',
     bottom: 4,
     alignSelf: 'center',
-    borderRadius: CommunityRadius.pill,
+    borderRadius: Radius.full,
     paddingHorizontal: 8,
     paddingVertical: 2,
-    backgroundColor: CommunityColors.white,
   },
   addTile: {
-    borderRadius: CommunityRadius.input,
+    borderRadius: Radius.md,
     borderWidth: 2,
     borderStyle: 'dashed',
-    borderColor: CommunityColors.yellow700,
-    backgroundColor: CommunityColors.yellow100,
     alignItems: 'center',
     justifyContent: 'center',
     gap: 4,
@@ -276,8 +280,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: 10,
     alignItems: 'flex-start',
-    backgroundColor: CommunityColors.blue100,
-    borderRadius: CommunityRadius.card,
+    borderRadius: Radius.card,
     paddingVertical: 12,
     paddingHorizontal: 14,
   },
@@ -302,9 +305,7 @@ const styles = StyleSheet.create({
   footer: {
     paddingHorizontal: 20,
     paddingTop: 12,
-    backgroundColor: CommunityColors.white,
     borderTopWidth: 1,
-    borderTopColor: CommunityColors.pink100,
   },
   fullWidth: {
     alignSelf: 'stretch',

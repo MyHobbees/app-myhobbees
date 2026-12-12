@@ -4,12 +4,13 @@ import { ImagePlus } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
-import { CText } from '@/components/community/c-text';
-import { FormField } from '@/components/community/form-field';
-import { InitialsAvatar } from '@/components/community/initials-avatar';
-import { PillButton } from '@/components/community/pill-button';
-import { TopBar } from '@/components/community/top-bar';
-import { CommunityColors, CommunityRadius } from '@/constants/community-style';
+import { ThemedText } from '@/components/themed-text';
+import { FormField } from '@/components/ui/form-field';
+import { Avatar } from '@/components/ui/avatar';
+import { AppButton } from '@/components/ui/app-button';
+import { TopBar } from '@/components/ui/top-bar';
+import { Palette, Radius } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
 import { ApiError, profileApi, uploadAvatar, type AppProfile } from '@/lib/api';
 import { isValidUsername, USERNAME_ERROR, validateAvatarAsset } from '@/lib/avatar';
 import { useAuthStore } from '@/stores/use-auth-store';
@@ -19,6 +20,7 @@ type PickedAvatar = { uri: string; contentType: string };
 
 export default function EditProfileScreen() {
   const router = useRouter();
+  const theme = useTheme();
   const avatarUri = useProfileStore((s) => s.avatarUri);
   const setAvatarUri = useProfileStore((s) => s.setAvatarUri);
   const authUser = useAuthStore((s) => s.user);
@@ -97,17 +99,17 @@ export default function EditProfileScreen() {
   const name = displayName || authUser?.displayName || username;
 
   return (
-    <View style={styles.page}>
+    <View style={[styles.page, { backgroundColor: theme.background }]}>
       <Stack.Screen options={{ headerShown: false }} />
       <TopBar title="Mes informations" titleSize="h4" close />
       <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
         <View style={styles.inner}>
           <View style={styles.avatarBlock}>
-            <InitialsAvatar name={name} uri={picked?.uri ?? avatarUri} size={96} color={CommunityColors.yellow500} />
-            <PillButton label="Choisir une photo" variant="secondary" icon={ImagePlus} onPress={pickAvatar} />
+            <Avatar name={name} uri={picked?.uri ?? avatarUri} size={96} color={Palette.yellow500} />
+            <AppButton label="Choisir une photo" variant="secondary" icon={ImagePlus} onPress={pickAvatar} />
           </View>
 
-          <View style={styles.card}>
+          <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
             <FormField label="Nom affiché" value={displayName} onChangeText={setDisplayName} maxLength={60} />
             <FormField
               label="Pseudo dans la ruche"
@@ -121,16 +123,17 @@ export default function EditProfileScreen() {
           </View>
 
           {error ? (
-            <CText variant="small" color={CommunityColors.red700}>
+            <ThemedText type="small" color={theme.brandDeep}>
               {error}
-            </CText>
+            </ThemedText>
           ) : null}
 
-          <PillButton
+          <AppButton
             label={saving ? 'Enregistrement…' : 'Enregistrer'}
             onPress={save}
             disabled={saving}
-            height={48} style={[styles.save]}
+            size="lg"
+            style={styles.save}
           />
         </View>
       </ScrollView>
@@ -141,7 +144,6 @@ export default function EditProfileScreen() {
 const styles = StyleSheet.create({
   page: {
     flex: 1,
-    backgroundColor: CommunityColors.cream,
   },
   scroll: {
     paddingHorizontal: 20,
@@ -158,8 +160,7 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   card: {
-    backgroundColor: CommunityColors.white,
-    borderRadius: CommunityRadius.card,
+    borderRadius: Radius.card,
     padding: 16,
     gap: 14,
   },

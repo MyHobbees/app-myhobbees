@@ -1,11 +1,12 @@
+import type { ToneName } from '@/constants/theme';
 import type { AppNotification, NotificationType } from '@/lib/notifications-api';
+import { themeById } from '@/lib/theme-style';
 import { timeAgo } from '@/lib/utils';
 
 export type AccentKey = 'pink' | 'blue' | 'yellow' | 'green';
-export type TagTone = 'pink' | 'blue' | 'yellow';
+export type TagTone = ToneName;
 
 const ACCENTS: AccentKey[] = ['pink', 'blue', 'yellow', 'green'];
-const TAG_TONES: TagTone[] = ['pink', 'blue', 'yellow'];
 
 function hashOf(seed: string): number {
   let hash = 0;
@@ -18,7 +19,7 @@ export function accentKeyFor(seed: string | null | undefined): AccentKey {
 }
 
 export function tagToneFor(theme: string | null | undefined): TagTone {
-  return TAG_TONES[hashOf(theme ?? '') % TAG_TONES.length];
+  return themeById(theme ?? '').tone;
 }
 
 export function tagLabel(name: string): string {

@@ -8,17 +8,14 @@ import {
 } from 'expo-router/ui';
 import { House, MessagesSquare, SquarePlay, User, type LucideIcon } from 'lucide-react-native';
 import { Children } from 'react';
-import { Image, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
-import { NotificationsBell } from './notifications-bell';
+import { DesktopNavLink, DesktopProfileLink, DesktopTopBarFrame } from './desktop-top-bar';
 import { ThemedText } from './themed-text';
 
 import { Control, Palette, Radius, Spacing, TabBarHeight } from '@/constants/theme';
 import { useIsDesktop } from '@/hooks/use-is-desktop';
 import { useTheme } from '@/hooks/use-theme';
-import { DESKTOP_MAX_WIDTH } from '@/lib/layout';
-
-type PressState = { pressed: boolean; hovered?: boolean };
 
 export default function AppTabs() {
   const desktop = useIsDesktop();
@@ -27,20 +24,20 @@ export default function AppTabs() {
     return (
       <Tabs style={styles.root}>
         <TabList asChild>
-          <DesktopTopBar>
+          <DesktopTabsBar>
             <TabTrigger name="index" href="/" asChild>
-              <DesktopTabLink>Accueil</DesktopTabLink>
+              <DesktopNavLink>Accueil</DesktopNavLink>
             </TabTrigger>
             <TabTrigger name="tutos" href="/tutos" asChild>
-              <DesktopTabLink>Tutos</DesktopTabLink>
+              <DesktopNavLink>Tutos</DesktopNavLink>
             </TabTrigger>
             <TabTrigger name="communaute" href="/communaute" asChild>
-              <DesktopTabLink>La ruche</DesktopTabLink>
+              <DesktopNavLink>La ruche</DesktopNavLink>
             </TabTrigger>
             <TabTrigger name="profil" href="/profil" asChild>
-              <DesktopProfileButton />
+              <DesktopProfileLink />
             </TabTrigger>
-          </DesktopTopBar>
+          </DesktopTabsBar>
         </TabList>
         <TabSlot style={styles.slot} />
       </Tabs>
@@ -97,70 +94,11 @@ export function MobileTabBar(props: TabListProps) {
   );
 }
 
-function DesktopTabLink({ children, isFocused, ...props }: TabTriggerSlotProps) {
-  const theme = useTheme();
-
-  return (
-    <Pressable
-      {...props}
-      accessibilityRole="link"
-      accessibilityState={{ selected: Boolean(isFocused) }}
-      style={({ pressed, hovered }: PressState) => [
-        styles.desktopLink,
-        isFocused && { backgroundColor: theme.brandSoft },
-        pressed && styles.pressed,
-        hovered && !isFocused && { backgroundColor: theme.surfaceYellow },
-      ]}>
-      <ThemedText
-        type={isFocused ? 'smallBold' : 'small'}
-        style={[styles.desktopLinkText, { color: theme.brandDeep }]}>
-        {children}
-      </ThemedText>
-    </Pressable>
-  );
-}
-
-function DesktopProfileButton({ isFocused, ...props }: TabTriggerSlotProps) {
-  const theme = useTheme();
-
-  return (
-    <Pressable
-      {...props}
-      accessibilityRole="link"
-      accessibilityLabel="Mon profil"
-      accessibilityState={{ selected: Boolean(isFocused) }}
-      style={({ pressed, hovered }: PressState) => [
-        styles.profileButton,
-        { backgroundColor: hovered || pressed ? theme.primaryHover : theme.primary },
-        isFocused && { borderColor: Palette.ink },
-      ]}>
-      <User size={Control.iconSize} color={Palette.ink} />
-    </Pressable>
-  );
-}
-
-function DesktopTopBar(props: TabListProps) {
-  const theme = useTheme();
+function DesktopTabsBar(props: TabListProps) {
   const items = Children.toArray(props.children);
   const profile = items.pop();
 
-  return (
-    <View
-      {...props}
-      style={[styles.topBar, { backgroundColor: theme.background, borderBottomColor: theme.border }]}>
-      <View style={styles.topBarInner}>
-        <View style={styles.brand}>
-          <Image source={require('../../assets/images/icon.png')} accessibilityLabel="" style={styles.logo} />
-          <ThemedText type="h4" style={styles.brandName}>
-            MyHobbees
-          </ThemedText>
-        </View>
-        <View style={styles.topBarLinks}>{items}</View>
-        <NotificationsBell />
-        {profile}
-      </View>
-    </View>
-  );
+  return <DesktopTopBarFrame links={items} profile={profile} />;
 }
 
 const styles = StyleSheet.create({
@@ -169,58 +107,6 @@ const styles = StyleSheet.create({
   },
   slot: {
     flex: 1,
-  },
-  topBar: {
-    width: '100%',
-    borderBottomWidth: 1,
-    alignItems: 'center',
-  },
-  topBarInner: {
-    width: '100%',
-    maxWidth: DESKTOP_MAX_WIDTH,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.two,
-    paddingVertical: Spacing.three,
-    paddingHorizontal: 24,
-  },
-  brand: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.two,
-    marginRight: Spacing.five - Spacing.two,
-  },
-  logo: {
-    width: 32,
-    height: 32,
-    borderRadius: Radius.md,
-  },
-  brandName: {
-    fontSize: 26,
-    lineHeight: 32,
-  },
-  topBarLinks: {
-    flex: 1,
-    flexDirection: 'row',
-    gap: Spacing.two,
-  },
-  desktopLink: {
-    paddingVertical: 4,
-    paddingHorizontal: 10,
-    borderRadius: Radius.sm,
-  },
-  desktopLinkText: {
-    fontSize: 16,
-    lineHeight: 24,
-  },
-  profileButton: {
-    width: Control.height,
-    height: Control.height,
-    borderRadius: Radius.sm,
-    borderWidth: 2,
-    borderColor: 'transparent',
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   mobileBar: {
     height: TabBarHeight,
@@ -242,8 +128,5 @@ const styles = StyleSheet.create({
     borderRadius: Radius.full,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  pressed: {
-    opacity: 0.7,
   },
 });

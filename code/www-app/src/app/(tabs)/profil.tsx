@@ -4,18 +4,18 @@ import { useEffect, type ReactNode } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { CText } from '@/components/community/c-text';
-import { IconButton } from '@/components/community/icon-button';
-import { InitialsAvatar } from '@/components/community/initials-avatar';
-import { PillButton } from '@/components/community/pill-button';
-import { ToggleSwitch } from '@/components/community/toggle-switch';
+import { ThemedText } from '@/components/themed-text';
+import { IconButton } from '@/components/ui/icon-button';
+import { Avatar } from '@/components/ui/avatar';
+import { AppButton } from '@/components/ui/app-button';
+import { ToggleSwitch } from '@/components/ui/toggle-switch';
 import { DifficultySelector } from '@/components/difficulty-selector';
 import { MyBoxesList } from '@/components/my-boxes-list';
 import { PushPreference } from '@/components/push-opt-in';
 import { BadgeIcon } from '@/components/ui/badge-medal';
-import { BottomTabInset } from '@/constants/theme';
-import { CommunityAccents, CommunityColors, CommunityFonts, CommunityRadius } from '@/constants/community-style';
+import { BottomTabInset, Fonts, Palette, Radius, Tones } from '@/constants/theme';
 import { useIsDesktop } from '@/hooks/use-is-desktop';
+import { useTheme } from '@/hooks/use-theme';
 import { profileApi } from '@/lib/api';
 import { accentKeyFor } from '@/lib/community';
 import { DESKTOP_MAX_WIDTH } from '@/lib/layout';
@@ -33,9 +33,10 @@ const notificationToggles: { key: PreferenceKey; label: string; hint: string }[]
 ];
 
 function Card({ title, desktop, children }: { title?: string; desktop: boolean; children: ReactNode }) {
+  const theme = useTheme();
   return (
-    <View style={[styles.card, desktop && styles.cardDesktop]}>
-      {title ? <CText variant={desktop ? 'h4' : 'h5'}>{title}</CText> : null}
+    <View style={[styles.card, desktop && styles.cardDesktop, { backgroundColor: theme.backgroundElement }]}>
+      {title ? <ThemedText type={desktop ? 'h4' : 'h5'}>{title}</ThemedText> : null}
       {children}
     </View>
   );
@@ -44,6 +45,7 @@ function Card({ title, desktop, children }: { title?: string; desktop: boolean; 
 export default function ProfileScreen() {
   const router = useRouter();
   const desktop = useIsDesktop();
+  const theme = useTheme();
   const insets = useSafeAreaInsets();
   const authUser = useAuthStore((s) => s.user);
   const avatarUri = useProfileStore((s) => s.avatarUri);
@@ -86,37 +88,37 @@ export default function ProfileScreen() {
 
   const avatar = (size: number) => (
     <View>
-      <InitialsAvatar name={name} uri={avatarUri} size={size} color={CommunityColors.yellow500} />
+      <Avatar name={name} uri={avatarUri} size={size} color={Palette.yellow500} />
       <IconButton
         icon={Pencil}
         tone="blue"
         label="Modifier mon avatar"
         onPress={edit}
-        style={[styles.avatarEdit, desktop && styles.avatarEditDesktop]}
+        style={[styles.avatarEdit, desktop && styles.avatarEditDesktop, { borderColor: theme.background }]}
       />
     </View>
   );
 
   const identity = (
-    <View style={[styles.identity, desktop && styles.identityDesktop]}>
+    <View style={[styles.identity, desktop && styles.identityDesktop, desktop && { backgroundColor: theme.background }]}>
       {avatar(desktop ? 120 : 96)}
       <View style={styles.centerText}>
-        <CText variant={desktop ? 'h4' : 'h4'} style={styles.centered}>
+        <ThemedText type={desktop ? 'h4' : 'h4'} style={styles.centered}>
           {name}
-        </CText>
-        <CText variant="small" style={styles.centered}>
+        </ThemedText>
+        <ThemedText type="small" style={styles.centered}>
           {handle}
-        </CText>
+        </ThemedText>
       </View>
       <View style={styles.stats}>
         {stats.map((stat) => (
-          <View key={stat.label} style={styles.stat}>
-            <CText variant={desktop ? 'h4' : 'h5'} style={[styles.centered, styles.statValue]}>
+          <View key={stat.label} style={[styles.stat, { backgroundColor: theme.backgroundElement }]}>
+            <ThemedText type={desktop ? 'h4' : 'h5'} style={[styles.centered, styles.statValue]}>
               {stat.value}
-            </CText>
-            <CText variant="caption" style={styles.centered}>
+            </ThemedText>
+            <ThemedText type="caption" style={styles.centered}>
               {stat.label}
-            </CText>
+            </ThemedText>
           </View>
         ))}
       </View>
@@ -125,27 +127,27 @@ export default function ProfileScreen() {
 
   const badgesBlock = (
     <>
-      <CText variant="h5">
+      <ThemedText type="h5">
         Mes badges{badges.length > 0 ? ` · ${unlocked} sur ${badges.length}` : ''}
-      </CText>
+      </ThemedText>
       {badges.length === 0 ? (
-        <CText variant="small">Tes badges apparaîtront ici au fil de tes créations.</CText>
+        <ThemedText type="small">Tes badges apparaîtront ici au fil de tes créations.</ThemedText>
       ) : (
         <View style={styles.badgeGrid}>
           {badges.map((badge) => (
             <View key={badge.id} style={styles.badgeCell}>
               {badge.unlocked ? (
-                <View style={[styles.badgeCircle, { backgroundColor: CommunityAccents[accentKeyFor(badge.id)] }]}>
-                  <BadgeIcon badgeId={badge.id} size={24} color={CommunityColors.ink} />
+                <View style={[styles.badgeCircle, { backgroundColor: Tones[accentKeyFor(badge.id)].fill }]}>
+                  <BadgeIcon badgeId={badge.id} size={24} color={Palette.ink} />
                 </View>
               ) : (
-                <View style={[styles.badgeCircle, styles.badgeLocked]}>
-                  <Lock size={20} color={CommunityColors.ink} />
+                <View style={[styles.badgeCircle, styles.badgeLocked, { backgroundColor: theme.backgroundElement }]}>
+                  <Lock size={20} color={theme.text} />
                 </View>
               )}
-              <CText variant="caption" style={styles.centered} numberOfLines={2}>
+              <ThemedText type="caption" style={styles.centered} numberOfLines={2}>
                 {badge.title}
-              </CText>
+              </ThemedText>
             </View>
           ))}
         </View>
@@ -164,32 +166,32 @@ export default function ProfileScreen() {
       <View style={styles.infoGrid}>
         {infoRows.map((row) => (
           <View key={row.label} style={styles.infoCell}>
-            <CText variant="caption">{row.label}</CText>
-            <CText variant="bodyStrong">{row.value || '—'}</CText>
+            <ThemedText type="caption">{row.label}</ThemedText>
+            <ThemedText type="defaultBold">{row.value || '—'}</ThemedText>
           </View>
         ))}
       </View>
       <View style={styles.actionEnd}>
-        <PillButton label="Modifier mes informations" onPress={edit} />
+        <AppButton label="Modifier mes informations" onPress={edit} />
       </View>
     </Card>
   ) : (
-    <View style={styles.card}>
-      <CText variant="h5" style={styles.infoTitle}>
+    <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
+      <ThemedText type="h5" style={styles.infoTitle}>
         Mes informations
-      </CText>
+      </ThemedText>
       {infoRows.map((row, index) => (
         <Pressable
           key={row.label}
           accessibilityRole={row.label === 'E-mail' ? undefined : 'button'}
           disabled={row.label === 'E-mail'}
           onPress={edit}
-          style={[styles.infoRow, index < infoRows.length - 1 && styles.infoRowBorder]}>
+          style={[styles.infoRow, index < infoRows.length - 1 && { borderBottomWidth: 1, borderBottomColor: theme.hairline }]}>
           <View style={styles.grow}>
-            <CText variant="caption">{row.label}</CText>
-            <CText variant="smallStrong">{row.value || '—'}</CText>
+            <ThemedText type="caption">{row.label}</ThemedText>
+            <ThemedText type="smallBold">{row.value || '—'}</ThemedText>
           </View>
-          {row.label === 'E-mail' ? null : <ChevronRight size={20} color={CommunityColors.ink} />}
+          {row.label === 'E-mail' ? null : <ChevronRight size={20} color={theme.text} />}
         </Pressable>
       ))}
     </View>
@@ -201,8 +203,8 @@ export default function ProfileScreen() {
         {notificationToggles.map(({ key, label, hint }) => (
           <View key={key} style={styles.toggleRow}>
             <View style={styles.grow}>
-              <CText variant={desktop ? 'bodyStrong' : 'smallStrong'}>{label}</CText>
-              <CText variant={desktop ? 'small' : 'caption'}>{hint}</CText>
+              <ThemedText type={desktop ? 'defaultBold' : 'smallBold'}>{label}</ThemedText>
+              <ThemedText type={desktop ? 'small' : 'caption'}>{hint}</ThemedText>
             </View>
             <ToggleSwitch
               label={label}
@@ -214,15 +216,15 @@ export default function ProfileScreen() {
         ))}
         <PushPreference />
       </View>
-      <CText variant="caption">Les avis de modération sont toujours envoyés.</CText>
+      <ThemedText type="caption">Les avis de modération sont toujours envoyés.</ThemedText>
     </Card>
   );
 
   const difficulty = (
     <Card title="Difficulté de ma prochaine box" desktop={desktop}>
-      <CText variant={desktop ? 'body' : 'small'}>
+      <ThemedText type={desktop ? 'default' : 'small'}>
         Tes box suivent ton parcours automatiquement. Tu peux choisir un autre niveau pour ta prochaine expédition.
-      </CText>
+      </ThemedText>
       <DifficultySelector />
     </Card>
   );
@@ -235,7 +237,7 @@ export default function ProfileScreen() {
 
   if (desktop) {
     return (
-      <ScrollView style={styles.desktopPage} contentContainerStyle={styles.desktopContent}>
+      <ScrollView style={{ backgroundColor: theme.surfacePink }} contentContainerStyle={styles.desktopContent}>
         <View style={styles.desktopInner}>
           <View style={styles.aside}>
             {identity}
@@ -255,8 +257,12 @@ export default function ProfileScreen() {
   const bottom = Platform.OS === 'ios' ? 32 : BottomTabInset + insets.bottom + 32;
 
   return (
-    <ScrollView style={styles.mobilePage} contentContainerStyle={{ paddingBottom: bottom }}>
-      <View style={[styles.mobileHeader, { paddingTop: Platform.OS === 'web' ? 32 : insets.top + 16 }]}>{identity}</View>
+    <ScrollView style={[styles.mobilePage, { backgroundColor: theme.surfacePink }]} contentContainerStyle={{ paddingBottom: bottom }}>
+      <View
+        style={[
+          styles.mobileHeader,
+          { backgroundColor: theme.background, paddingTop: Platform.OS === 'web' ? 32 : insets.top + 16 },
+        ]}>{identity}</View>
       <View style={styles.mobileBody}>
         {difficulty}
         <View style={styles.badgesMobile}>{badgesBlock}</View>
@@ -281,10 +287,8 @@ const styles = StyleSheet.create({
   },
   mobilePage: {
     flex: 1,
-    backgroundColor: CommunityColors.pink100,
   },
   mobileHeader: {
-    backgroundColor: CommunityColors.cream,
     paddingHorizontal: 20,
     paddingBottom: 20,
   },
@@ -301,8 +305,7 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   identityDesktop: {
-    backgroundColor: CommunityColors.cream,
-    borderRadius: CommunityRadius.cardLg,
+    borderRadius: Radius.xl,
     paddingVertical: 28,
     paddingHorizontal: 20,
     gap: 12,
@@ -311,9 +314,8 @@ const styles = StyleSheet.create({
     position: 'absolute',
     right: -4,
     bottom: -4,
-    borderRadius: CommunityRadius.pill,
+    borderRadius: Radius.full,
     borderWidth: 3,
-    borderColor: CommunityColors.cream,
   },
   avatarEditDesktop: {
     right: 0,
@@ -327,22 +329,20 @@ const styles = StyleSheet.create({
   },
   stat: {
     flex: 1,
-    backgroundColor: CommunityColors.white,
-    borderRadius: CommunityRadius.card,
+    borderRadius: Radius.card,
     paddingVertical: 10,
     paddingHorizontal: 4,
   },
   statValue: {
-    fontFamily: CommunityFonts.display,
+    fontFamily: Fonts.heading,
   },
   card: {
-    backgroundColor: CommunityColors.white,
     borderRadius: 20,
     padding: 16,
     gap: 12,
   },
   cardDesktop: {
-    borderRadius: CommunityRadius.cardLg,
+    borderRadius: Radius.xl,
     padding: 24,
     gap: 14,
   },
@@ -360,15 +360,14 @@ const styles = StyleSheet.create({
   badgeCircle: {
     width: 52,
     height: 52,
-    borderRadius: CommunityRadius.pill,
+    borderRadius: Radius.full,
     alignItems: 'center',
     justifyContent: 'center',
   },
   badgeLocked: {
-    backgroundColor: CommunityColors.white,
     borderWidth: 2,
     borderStyle: 'dashed',
-    borderColor: CommunityColors.brown300,
+    borderColor: Palette.brown300,
   },
   infoTitle: {
     marginTop: 4,
@@ -378,10 +377,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 10,
     paddingVertical: 12,
-  },
-  infoRowBorder: {
-    borderBottomWidth: 1,
-    borderBottomColor: CommunityColors.pink100,
   },
   infoGrid: {
     flexDirection: 'row',
@@ -402,10 +397,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 12,
     paddingVertical: 10,
-  },
-  desktopPage: {
-    flex: 1,
-    backgroundColor: CommunityColors.cream,
   },
   desktopContent: {
     alignItems: 'center',

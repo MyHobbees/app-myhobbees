@@ -3,17 +3,21 @@ import { useState } from 'react';
 import { Modal, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { CText } from '@/components/community/c-text';
-import { CInput } from '@/components/community/form-field';
-import { IconButton } from '@/components/community/icon-button';
-import { PillButton } from '@/components/community/pill-button';
-import { CommunityColors, CommunityRadius } from '@/constants/community-style';
+import { ThemedText } from '@/components/themed-text';
+import { AppInput } from '@/components/ui/app-input';
+import { IconButton } from '@/components/ui/icon-button';
+import { AppButton } from '@/components/ui/app-button';
+import { Badge } from '@/components/ui/badge';
+import { Palette, Radius } from '@/constants/theme';
 import { useIsDesktop } from '@/hooks/use-is-desktop';
+import { useTheme } from '@/hooks/use-theme';
 import { ratingWord } from '@/lib/community';
 
 type RatingModalProps = {
   visible: boolean;
   boxTitle: string;
+  boxCompleted?: boolean;
+  rewards?: { xp: number; badges: string[] };
   title?: string;
   initialStars?: number;
   initialComment?: string;
@@ -32,7 +36,9 @@ export function RatingModal({ visible, onClose, ...sheet }: RatingModalProps) {
 
 function RatingSheet({
   boxTitle,
-  title = 'Tutoriel terminé, bravo !',
+  boxCompleted,
+  rewards,
+  title = boxCompleted ? 'Bravo, box terminée !' : 'Tutoriel terminé, bravo !',
   initialStars = 0,
   initialComment = '',
   onSubmit,
@@ -40,6 +46,7 @@ function RatingSheet({
 }: Omit<RatingModalProps, 'visible'>) {
   const desktop = useIsDesktop();
   const insets = useSafeAreaInsets();
+  const theme = useTheme();
   const [stars, setStars] = useState(initialStars);
   const [comment, setComment] = useState(initialComment);
   const [submitted, setSubmitted] = useState(false);
@@ -59,7 +66,10 @@ function RatingSheet({
     }
   }
 
-  const sheetStyle = desktop ? styles.dialog : [styles.sheet, { paddingBottom: Math.max(insets.bottom, 12) + 24 }];
+  const sheetStyle = [
+    desktop ? styles.dialog : [styles.sheet, { paddingBottom: Math.max(insets.bottom, 12) + 24 }],
+    { backgroundColor: theme.backgroundElement },
+  ];
   const starSize = desktop ? 40 : 38;
 
   return (
@@ -71,37 +81,45 @@ function RatingSheet({
             <IconButton icon={X} tone="cream" label="Fermer" onPress={onClose} />
           </View>
         ) : (
-          <View style={styles.handle} />
+          <View style={[styles.handle, { backgroundColor: theme.border }]} />
         )}
 
         {submitted ? (
           <>
             <View style={[styles.medal, desktop && styles.medalDesktop]}>
-              <PartyPopper size={desktop ? 40 : 36} color={CommunityColors.ink} />
+              <PartyPopper size={desktop ? 40 : 36} color={Palette.ink} />
             </View>
-            <CText variant={desktop ? 'h3' : 'h4'} style={styles.center}>
+            <ThemedText type={desktop ? 'subtitle' : 'h4'} style={styles.center}>
               Merci !
-            </CText>
-            <CText variant="small" style={styles.center}>
+            </ThemedText>
+            <ThemedText type="small" style={styles.center}>
               Ton avis nous aide à composer les prochaines box.
-            </CText>
-            <PillButton label="Fermer" onPress={onClose} height={48} style={[styles.fullWidth]} />
+            </ThemedText>
+            <AppButton label="Fermer" onPress={onClose} size="lg" style={[styles.fullWidth]} />
           </>
         ) : (
           <>
             <View style={styles.head}>
               <View style={[styles.medal, desktop && styles.medalDesktop]}>
-                <Trophy size={desktop ? 40 : 36} color={CommunityColors.ink} />
+                <Trophy size={desktop ? 40 : 36} color={Palette.ink} />
               </View>
-              <CText variant={desktop ? 'h3' : 'h4'} style={styles.center}>
+              <ThemedText type={desktop ? 'subtitle' : 'h4'} style={styles.center}>
                 {title}
-              </CText>
+              </ThemedText>
+              {rewards && (rewards.xp > 0 || rewards.badges.length > 0) ? (
+                <View style={styles.rewards}>
+                  {rewards.xp > 0 ? <Badge label={`+${rewards.xp} points`} tone="blue" /> : null}
+                  {rewards.badges.map((badge) => (
+                    <Badge key={badge} label={`Badge ${badge} débloqué`} tone="pink" />
+                  ))}
+                </View>
+              ) : null}
             </View>
 
             <View style={styles.ratingBlock}>
-              <CText variant={desktop ? 'h5' : 'h5'} style={styles.center}>
+              <ThemedText type={desktop ? 'h5' : 'h5'} style={styles.center}>
                 Qu’as-tu pensé de la box {boxTitle} ?
-              </CText>
+              </ThemedText>
               <View accessibilityRole="radiogroup" style={styles.stars}>
                 {[1, 2, 3, 4, 5].map((star) => (
                   <Pressable
@@ -113,54 +131,55 @@ function RatingSheet({
                     style={styles.star}>
                     <Star
                       size={starSize}
-                      color={CommunityColors.yellow700}
-                      fill={star <= stars ? CommunityColors.yellow500 : 'none'}
+                      color={Palette.yellow700}
+                      fill={star <= stars ? Palette.yellow500 : 'none'}
                       strokeWidth={1.75}
                     />
                   </Pressable>
                 ))}
               </View>
-              <CText variant="small" style={styles.word}>
+              <ThemedText type="small" style={styles.word}>
                 {ratingWord(stars)}
-              </CText>
+              </ThemedText>
             </View>
 
             <View style={styles.commentBlock}>
-              <CText variant="smallStrong">Ton commentaire (facultatif)</CText>
-              <CInput
+              <ThemedText type="smallBold">Ton commentaire (facultatif)</ThemedText>
+              <AppInput
                 value={comment}
                 onChangeText={setComment}
                 placeholder="Ce que tu as aimé, ce qui t’a posé problème…"
                 multiline
                 tone="cream"
-                radius={CommunityRadius.card}
+                radius={Radius.card}
                 style={styles.comment}
               />
             </View>
 
             {error ? (
-              <CText variant="small" color={CommunityColors.red700} style={styles.center}>
+              <ThemedText type="small" color={theme.brandDeep} style={styles.center}>
                 {error}
-              </CText>
+              </ThemedText>
             ) : null}
 
             {desktop ? (
               <View style={styles.desktopActions}>
-                <PillButton label="Plus tard" variant="outline" onPress={onClose} />
-                <PillButton label="Envoyer mon avis" disabled={stars === 0 || sending} onPress={() => void submit()} />
+                <AppButton label="Plus tard" variant="outline" onPress={onClose} />
+                <AppButton label="Envoyer mon avis" disabled={stars === 0 || sending} onPress={() => void submit()} />
               </View>
             ) : (
               <View style={styles.mobileActions}>
-                <PillButton
+                <AppButton
                   label="Envoyer mon avis"
                   disabled={stars === 0 || sending}
                   onPress={() => void submit()}
-                  height={48} style={[styles.fullWidth]}
+                  size="lg"
+                  style={styles.fullWidth}
                 />
                 <Pressable accessibilityRole="button" onPress={onClose} hitSlop={8} style={styles.later}>
-                  <CText variant="smallStrong" color={CommunityColors.red700}>
+                  <ThemedText type="smallBold" color={theme.brandDeep}>
                     Plus tard
-                  </CText>
+                  </ThemedText>
                 </Pressable>
               </View>
             )}
@@ -174,7 +193,7 @@ function RatingSheet({
 const styles = StyleSheet.create({
   backdrop: {
     flex: 1,
-    backgroundColor: CommunityColors.backdrop,
+    backgroundColor: 'rgba(0,0,0,0.5)',
   },
   backdropMobile: {
     justifyContent: 'flex-end',
@@ -185,9 +204,8 @@ const styles = StyleSheet.create({
     padding: 24,
   },
   sheet: {
-    backgroundColor: CommunityColors.white,
-    borderTopLeftRadius: CommunityRadius.sheet,
-    borderTopRightRadius: CommunityRadius.sheet,
+    borderTopLeftRadius: Radius.sheet,
+    borderTopRightRadius: Radius.sheet,
     paddingTop: 12,
     paddingHorizontal: 24,
     gap: 18,
@@ -196,8 +214,7 @@ const styles = StyleSheet.create({
   dialog: {
     width: '100%',
     maxWidth: 520,
-    backgroundColor: CommunityColors.white,
-    borderRadius: CommunityRadius.sheet,
+    borderRadius: Radius.sheet,
     paddingTop: 36,
     paddingBottom: 32,
     paddingHorizontal: 40,
@@ -212,18 +229,23 @@ const styles = StyleSheet.create({
   handle: {
     width: 40,
     height: 4,
-    borderRadius: CommunityRadius.pill,
-    backgroundColor: CommunityColors.pink500,
+    borderRadius: Radius.full,
   },
   head: {
     alignItems: 'center',
     gap: 10,
   },
+  rewards: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    gap: 6,
+  },
   medal: {
     width: 72,
     height: 72,
-    borderRadius: CommunityRadius.pill,
-    backgroundColor: CommunityColors.yellow500,
+    borderRadius: Radius.full,
+    backgroundColor: Palette.yellow500,
     alignItems: 'center',
     justifyContent: 'center',
   },

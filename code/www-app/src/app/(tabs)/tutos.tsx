@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { Download, Info } from 'lucide-react-native';
+import { Check, Download, Info } from 'lucide-react-native';
 import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
@@ -9,6 +9,7 @@ import {
   CatalogueLoading,
   CatalogueLocked,
 } from '@/components/catalogue-state';
+import { NotificationsBell } from '@/components/notifications-bell';
 import { ResponsiveGrid } from '@/components/responsive-grid';
 import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
@@ -97,12 +98,15 @@ export default function TutosScreen() {
         <ThemedText type="h4" accessibilityRole="header">
           Les tutos
         </ThemedText>
-        <IconButton
-          icon={Download}
-          label="Mes téléchargements"
-          tone="blue"
-          onPress={() => router.push('/telechargements')}
-        />
+        <View style={styles.mobileActions}>
+          <IconButton
+            icon={Download}
+            label="Mes téléchargements"
+            tone="blue"
+            onPress={() => router.push('/telechargements')}
+          />
+          <NotificationsBell />
+        </View>
       </View>
       {search}
       {unlocked && (
@@ -134,7 +138,7 @@ export default function TutosScreen() {
           {status === 'error' && <CatalogueError message={error} onRetry={load} />}
 
           <Card tone="yellow" radius={16} padding={0} style={styles.banner}>
-            <Info size={20} color={theme.text} />
+            {desktop ? <Info size={20} color={theme.text} /> : <Check size={20} color={theme.text} />}
             <ThemedText type="small" style={styles.bannerText}>
               {desktop && offlineRecords.length > 0
                 ? `Télécharge un tuto pour le regarder sans connexion. ${offlineRecords.length} tuto${offlineRecords.length > 1 ? 's' : ''} · ${formatBytes(offlineSize)} déjà téléchargés.`
@@ -166,6 +170,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+  },
+  mobileActions: {
+    flexDirection: 'row',
+    gap: Spacing.two,
   },
   chipsRow: {
     gap: Spacing.two,

@@ -4,12 +4,12 @@ import type { ReactNode } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { CText } from '@/components/community/c-text';
-import { IconButton } from '@/components/community/icon-button';
+import { ThemedText } from '@/components/themed-text';
+import { IconButton } from '@/components/ui/icon-button';
 
 type TopBarProps = {
   title: string;
-  titleSize?: 'h5' | 'h4' | 'title';
+  titleSize?: 'h5' | 'h4' | 'h6';
   close?: boolean;
   right?: ReactNode;
 };
@@ -27,9 +27,9 @@ export function TopBar({ title, titleSize = 'h5', close, right }: TopBarProps) {
         label={close ? 'Fermer' : 'Retour'}
         onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
       />
-      <CText variant={titleSize} style={styles.title} numberOfLines={1}>
+      <ThemedText type={titleSize} style={styles.title} numberOfLines={1}>
         {title}
-      </CText>
+      </ThemedText>
       {right}
     </View>
   );

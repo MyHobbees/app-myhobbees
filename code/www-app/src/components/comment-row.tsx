@@ -2,9 +2,9 @@ import { Image } from 'expo-image';
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { CText } from '@/components/community/c-text';
-import { InitialsAvatar } from '@/components/community/initials-avatar';
-import { CommunityColors } from '@/constants/community-style';
+import { ThemedText } from '@/components/themed-text';
+import { Avatar } from '@/components/ui/avatar';
+import { useTheme } from '@/hooks/use-theme';
 import { authorName, type ForumComment } from '@/lib/forum-api';
 import { timeAgo } from '@/lib/utils';
 
@@ -21,45 +21,46 @@ type CommentRowProps = {
 export function CommentRow({
   comment,
   nested,
-  bubbleColor = CommunityColors.white,
+  bubbleColor,
   onLike,
   onReply,
   onReport,
   children,
 }: CommentRowProps) {
+  const theme = useTheme();
   const name = authorName(comment.author);
   const removed = comment.body === '';
 
   return (
     <View style={[styles.row, nested && styles.nested]}>
-      <InitialsAvatar name={name} seed={comment.author.username} size={nested ? 26 : 32} />
+      <Avatar name={name} seed={comment.author.username} size={nested ? 26 : 32} />
       <View style={styles.column}>
-        <View style={[styles.bubble, { backgroundColor: bubbleColor }, nested && styles.bubbleNested]}>
-          <CText variant="smallStrong">{name}</CText>
-          <CText variant="small" style={removed && styles.removed}>
+        <View style={[styles.bubble, { backgroundColor: bubbleColor ?? theme.backgroundElement }, nested && styles.bubbleNested]}>
+          <ThemedText type="smallBold">{name}</ThemedText>
+          <ThemedText type="small" style={removed && styles.removed}>
             {removed ? 'Commentaire supprimé' : comment.body}
-          </CText>
+          </ThemedText>
           {comment.imageUrl ? (
             <Image source={{ uri: comment.imageUrl }} style={styles.image} contentFit="cover" />
           ) : null}
         </View>
         <View style={styles.meta}>
-          <CText variant="caption">{timeAgo(comment.createdAt)}</CText>
+          <ThemedText type="caption">{timeAgo(comment.createdAt)}</ThemedText>
           <Pressable accessibilityRole="button" accessibilityLabel="J’aime" onPress={onLike} hitSlop={8}>
-            <CText variant="captionStrong" color={comment.likedByMe ? CommunityColors.red700 : CommunityColors.ink}>
+            <ThemedText type="captionBold" color={comment.likedByMe ? theme.brandDeep : theme.text}>
               {comment.likesCount} j’aime
-            </CText>
+            </ThemedText>
           </Pressable>
           {onReply ? (
             <Pressable accessibilityRole="button" onPress={onReply} hitSlop={8}>
-              <CText variant="captionStrong" color={CommunityColors.red700}>
+              <ThemedText type="captionBold" color={theme.brandDeep}>
                 Répondre
-              </CText>
+              </ThemedText>
             </Pressable>
           ) : null}
           {onReport && !removed ? (
             <Pressable accessibilityRole="button" onPress={onReport} hitSlop={8}>
-              <CText variant="caption">Signaler</CText>
+              <ThemedText type="caption">Signaler</ThemedText>
             </Pressable>
           ) : null}
         </View>

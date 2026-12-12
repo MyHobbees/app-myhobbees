@@ -60,6 +60,8 @@ export default function TutorialScreen() {
   const alreadyRated = Boolean(boxRating(localRating, box));
 
   const [ratingVisible, setRatingVisible] = useState(false);
+  const [ratingBoxCompleted, setRatingBoxCompleted] = useState(false);
+  const [ratingRewards, setRatingRewards] = useState<{ xp: number; badges: string[] }>({ xp: 0, badges: [] });
   const [stepError, setStepError] = useState<string | null>(null);
 
   const [attempt, setAttempt] = useState(0);
@@ -133,7 +135,7 @@ export default function TutorialScreen() {
 
   if (loading && !tutorial) {
     return (
-      <Screen withTabInset={false}>
+      <Screen withTabInset={false} topNav>
         <CatalogueLoading />
       </Screen>
     );
@@ -141,7 +143,7 @@ export default function TutorialScreen() {
 
   if (failure?.status === 403) {
     return (
-      <Screen withTabInset={false}>
+      <Screen withTabInset={false} topNav>
         <CatalogueLocked />
       </Screen>
     );
@@ -149,7 +151,7 @@ export default function TutorialScreen() {
 
   if (failure?.status === 404) {
     return (
-      <Screen withTabInset={false}>
+      <Screen withTabInset={false} topNav>
         <ThemedText type="small" themeColor="textSecondary">
           Tutoriel introuvable.
         </ThemedText>
@@ -160,7 +162,7 @@ export default function TutorialScreen() {
 
   if (!tutorial || failure) {
     return (
-      <Screen withTabInset={false}>
+      <Screen withTabInset={false} topNav>
         <CatalogueError message={failure?.message} onRetry={retry} />
       </Screen>
     );
@@ -172,6 +174,7 @@ export default function TutorialScreen() {
   const position = Math.max(1, boxTutorials.findIndex((t) => t.id === tutorial.id) + 1);
   const firstOpenStep = tutorial.steps.find((step) => !stepsDone.includes(String(step.id)));
   const boxDone = boxTutorials.filter((t) => t.id !== tutorial.id && tutorialProgress(allStepsDone, String(t.id)) >= 1).length;
+  const finalStep = stepsDone.length === tutorial.steps.length - 1 && boxDone === Math.max(boxTutorials.length - 1, 0);
 
   async function onCompleteStep(stepId: string) {
     setStepError(null);
@@ -185,6 +188,8 @@ export default function TutorialScreen() {
 
   function onCloseCelebration() {
     const completed = celebration?.tutorialCompleted;
+    setRatingBoxCompleted(Boolean(celebration?.boxCompleted));
+    setRatingRewards({ xp: celebration?.xpGained ?? 0, badges: celebration?.newBadges.map((badge) => badge.title) ?? [] });
     dismissCelebration();
     if (completed && !alreadyRated) {
       setTimeout(() => setRatingVisible(true), 350);
@@ -193,7 +198,7 @@ export default function TutorialScreen() {
 
   const topBar = (
     <View style={styles.topBar}>
-      <IconButton icon={ArrowLeft} label="Retour" tone="white" onPress={() => router.back()} />
+      {!desktop && <IconButton icon={ArrowLeft} label="Retour" tone="white" onPress={() => router.back()} />}
       {desktop ? (
         <View style={styles.breadcrumb}>
           <Pressable accessibilityRole="link" onPress={() => router.push('/tutos')}>
@@ -335,7 +340,7 @@ export default function TutorialScreen() {
       )}
       {firstOpenStep && (
         <AppButton
-          label={stepsDone.length === tutorial.steps.length - 1 ? 'Valider l’étape finale' : 'Valider l’étape'}
+          label={finalStep ? 'Valider l’étape finale' : 'Valider l’étape'}
           onPress={() => onCompleteStep(String(firstOpenStep.id))}
         />
       )}
@@ -430,7 +435,7 @@ export default function TutorialScreen() {
   );
 
   return (
-    <Screen withTabInset={false} background={desktop ? 'pink' : 'cream'}>
+    <Screen withTabInset={false} topNav>
       {topBar}
       <ResponsiveColumns sideWidth={360}>
         <View style={styles.main}>
@@ -460,6 +465,8 @@ export default function TutorialScreen() {
       <RatingModal
         visible={ratingVisible}
         boxTitle={box?.name ?? tutorial.title}
+        boxCompleted={ratingBoxCompleted}
+        rewards={ratingRewards}
         onSubmit={(stars, comment) => (box ? rateBox(String(box.id), stars, comment) : Promise.resolve())}
         onClose={() => setRatingVisible(false)}
       />

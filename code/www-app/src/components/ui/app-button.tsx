@@ -11,6 +11,7 @@ type AppButtonProps = {
   variant?: 'primary' | 'secondary' | 'outline' | 'ghost';
   disabled?: boolean;
   small?: boolean;
+  size?: 'md' | 'lg' | 'xl';
   icon?: LucideIcon;
   fillIcon?: boolean;
   style?: StyleProp<ViewStyle>;
@@ -24,6 +25,7 @@ export function AppButton({
   variant = 'primary',
   disabled,
   small,
+  size = 'md',
   icon: Icon,
   fillIcon,
   style,
@@ -50,6 +52,7 @@ export function AppButton({
       style={({ pressed, hovered }: PressState) => [
         styles.base,
         small && styles.small,
+        size !== 'md' && { minHeight: size === 'lg' ? 48 : 52 },
         {
           backgroundColor: hovered || pressed ? hover : variant === 'ghost' ? 'transparent' : rest,
           borderColor: variant === 'outline' || variant === 'ghost' ? theme.outline : 'transparent',
@@ -57,8 +60,8 @@ export function AppButton({
         disabled && styles.disabled,
         style,
       ]}>
-      {Icon && <Icon size={Control.buttonIconSize} color={labelColor} fill={fillIcon ? labelColor : 'none'} />}
-      <ThemedText type="small" style={{ color: labelColor }}>
+      {Icon && <Icon size={size === 'md' ? Control.buttonIconSize : 18} color={labelColor} fill={fillIcon ? labelColor : 'none'} />}
+      <ThemedText type={size === 'md' ? 'small' : 'defaultBold'} style={{ color: labelColor }}>
         {label}
       </ThemedText>
     </Pressable>

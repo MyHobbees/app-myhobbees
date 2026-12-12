@@ -57,7 +57,7 @@ export default function DownloadsScreen() {
   );
 
   return (
-    <Screen withTabInset={false} background="blue" header={header}>
+    <Screen withTabInset={false} background="blue" header={header} topNav>
       {!online && (
         <Card tone="yellow" radius={Radius.card} padding={0} style={styles.offlineBanner}>
           <WifiOff size={20} color={theme.text} />

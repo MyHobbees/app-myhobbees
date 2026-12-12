@@ -43,5 +43,6 @@ const styles = StyleSheet.create({
     borderRadius: Radius.full,
     borderWidth: 1,
     justifyContent: 'center',
+    flexShrink: 0,
   },
 });

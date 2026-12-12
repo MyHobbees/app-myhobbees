@@ -2,14 +2,16 @@ import { useFocusEffect } from 'expo-router';
 import { useCallback } from 'react';
 import { Alert, Linking, StyleSheet, Text, View } from 'react-native';
 
-import { CText } from '@/components/community/c-text';
-import { PillButton } from '@/components/community/pill-button';
-import { CommunityColors, CommunityRadius } from '@/constants/community-style';
+import { ThemedText } from '@/components/themed-text';
+import { AppButton } from '@/components/ui/app-button';
+import { Radius } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
 import { isTrackable, shipmentStatusLabel } from '@/lib/shipments';
 import { themeById } from '@/lib/theme-style';
 import { useShipments } from '@/stores/use-shipments-store';
 
 export function MyBoxesList() {
+  const theme = useTheme();
   const { data, status, error, load } = useShipments();
   useFocusEffect(
     useCallback(() => {
@@ -21,16 +23,16 @@ export function MyBoxesList() {
     if (status === 'error') {
       return (
         <View style={styles.list}>
-          <CText variant="small">{error ?? 'Chargement impossible'}</CText>
-          <PillButton label="Réessayer" variant="secondary" onPress={load} style={styles.retry} />
+          <ThemedText type="small">{error ?? 'Chargement impossible'}</ThemedText>
+          <AppButton label="Réessayer" variant="secondary" onPress={load} style={styles.retry} />
         </View>
       );
     }
-    return <CText variant="small">Chargement…</CText>;
+    return <ThemedText type="small">Chargement…</ThemedText>;
   }
 
   if (data.shipments.length === 0) {
-    return <CText variant="small">Aucune box commandée pour le moment.</CText>;
+    return <ThemedText type="small">Aucune box commandée pour le moment.</ThemedText>;
   }
 
   return (
@@ -39,15 +41,15 @@ export function MyBoxesList() {
         const boxTheme = themeById(shipment.box.theme);
         return (
           <View key={shipment.id} style={styles.item}>
-            <View style={styles.emojiWrap}>
+            <View style={[styles.emojiWrap, { backgroundColor: theme.surfaceBlue }]}>
               <Text style={styles.emoji}>{boxTheme.emoji}</Text>
             </View>
             <View style={styles.texts}>
-              <CText variant="smallStrong">{shipment.box.name}</CText>
-              <CText variant="caption">{shipmentStatusLabel(shipment)}</CText>
+              <ThemedText type="smallBold">{shipment.box.name}</ThemedText>
+              <ThemedText type="caption">{shipmentStatusLabel(shipment)}</ThemedText>
             </View>
             {isTrackable(shipment) && (
-              <PillButton
+              <AppButton
                 label="Suivre"
                 variant="secondary"
                 onPress={() =>
@@ -75,8 +77,7 @@ const styles = StyleSheet.create({
   emojiWrap: {
     width: 44,
     height: 44,
-    borderRadius: CommunityRadius.pill,
-    backgroundColor: CommunityColors.blue100,
+    borderRadius: Radius.full,
     alignItems: 'center',
     justifyContent: 'center',
   },

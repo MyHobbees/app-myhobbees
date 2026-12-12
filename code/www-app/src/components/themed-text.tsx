@@ -17,20 +17,23 @@ export type ThemedTextProps = TextProps & {
     | 'h2'
     | 'h4'
     | 'h5'
+    | 'h6'
+    | 'defaultBold'
     | 'caption'
     | 'captionBold'
     | 'badge';
   themeColor?: ThemeColor;
+  color?: string;
 };
 
-export function ThemedText({ style, type = 'default', themeColor, ...rest }: ThemedTextProps) {
+export function ThemedText({ style, type = 'default', themeColor, color, ...rest }: ThemedTextProps) {
   const theme = useTheme();
 
   return (
     <Text
       style={[
         styles.base,
-        { color: theme[themeColor ?? 'text'] },
+        { color: color ?? theme[themeColor ?? 'text'] },
         type === 'default' && styles.default,
         type === 'title' && styles.title,
         type === 'small' && styles.small,
@@ -43,6 +46,8 @@ export function ThemedText({ style, type = 'default', themeColor, ...rest }: The
         type === 'h2' && styles.h2,
         type === 'h4' && styles.h4,
         type === 'h5' && styles.h5,
+        type === 'h6' && styles.h6,
+        type === 'defaultBold' && styles.defaultBold,
         type === 'caption' && styles.caption,
         type === 'captionBold' && styles.captionBold,
         type === 'badge' && styles.badge,
@@ -101,6 +106,16 @@ const styles = StyleSheet.create({
     fontSize: 18,
     lineHeight: 23,
     fontFamily: Fonts.heading,
+  },
+  h6: {
+    fontSize: 16,
+    lineHeight: 21,
+    fontFamily: Fonts.heading,
+  },
+  defaultBold: {
+    fontSize: 16,
+    lineHeight: 24,
+    fontFamily: Fonts.sansSemiBold,
   },
   caption: {
     fontSize: 12,

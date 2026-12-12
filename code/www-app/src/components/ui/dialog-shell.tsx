@@ -3,10 +3,11 @@ import { X } from 'lucide-react-native';
 import type { ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
-import { CText } from '@/components/community/c-text';
-import { IconButton } from '@/components/community/icon-button';
-import { CommunityColors, CommunityRadius } from '@/constants/community-style';
+import { ThemedText } from '@/components/themed-text';
+import { IconButton } from '@/components/ui/icon-button';
+import { Radius } from '@/constants/theme';
 import { useIsDesktop } from '@/hooks/use-is-desktop';
+import { useTheme } from '@/hooks/use-theme';
 
 type DialogShellProps = {
   title: string;
@@ -15,6 +16,7 @@ type DialogShellProps = {
 
 export function DialogShell({ title, children }: DialogShellProps) {
   const router = useRouter();
+  const theme = useTheme();
   const desktop = useIsDesktop();
 
   if (!desktop) return <>{children}</>;
@@ -27,12 +29,12 @@ export function DialogShell({ title, children }: DialogShellProps) {
         style={StyleSheet.absoluteFill}
         tabIndex={-1}
       />
-      <View accessibilityViewIsModal role="dialog" style={styles.dialog}>
+      <View accessibilityViewIsModal role="dialog" style={[styles.dialog, { backgroundColor: theme.background }]}>
         <ScrollView contentContainerStyle={styles.content}>
           <View style={styles.header}>
-            <CText variant="h3" style={styles.title}>
+            <ThemedText type="subtitle" style={styles.title}>
               {title}
-            </CText>
+            </ThemedText>
             <IconButton icon={X} tone="white" label="Fermer sans publier" onPress={() => router.back()} />
           </View>
           {children}
@@ -48,14 +50,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     padding: 24,
-    backgroundColor: CommunityColors.backdrop,
+    backgroundColor: 'rgba(0,0,0,0.5)',
   },
   dialog: {
     width: '100%',
     maxWidth: 680,
     maxHeight: '100%',
-    borderRadius: CommunityRadius.sheet,
-    backgroundColor: CommunityColors.cream,
+    borderRadius: Radius.sheet,
     overflow: 'hidden',
   },
   content: {
