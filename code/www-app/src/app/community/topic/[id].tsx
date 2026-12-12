@@ -127,24 +127,24 @@ export default function TopicScreen() {
             ) : null,
           )}
 
-          <View style={styles.likeRow}>
-          <Pressable onPress={() => toggleTopicLike(id)} style={styles.likeRow} hitSlop={8}>
-            <Heart
-              size={17}
-              color={topic.likedByMe ? theme.brand : theme.textSecondary}
-              fill={topic.likedByMe ? theme.brand : 'none'}
-            />
-            <ThemedText type="small" themeColor={topic.likedByMe ? 'brand' : 'textSecondary'}>
-              {topic.likesCount} j’aime
-            </ThemedText>
-          </Pressable>
-          {topic.author.id !== currentUserId && (
-            <Pressable onPress={() => setReportTarget({ type: 'topic', id })} hitSlop={8}>
-              <ThemedText type="small" themeColor="textSecondary">
-                Signaler
+          <View style={styles.actionsRow}>
+            <Pressable onPress={() => toggleTopicLike(id)} style={styles.likeRow} hitSlop={8}>
+              <Heart
+                size={17}
+                color={topic.likedByMe ? theme.brand : theme.textSecondary}
+                fill={topic.likedByMe ? theme.brand : 'none'}
+              />
+              <ThemedText type="small" themeColor={topic.likedByMe ? 'brand' : 'textSecondary'}>
+                {topic.likesCount} j’aime
               </ThemedText>
             </Pressable>
-          )}
+            {topic.author.id !== currentUserId && (
+              <Pressable onPress={() => setReportTarget({ type: 'topic', id })} hitSlop={8}>
+                <ThemedText type="small" themeColor="textSecondary">
+                  Signaler
+                </ThemedText>
+              </Pressable>
+            )}
           </View>
 
           <View style={[styles.separator, { backgroundColor: theme.backgroundSelected }]} />
@@ -277,11 +277,16 @@ const styles = StyleSheet.create({
     borderRadius: Radius.lg,
     marginTop: Spacing.one,
   },
-  likeRow: {
+  actionsRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.three,
     marginTop: Spacing.one,
+  },
+  likeRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.one,
   },
   separator: {
     height: 1,

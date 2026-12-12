@@ -729,15 +729,15 @@ func createForumReport(w http.ResponseWriter, req *http.Request) {
 	defer tx.Rollback(ctx)
 
 	table := "forum_topics"
-	targetSQL := `SELECT author_id, status = 'visible' FROM forum_topics WHERE id = $1 FOR UPDATE`
+	targetSQL := `SELECT author_id, status = 'visible', 0 FROM forum_topics WHERE id = $1 FOR UPDATE`
 	if body.TargetType == "comment" {
 		table = "forum_comments"
-		targetSQL = `SELECT c.author_id, c.status = 'visible' AND t.status = 'visible' FROM forum_comments c
+		targetSQL = `SELECT c.author_id, c.status = 'visible' AND t.status = 'visible', c.topic_id FROM forum_comments c
 			JOIN forum_topics t ON t.id = c.topic_id WHERE c.id = $1 FOR UPDATE OF c`
 	}
-	var authorID int
+	var authorID, commentTopicID int
 	var visible bool
-	err = tx.QueryRow(ctx, targetSQL, body.TargetID).Scan(&authorID, &visible)
+	err = tx.QueryRow(ctx, targetSQL, body.TargetID).Scan(&authorID, &visible, &commentTopicID)
 	if errors.Is(err, pgx.ErrNoRows) || (err == nil && !visible) {
 		httpjson.Error(w, http.StatusNotFound, "Contenu introuvable")
 		return
@@ -776,9 +776,25 @@ func createForumReport(w http.ResponseWriter, req *http.Request) {
 		return
 	}
 	if reportReachesThreshold(open) {
-		if _, err := tx.Exec(ctx, fmt.Sprintf(`UPDATE %s SET status = 'hidden' WHERE id = $1 AND status = 'visible'`, table), body.TargetID); err != nil {
+		hidden, err := tx.Exec(ctx, fmt.Sprintf(`UPDATE %s SET status = 'hidden' WHERE id = $1 AND status = 'visible'`, table), body.TargetID)
+		if err != nil {
 			forumServerError(w, "hide target", err)
 			return
+		}
+		if hidden.RowsAffected() > 0 {
+			if _, err := tx.Exec(ctx, `
+				INSERT INTO moderation_actions (admin_id, action, target_type, target_id, reason)
+				VALUES (NULL, 'hide', $1, $2, $3)`, body.TargetType, body.TargetID,
+				fmt.Sprintf("auto: %d signalements", forumReportHideThreshold)); err != nil {
+				forumServerError(w, "log auto hide", err)
+				return
+			}
+			if body.TargetType == "comment" {
+				if _, err := tx.Exec(ctx, `UPDATE forum_topics SET comments_count = GREATEST(comments_count - 1, 0) WHERE id = $1`, commentTopicID); err != nil {
+					forumServerError(w, "count comment", err)
+					return
+				}
+			}
 		}
 	}
 	if err := tx.Commit(ctx); err != nil {
