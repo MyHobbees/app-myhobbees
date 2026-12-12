@@ -79,6 +79,8 @@ resource "aws_lambda_function" "Api" {
       WEBPUSH_VAPID_PUBLIC_KEY  = var.webpush_vapid_public_key
       WEBPUSH_VAPID_PRIVATE_KEY = var.webpush_vapid_private_key
 
+      JOBS_SECRET = var.jobs_secret
+
       CREDENTIAL_SHARE_SECRET = var.credential_share_secret
 
       WWW_SHOP_BASE_URL = var.www_shop_base_url

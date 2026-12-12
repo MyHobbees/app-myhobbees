@@ -160,7 +160,8 @@ func completeStep(ctx context.Context, pool txBeginner, userID, tutorialID, step
 
 	if _, err := tx.Exec(ctx, `
 		UPDATE tutorial_progress
-		SET completed_step_ids = array_append(completed_step_ids, $3::bigint)
+		SET completed_step_ids = array_append(completed_step_ids, $3::bigint),
+		    updated_at = NOW()
 		WHERE app_user_id = $1 AND tutorial_id = $2
 		  AND NOT ($3::bigint = ANY (completed_step_ids))`,
 		userID, tutorialID, stepID); err != nil {
