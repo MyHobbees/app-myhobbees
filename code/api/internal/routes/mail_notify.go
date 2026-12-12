@@ -167,55 +167,63 @@ func deliverOrderShipped(ctx context.Context, pool *pgxpool.Pool, svc *mail.Serv
 	})
 }
 
+func webhookOrderRefs(eventType string, raw json.RawMessage) (paymentIntent, checkoutSession, invoice any, ok bool) {
+	switch eventType {
+	case "checkout.session.completed", "checkout.session.async_payment_succeeded":
+		var s checkoutSessionPayload
+		if err := json.Unmarshal(raw, &s); err != nil {
+			return nil, nil, nil, false
+		}
+		if s.PaymentStatus != "paid" && s.PaymentStatus != "no_payment_required" {
+			return nil, nil, nil, false
+		}
+		return nullIfEmpty(s.PaymentIntent), nullIfEmpty(s.ID), nullIfEmpty(s.Invoice), true
+	case "invoice.paid":
+		var inv invoicePayload
+		if err := json.Unmarshal(raw, &inv); err != nil {
+			return nil, nil, nil, false
+		}
+		return nil, nil, nullIfEmpty(inv.ID), true
+	}
+	return nil, nil, nil, false
+}
+
+func webhookOrderIDs(ctx context.Context, pool *pgxpool.Pool, eventType string, raw json.RawMessage) []int64 {
+	paymentIntent, checkoutSession, invoice, ok := webhookOrderRefs(eventType, raw)
+	if !ok {
+		return nil
+	}
+	rows, err := pool.Query(ctx, `
+		SELECT id FROM orders
+		WHERE stripe_payment_intent_id = $1 OR stripe_checkout_session_id = $2 OR stripe_invoice_id = $3
+		ORDER BY id
+	`, paymentIntent, checkoutSession, invoice)
+	if err != nil {
+		log.Printf("webhook: find orders for %s: %v", eventType, err)
+		return nil
+	}
+	defer rows.Close()
+	var ids []int64
+	for rows.Next() {
+		var id int64
+		if err := rows.Scan(&id); err != nil {
+			log.Printf("webhook: scan orders for %s: %v", eventType, err)
+			break
+		}
+		ids = append(ids, id)
+	}
+	return ids
+}
+
 func notifyAfterWebhookCommit(ctx context.Context, pool *pgxpool.Pool, eventType string, raw json.RawMessage) {
 	if !mail.Default(ctx).Enabled() {
 		return
 	}
 	notifyAccountEmails(ctx, pool, eventType, raw)
 
-	var paymentIntent, checkoutSession, invoice any
-	switch eventType {
-	case "checkout.session.completed", "checkout.session.async_payment_succeeded":
-		var s checkoutSessionPayload
-		if err := json.Unmarshal(raw, &s); err != nil {
-			return
-		}
-		if s.PaymentStatus != "paid" && s.PaymentStatus != "no_payment_required" {
-			return
-		}
-		paymentIntent, checkoutSession, invoice = nullIfEmpty(s.PaymentIntent), nullIfEmpty(s.ID), nullIfEmpty(s.Invoice)
-	case "invoice.paid":
-		var inv invoicePayload
-		if err := json.Unmarshal(raw, &inv); err != nil {
-			return
-		}
-		invoice = nullIfEmpty(inv.ID)
-	default:
-		return
-	}
-
 	lookupCtx, cancel := mailContext(ctx)
 	defer cancel()
-	rows, err := pool.Query(lookupCtx, `
-		SELECT id FROM orders
-		WHERE stripe_payment_intent_id = $1 OR stripe_checkout_session_id = $2 OR stripe_invoice_id = $3
-		ORDER BY id
-	`, paymentIntent, checkoutSession, invoice)
-	if err != nil {
-		log.Printf("mail: find orders for %s: %v", eventType, err)
-		return
-	}
-	var ids []int64
-	for rows.Next() {
-		var id int64
-		if err := rows.Scan(&id); err != nil {
-			log.Printf("mail: scan orders for %s: %v", eventType, err)
-			break
-		}
-		ids = append(ids, id)
-	}
-	rows.Close()
-	for _, id := range ids {
+	for _, id := range webhookOrderIDs(lookupCtx, pool, eventType, raw) {
 		sendOrderConfirmationEmail(ctx, pool, id)
 	}
 }
