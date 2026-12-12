@@ -30,7 +30,6 @@ const (
 	checkoutShippingMessage = "Nous livrons en France, en Belgique, au Luxembourg et en Suisse."
 )
 
-// Site palette from the shop design tokens.
 const (
 	brandGreen = "#4e6e58"
 	brandCream = "#fff7e5"
@@ -67,6 +66,9 @@ type checkoutBody struct {
 func (b checkoutBody) cartItems() []cartItemBody {
 	if b.Type == "one_off" && b.BoxPlanID != nil {
 		return []cartItemBody{{BoxPlanID: *b.BoxPlanID, Quantity: 1}}
+	}
+	if b.Type != "cart" {
+		return nil
 	}
 	return b.Items
 }

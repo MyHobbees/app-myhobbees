@@ -115,6 +115,26 @@ func TestCreateCheckoutSession_CartWithSubscriptionValidation(t *testing.T) {
 	}
 }
 
+func TestCreateCheckoutSession_LegacySubscriptionIgnoresStrayItems(t *testing.T) {
+	pool := checkoutDBPool(t)
+	fake := newFakeStripeAPI(t)
+	box, _ := seedPricedBoxPlan(t, pool, "couture", 1, 2490)
+	planID, _ := seedSubscriptionPlan(t, pool, "app_only", true)
+
+	rec := doCheckoutRequest(t, map[string]any{
+		"type":                 "subscription",
+		"subscription_plan_id": planID,
+		"items":                []map[string]any{{"box_plan_id": box, "quantity": 1}, {"box_plan_id": box, "quantity": 99}},
+	})
+	if rec.Code != http.StatusOK {
+		t.Fatalf("expected 200, got %d (%s)", rec.Code, rec.Body.String())
+	}
+	form := fake.lastSession(t)
+	if form.Has("metadata[cart]") || form.Has("line_items[1][price]") || hasShippingCollection(form) {
+		t.Fatalf("stray items must be ignored: %v", form)
+	}
+}
+
 func TestCreateCheckoutSession_SendsBrandingAndFrench(t *testing.T) {
 	pool := checkoutDBPool(t)
 	fake := newFakeStripeAPI(t)
@@ -337,6 +357,26 @@ func TestStripeWebhook_CartWithSubscription_AppOnlyAloneCreatesNoOrder(t *testin
 	sc.assertState(t, false, false, 0, 0)
 	if n := sc.count(t, `SELECT COUNT(*) FROM orders WHERE stripe_checkout_session_id = $1`, sc.sessionID); n != 0 {
 		t.Fatalf("app_only alone must not create any order, got %d", n)
+	}
+}
+
+func TestStripeWebhook_CartWithSubscription_AsyncPaymentCreatesBoxOrder(t *testing.T) {
+	sc := newCartSubscriptionScenario(t, "box_app")
+	insertTestBoxPlan(t, sc.pool, "crochet", 1)
+
+	unpaid := sc.checkoutEvent(uniqueID("evt_cs"), true, cartSubscriptionTotal)
+	unpaid["data"].(map[string]any)["object"].(map[string]any)["payment_status"] = "unpaid"
+	sc.post(t, unpaid)
+	sc.post(t, sc.invoicePaidEvent(uniqueID("evt_inv"), cartSubscriptionTotal))
+	async := sc.checkoutEvent(uniqueID("evt_async"), true, cartSubscriptionTotal)
+	async["type"] = "checkout.session.async_payment_succeeded"
+	sc.post(t, async)
+
+	if n := sc.count(t, `SELECT COUNT(*) FROM order_items oi JOIN orders o ON o.id = oi.order_id WHERE o.stripe_checkout_session_id = $1`, sc.sessionID); n != 2 {
+		t.Fatalf("expected the box order items after async success, got %d", n)
+	}
+	if n := sc.count(t, `SELECT COUNT(*) FROM orders WHERE stripe_invoice_id = $1`, sc.invoiceID); n != 1 {
+		t.Fatalf("expected one subscription order, got %d", n)
 	}
 }
 

@@ -86,7 +86,7 @@ func StripeWebhook(w http.ResponseWriter, req *http.Request) {
 
 	var handlerErr error
 	switch envelope.Type {
-	case "checkout.session.completed":
+	case "checkout.session.completed", "checkout.session.async_payment_succeeded":
 		handlerErr = handleCheckoutSessionCompleted(ctx, tx, envelope.Data.Object)
 	case "invoice.paid":
 		handlerErr = handleInvoicePaid(ctx, tx, envelope.Data.Object)
