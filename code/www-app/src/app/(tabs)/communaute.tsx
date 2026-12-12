@@ -10,7 +10,7 @@ import { AppButton } from '@/components/ui/app-button';
 import { Chip } from '@/components/ui/chip';
 import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import { boxThemes } from '@/lib/mock/themes';
+import { boxThemes } from '@/lib/theme-style';
 import { emptyFeed, feedKey, useForumStore, type FeedParams } from '@/stores/use-forum-store';
 
 type Tab = 'recent' | 'popular' | 'mine';

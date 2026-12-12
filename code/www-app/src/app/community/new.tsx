@@ -11,7 +11,7 @@ import { Chip } from '@/components/ui/chip';
 import { MaxContentWidth, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { uploadForumImage } from '@/lib/forum-api';
-import { boxThemes } from '@/lib/mock/themes';
+import { boxThemes } from '@/lib/theme-style';
 import { useForumStore } from '@/stores/use-forum-store';
 
 const MAX_PHOTOS = 4;
