@@ -9,10 +9,12 @@ import (
 	"github.com/myhobbees/api/internal/auth"
 	"github.com/myhobbees/api/internal/httpjson"
 	"github.com/myhobbees/api/internal/routes"
+	"github.com/myhobbees/api/internal/webpush"
 )
 
 func New() *chi.Mux {
 	auth.SetAppStatusLookup(routes.AppUserStatus)
+	webpush.Register()
 
 	r := chi.NewRouter()
 

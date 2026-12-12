@@ -15,6 +15,7 @@ export class ApiError extends Error {
 type RequestOptions = {
   method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
   body?: unknown;
+  token?: string;
 };
 
 async function readError(response: Response): Promise<string> {
@@ -25,8 +26,8 @@ async function readError(response: Response): Promise<string> {
   return `Erreur ${response.status}`;
 }
 
-export async function apiRequest<T>(path: string, { method = 'GET', body }: RequestOptions = {}): Promise<T> {
-  const token = useAuthStore.getState().token;
+export async function apiRequest<T>(path: string, { method = 'GET', body, token: tokenOverride }: RequestOptions = {}): Promise<T> {
+  const token = tokenOverride ?? useAuthStore.getState().token;
   const headers: Record<string, string> = { Accept: 'application/json' };
   if (body !== undefined) headers['Content-Type'] = 'application/json';
   if (token) headers.Authorization = `Bearer ${token}`;

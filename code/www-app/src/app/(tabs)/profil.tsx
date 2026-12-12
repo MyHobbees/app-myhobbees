@@ -5,6 +5,7 @@ import { StyleSheet, Switch, View } from 'react-native';
 
 import { DifficultySelector } from '@/components/difficulty-selector';
 import { MyBoxesList } from '@/components/my-boxes-list';
+import { PushPreference } from '@/components/push-opt-in';
 import { ScreenHeader } from '@/components/screen-header';
 import { ResponsiveColumns, SideColumn } from '@/components/responsive-columns';
 import { Screen } from '@/components/screen';
@@ -159,6 +160,7 @@ export default function ProfileScreen() {
         <ThemedText type="small" themeColor="textSecondary" style={styles.prefsHelp}>
           Les avis de modération sont toujours envoyés.
         </ThemedText>
+        <PushPreference />
       </View>
 
       <AppButton label="Modifier mes informations" variant="secondary" onPress={() => router.push('/profile/edit')} />

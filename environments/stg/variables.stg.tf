@@ -209,6 +209,17 @@ variable "posthog_project_id" {
   default = ""
 }
 
+variable "webpush_vapid_public_key" {
+  type    = string
+  default = ""
+}
+
+variable "webpush_vapid_private_key" {
+  type      = string
+  sensitive = true
+  default   = ""
+}
+
 variable "posthog_host" {
   default = "https://eu.posthog.com"
 }
