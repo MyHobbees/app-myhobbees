@@ -117,7 +117,7 @@ function RatingSheet({
             </View>
 
             <View style={styles.ratingBlock}>
-              <ThemedText type={desktop ? 'h5' : 'h5'} style={styles.center}>
+              <ThemedText type="h5" style={styles.center}>
                 Qu’as-tu pensé de la box {boxTitle} ?
               </ThemedText>
               <View accessibilityRole="radiogroup" style={styles.stars}>

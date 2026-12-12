@@ -153,7 +153,7 @@ export default function TutosScreen() {
               message={onlyDownloaded && !query ? 'Aucun tutoriel téléchargé.' : 'Aucun tuto ne correspond à ta recherche.'}
             />
           ) : (
-            <ResponsiveGrid gap={desktop ? 20 : Spacing.two + 2}>
+            <ResponsiveGrid columns={4} gap={desktop ? 20 : Spacing.two + 2}>
               {tutorials.map((tutorial) => (
                 <TutorialCard key={tutorial.id} tutorial={tutorial} tile={desktop} />
               ))}

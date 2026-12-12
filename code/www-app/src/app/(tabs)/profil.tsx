@@ -103,7 +103,7 @@ export default function ProfileScreen() {
     <View style={[styles.identity, desktop && styles.identityDesktop, desktop && { backgroundColor: theme.background }]}>
       {avatar(desktop ? 120 : 96)}
       <View style={styles.centerText}>
-        <ThemedText type={desktop ? 'h4' : 'h4'} style={styles.centered}>
+        <ThemedText type="h4" style={styles.centered}>
           {name}
         </ThemedText>
         <ThemedText type="small" style={styles.centered}>
