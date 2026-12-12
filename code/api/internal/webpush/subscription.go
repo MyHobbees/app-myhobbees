@@ -17,12 +17,13 @@ type Subscription struct {
 
 var ErrInvalidSubscription = errors.New("webpush: invalid subscription")
 
-var pushServiceSuffixes = []string{
-	"googleapis.com",
-	"push.services.mozilla.com",
-	"push.apple.com",
-	"notify.windows.com",
+var pushServiceHosts = map[string]bool{
+	"fcm.googleapis.com":                true,
+	"updates.push.services.mozilla.com": true,
+	"web.push.apple.com":                true,
 }
+
+const windowsPushSuffix = "notify.windows.com"
 
 func Validate(endpoint, p256dh, auth string) error {
 	u, err := url.Parse(endpoint)
@@ -43,12 +44,7 @@ func Validate(endpoint, p256dh, auth string) error {
 
 func allowedHost(host string) bool {
 	host = strings.ToLower(host)
-	for _, suffix := range pushServiceSuffixes {
-		if host == suffix || strings.HasSuffix(host, "."+suffix) {
-			return true
-		}
-	}
-	return false
+	return pushServiceHosts[host] || strings.HasSuffix(host, "."+windowsPushSuffix)
 }
 
 func keyLen(s string) int {

@@ -104,6 +104,8 @@ func TestValidate(t *testing.T) {
 		{"mozilla", "https://updates.push.services.mozilla.com/wpush/v2/abc", p256dh, auth, true},
 		{"apple", "https://web.push.apple.com/abc", p256dh, auth, true},
 		{"windows", "https://db5p.notify.windows.com/?token=abc", p256dh, auth, true},
+		{"other google api", "https://storage.googleapis.com/x", p256dh, auth, false},
+		{"other mozilla host", "https://evil.push.services.mozilla.com/x", p256dh, auth, false},
 		{"explicit 443", "https://fcm.googleapis.com:443/x", p256dh, auth, true},
 		{"http", "http://fcm.googleapis.com/x", p256dh, auth, false},
 		{"unknown host", "https://evil.example.com/x", p256dh, auth, false},

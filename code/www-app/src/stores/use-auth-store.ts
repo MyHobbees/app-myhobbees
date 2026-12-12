@@ -21,11 +21,15 @@ type AuthState = {
 
 export const useAuthStore = create<AuthState>()(
   persist(
-    (set) => ({
+    (set, get) => ({
       token: null,
       user: null,
       login: (token, user) => set({ token, user }),
-      logout: () => set({ token: null, user: null }),
+      logout: () => {
+        const { token } = get();
+        if (token) void import('@/lib/web-push').then((m) => m.detachPush(token)).catch(() => {});
+        set({ token: null, user: null });
+      },
     }),
     {
       name: 'app-auth',

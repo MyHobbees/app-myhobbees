@@ -18,7 +18,7 @@ import (
 )
 
 const (
-	sendTimeout = 8 * time.Second
+	sendTimeout = 4 * time.Second
 	messageTTL  = 24 * 60 * 60
 )
 
@@ -32,7 +32,6 @@ type vapidSender struct {
 }
 
 func (s vapidSender) send(ctx context.Context, payload []byte, sub Subscription) (int, error) {
-	// the library appends padding to the slice it is given: hand it a private exact-capacity copy
 	own := make([]byte, len(payload))
 	copy(own, payload)
 	resp, err := wp.SendNotificationWithContext(ctx, own, &wp.Subscription{
@@ -70,8 +69,11 @@ type Channel struct {
 
 func newChannel(cfg Config) *Channel {
 	return &Channel{
-		store:  lazyStore{},
-		sender: vapidSender{cfg: cfg, client: &http.Client{Timeout: sendTimeout}},
+		store: lazyStore{},
+		sender: vapidSender{cfg: cfg, client: &http.Client{
+			Timeout:       sendTimeout,
+			CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
+		}},
 	}
 }
 

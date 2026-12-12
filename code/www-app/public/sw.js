@@ -94,15 +94,20 @@ async function openLink(link) {
   let target = new URL('/notifications', self.location.origin);
   try {
     const url = new URL(link || '', self.location.origin);
-    if (link && (url.protocol === 'https:' || url.protocol === 'http:')) target = url;
+    if (link && url.protocol === 'https:') target = url;
   } catch {}
   if (target.origin === self.location.origin) {
     const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
     for (const client of windows) {
       if (new URL(client.url).origin !== target.origin) continue;
-      await client.focus();
-      if ('navigate' in client) return client.navigate(target.href);
-      return undefined;
+      try {
+        await client.focus();
+        if (client.url === target.href) return undefined;
+        await client.navigate(target.href);
+        return undefined;
+      } catch {
+        break;
+      }
     }
   }
   return self.clients.openWindow(target.href);

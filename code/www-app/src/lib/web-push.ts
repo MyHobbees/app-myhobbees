@@ -33,12 +33,19 @@ export type PushEnvironment = {
 
 export function resolvePushState(env: PushEnvironment, serverEnabled: boolean): PushState {
   if (!env.web) return 'unsupported';
+  if (!serverEnabled) return 'disabled';
   if (env.ios && !env.standalone) return 'install-required';
   if (!env.apiSupported) return 'unsupported';
-  if (!serverEnabled) return 'disabled';
   if (env.permission === 'denied') return 'denied';
   if (env.permission === 'granted' && env.subscribed) return 'subscribed';
   return 'idle';
+}
+
+export function sameApplicationServerKey(current: ArrayBuffer | null, publicKey: string): boolean {
+  if (!current) return false;
+  const expected = urlBase64ToUint8Array(publicKey);
+  const actual = new Uint8Array(current);
+  return actual.length === expected.length && actual.every((byte, i) => byte === expected[i]);
 }
 
 export function canOfferPush(state: PushState, hasUsefulAction: boolean, dismissed: boolean): boolean {
@@ -65,6 +72,19 @@ function apiSupported(): boolean {
   return Boolean(navigator && 'serviceWorker' in navigator && window && 'PushManager' in window && 'Notification' in window);
 }
 
+const REGISTRATION_WAIT_MS = 4000;
+
+async function findRegistration(): Promise<ServiceWorkerRegistration | null> {
+  const container = browser().navigator?.serviceWorker;
+  if (!container) return null;
+  const existing = await container.getRegistration();
+  if (existing) return existing;
+  return Promise.race([
+    container.ready,
+    new Promise<null>((resolve) => setTimeout(() => resolve(null), REGISTRATION_WAIT_MS)),
+  ]);
+}
+
 async function currentSubscription(): Promise<PushSubscription | null> {
   const registration = await browser().navigator?.serviceWorker?.getRegistration();
   if (!registration) return null;
@@ -79,25 +99,43 @@ async function serverConfig(): Promise<PushConfig> {
   }
 }
 
+async function syncSubscription(subscription: PushSubscription): Promise<void> {
+  const json = subscription.toJSON();
+  await apiRequest(SUBSCRIPTIONS, {
+    method: 'POST',
+    body: { platform: 'web', endpoint: json.endpoint, keys: json.keys },
+  });
+}
+
+async function usableSubscription(
+  registration: ServiceWorkerRegistration,
+  publicKey: string | null,
+): Promise<PushSubscription | null> {
+  const existing = await registration.pushManager.getSubscription();
+  if (!existing || !publicKey) return existing;
+  if (sameApplicationServerKey(existing.options.applicationServerKey, publicKey)) return existing;
+  await existing.unsubscribe().catch(() => false);
+  return null;
+}
+
 export async function getPushState(): Promise<PushState> {
   if (Platform.OS !== 'web') return 'unsupported';
   const { navigator, Notification } = browser();
+  const config = await serverConfig();
   const ios = isIosDevice(navigator?.userAgent ?? '', navigator?.maxTouchPoints ?? 0);
   const standalone = isStandalone();
-  if (ios && !standalone) return 'install-required';
-  if (!apiSupported()) return 'unsupported';
-  const registration = await navigator?.serviceWorker?.getRegistration();
-  if (!registration) return 'unsupported';
-  const config = await serverConfig();
-  const subscribed = (await registration.pushManager.getSubscription()) !== null;
+  const registration = config.enabled && apiSupported() ? await findRegistration() : null;
+  const subscription = registration ? await usableSubscription(registration, config.publicKey) : null;
+  const permission = Notification?.permission ?? 'default';
+  if (subscription && permission === 'granted') void syncSubscription(subscription).catch(() => {});
   return resolvePushState(
     {
       web: true,
       ios,
       standalone,
-      apiSupported: true,
-      permission: Notification?.permission ?? 'default',
-      subscribed,
+      apiSupported: registration !== null,
+      permission,
+      subscribed: subscription !== null,
     },
     config.enabled,
   );
@@ -109,32 +147,32 @@ export async function enablePush(): Promise<PushState> {
   if (permission !== 'granted') return getPushState();
 
   const config = await serverConfig();
-  const registration = await browser().navigator!.serviceWorker.getRegistration();
+  const registration = await findRegistration();
   if (!config.enabled || !config.publicKey || !registration) return getPushState();
 
   const subscription =
-    (await registration.pushManager.getSubscription()) ??
+    (await usableSubscription(registration, config.publicKey)) ??
     (await registration.pushManager.subscribe({
       userVisibleOnly: true,
       applicationServerKey: urlBase64ToUint8Array(config.publicKey),
     }));
-  const json = subscription.toJSON();
-  await apiRequest(SUBSCRIPTIONS, {
-    method: 'POST',
-    body: { platform: 'web', endpoint: json.endpoint, keys: json.keys },
-  });
+  await syncSubscription(subscription);
   return 'subscribed';
 }
 
 export async function disablePush(): Promise<PushState> {
   if (Platform.OS !== 'web') return 'unsupported';
-  const subscription = await currentSubscription();
-  if (subscription) {
-    const { endpoint } = subscription;
-    await subscription.unsubscribe().catch(() => false);
-    await apiRequest(SUBSCRIPTIONS, { method: 'DELETE', body: { endpoint } }).catch(() => {});
-  }
+  await detachPush();
   return getPushState();
+}
+
+export async function detachPush(token?: string | null): Promise<void> {
+  if (Platform.OS !== 'web') return;
+  const subscription = await currentSubscription();
+  if (!subscription) return;
+  const { endpoint } = subscription;
+  await apiRequest(SUBSCRIPTIONS, { method: 'DELETE', body: { endpoint }, token: token ?? undefined }).catch(() => {});
+  await subscription.unsubscribe().catch(() => false);
 }
 
 export function isPushOptInDismissed(): boolean {

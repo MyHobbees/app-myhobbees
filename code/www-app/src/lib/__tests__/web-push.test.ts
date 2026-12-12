@@ -3,6 +3,7 @@ import {
   isIosDevice,
   resolvePushState,
   urlBase64ToUint8Array,
+  sameApplicationServerKey,
   type PushEnvironment,
 } from '@/lib/web-push';
 
@@ -51,6 +52,10 @@ describe('resolvePushState', () => {
     expect(resolvePushState({ ...base, ios: true, apiSupported: false }, true)).toBe('install-required');
   });
 
+  it('reports disabled before asking iOS users to install', () => {
+    expect(resolvePushState({ ...base, ios: true }, false)).toBe('disabled');
+  });
+
   it('allows an installed iOS app', () => {
     expect(resolvePushState({ ...base, ios: true, standalone: true }, true)).toBe('idle');
   });
@@ -82,5 +87,16 @@ describe('canOfferPush', () => {
     for (const state of ['unsupported', 'disabled', 'denied', 'subscribed'] as const) {
       expect(canOfferPush(state, true, false)).toBe(false);
     }
+  });
+});
+
+describe('sameApplicationServerKey', () => {
+  const key = 'AQID_w';
+
+  it('matches identical keys and rejects rotated or missing ones', () => {
+    expect(sameApplicationServerKey(new Uint8Array([1, 2, 3, 255]).buffer, key)).toBe(true);
+    expect(sameApplicationServerKey(new Uint8Array([1, 2, 3, 254]).buffer, key)).toBe(false);
+    expect(sameApplicationServerKey(new Uint8Array([1, 2, 3]).buffer, key)).toBe(false);
+    expect(sameApplicationServerKey(null, key)).toBe(false);
   });
 });
