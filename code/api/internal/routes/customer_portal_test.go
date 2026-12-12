@@ -308,6 +308,10 @@ func TestAppCustomerPortalSession(t *testing.T) {
 		t.Fatalf("backoffice token => %d", code)
 	}
 
+	if code, _ := e.post("/v1/app/billing-portal", portalToken(t, stripeID, email, time.Hour), nil); code != http.StatusUnauthorized {
+		t.Fatalf("portal token as bearer => %d", code)
+	}
+
 	t.Setenv("APP_BASE_URL", "https://app.test")
 	code, out := e.post("/v1/app/billing-portal", bearer, nil)
 	if code != http.StatusOK || out["url"] != "https://billing.stripe.test/p/session_1" {

@@ -2,8 +2,6 @@ package routes
 
 import (
 	"context"
-	"crypto/sha256"
-	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"log"
@@ -117,7 +115,7 @@ func CustomerPortalRequest(w http.ResponseWriter, req *http.Request) {
 			log.Printf("customer portal: release: %v", err)
 		}
 	}
-	token, err := jwt.Sign(os.Getenv("JWT_SECRET"), stripeCustomerID, address, false, portalAudience, portalLinkTTL)
+	token, err := jwt.Sign(os.Getenv("JWT_SECRET"), stripeCustomerID, "", false, portalAudience, portalLinkTTL)
 	if err != nil {
 		log.Printf("customer portal: sign: %v", err)
 		release()
@@ -176,10 +174,9 @@ func CustomerPortalSession(w http.ResponseWriter, req *http.Request) {
 	}
 	defer tx.Rollback(ctx)
 
-	sum := sha256.Sum256([]byte(body.Token))
 	tag, err := tx.Exec(ctx,
 		`INSERT INTO email_log (kind, ref) VALUES ($1, $2) ON CONFLICT (kind, ref) DO NOTHING`,
-		emailKindPortalUsed, hex.EncodeToString(sum[:]))
+		emailKindPortalUsed, hashAppToken(body.Token))
 	if err != nil {
 		log.Printf("customer portal: consume: %v", err)
 		httpjson.Error(w, http.StatusBadGateway, msgPortalUnavailable)
