@@ -42,9 +42,9 @@ export function LabelPanel({
         <StatusBadge label={badge.label} className={badge.className} />
       </CardHeader>
       <CardContent className="flex flex-col gap-3 text-sm">
-        {status === 'none' && order.labelError && (
+        {status !== 'created' && order.labelError && (
           <Alert variant="destructive">
-            <AlertTitle>Achat automatique impossible</AlertTitle>
+            <AlertTitle>Étiquette non créée</AlertTitle>
             <AlertDescription>{order.labelError}</AlertDescription>
           </Alert>
         )}

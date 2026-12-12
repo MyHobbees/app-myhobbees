@@ -92,7 +92,7 @@ func TestOrders_LabelState_BoxtalFailureRecordedThenRetryClearsIt(t *testing.T) 
 	}
 }
 
-func TestOrders_LabelState_PendingHasNoErrorAndRetryResumesWithoutSecondPurchase(t *testing.T) {
+func TestOrders_LabelState_PendingKeepsRecordedErrorAndRetryResumesWithoutSecondPurchase(t *testing.T) {
 	pool := checkoutDBPool(t)
 	f := seedPaidOrder(t, pool, "one_off", true)
 	if _, err := pool.Exec(context.Background(),
@@ -112,7 +112,7 @@ func TestOrders_LabelState_PendingHasNoErrorAndRetryResumesWithoutSecondPurchase
 			http.NotFound(w, r)
 		}
 	})
-	if status, reason := orderLabelState(t, f.orderID); status != "pending" || reason != "" {
+	if status, reason := orderLabelState(t, f.orderID); status != "pending" || reason != "stale" {
 		t.Fatalf("pending: %q %q", status, reason)
 	}
 	if rec := serve(Orders(), http.MethodPost, "/"+strconv.FormatInt(f.orderID, 10)+"/label"); rec.Code != http.StatusOK {

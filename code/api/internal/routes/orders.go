@@ -411,8 +411,11 @@ func labelStatus(labelURL, shippingOrderID *string) string {
 }
 
 func pendingLabelError(labelURL, shippingOrderID *string, ship addressRow, stored *string) string {
-	if labelURL != nil || shippingOrderID != nil {
+	if labelURL != nil {
 		return ""
+	}
+	if shippingOrderID != nil {
+		return strOrEmpty(stored)
 	}
 	switch {
 	case ship.Line1 == nil || ship.Zip == nil || ship.City == nil || ship.Country == nil:
@@ -744,8 +747,8 @@ func runLabelPurchase(ctx context.Context, id int64) (labelResult, error) {
 	}
 
 	tag, err := pool.Exec(ctx, `
-		UPDATE orders SET tracking_code = $1, tracking_url = $2, label_url = $3, label_error = NULL
-		WHERE id = $4 AND label_url IS NULL
+		UPDATE orders SET tracking_code = COALESCE($1, tracking_code), tracking_url = COALESCE($2, tracking_url), label_url = $3, label_error = NULL
+		WHERE id = $4 AND (label_url IS NULL OR label_url = $3)
 	`, nullIfEmpty(tracking.TrackingNumber), nullIfEmpty(tracking.PackageTrackingURL), label, id)
 	if err != nil {
 		return labelResult{}, labelFailure(http.StatusBadGateway, "Could not create label", fmt.Errorf("store label (boxtal %s): %w", shippingID, err))

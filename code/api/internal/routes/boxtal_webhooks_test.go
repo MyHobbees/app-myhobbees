@@ -267,3 +267,28 @@ func TestBoxtalWebhook_UnknownEventTypeIgnored(t *testing.T) {
 		t.Fatal("unknown event must not touch the order")
 	}
 }
+
+func TestOrders_CreateLabel_WebhookLabelStoredDuringPollingStillSucceeds(t *testing.T) {
+	pool := checkoutDBPool(t)
+	f := seedPaidOrder(t, pool, "one_off", true)
+	stubBoxtal(t, func(w http.ResponseWriter, r *http.Request) {
+		switch {
+		case r.Method == http.MethodPost && r.URL.Path == boxtalPrefix:
+			w.Write([]byte(`{"content":{"id":"BX_RACE","status":"PENDING"}}`))
+		case r.URL.Path == boxtalPrefix+"/BX_RACE/shipping-document":
+			pool.Exec(context.Background(), `UPDATE orders SET label_url = 'https://label/race' WHERE id = $1`, f.orderID)
+			w.Write([]byte(`{"content":[{"type":"LABEL","format":"PDF_A4","url":"https://label/race"}]}`))
+		case r.URL.Path == boxtalPrefix+"/BX_RACE/tracking":
+			w.Write([]byte(`{"content":[{"trackingNumber":"TRKRACE","packageTrackingUrl":"https://track/race"}]}`))
+		default:
+			http.NotFound(w, r)
+		}
+	})
+	if rec := serve(Orders(), http.MethodPost, "/"+strconv.FormatInt(f.orderID, 10)+"/label"); rec.Code != http.StatusOK {
+		t.Fatalf("expected 200, got %d %s", rec.Code, rec.Body.String())
+	}
+	_, code, _, _ := orderFulfillment(t, pool, f.orderID)
+	if code == nil || *code != "TRKRACE" {
+		t.Fatalf("tracking must be stored, got %v", code)
+	}
+}
