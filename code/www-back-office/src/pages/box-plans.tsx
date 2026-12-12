@@ -41,6 +41,8 @@ const themeLabels: Record<BoxTheme, string> = {
   tricot: 'Tricot',
   broderie: 'Broderie',
   macrame: 'Macramé',
+  couture: 'Couture',
+  peinture: 'Peinture',
 }
 
 function sortPlans(plans: BoxPlan[]) {

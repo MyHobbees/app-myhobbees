@@ -1,6 +1,5 @@
 import {NavLink} from 'react-router';
 import {Mail} from 'lucide-react';
-import {FORMULES_CTA_LABEL, useCheckoutEnabled} from '~/lib/checkout';
 
 const SITE_MENU = [
   {title: 'Accueil', to: '/'},
@@ -17,11 +16,6 @@ const LEGAL_MENU = [
 ] as const;
 
 export function Footer() {
-  const checkoutEnabled = useCheckoutEnabled();
-  const siteMenu = checkoutEnabled
-    ? [{title: FORMULES_CTA_LABEL, to: '/formules'}, ...SITE_MENU]
-    : SITE_MENU;
-
   return (
     <footer className="footer">
       <div className="footer-socials-band">
@@ -60,7 +54,7 @@ export function Footer() {
           >
             <h2 id="footer-sitemap-title">Plan du site</h2>
             <nav className="footer-menu" aria-label="Plan du site">
-              {siteMenu.map((item) => (
+              {SITE_MENU.map((item) => (
                 <NavLink end key={item.to} prefetch="intent" to={item.to}>
                   {item.title}
                 </NavLink>

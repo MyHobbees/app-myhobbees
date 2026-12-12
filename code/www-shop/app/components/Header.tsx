@@ -1,7 +1,7 @@
 import {Link, NavLink} from 'react-router';
-import {Menu} from 'lucide-react';
+import {Menu, ShoppingCart} from 'lucide-react';
 import {useAside} from '~/components/Aside';
-import {FORMULES_CTA_LABEL, useCheckoutEnabled} from '~/lib/checkout';
+import {BOXES_CTA_LABEL, useCartCount, useCheckoutEnabled} from '~/lib/checkout';
 import {NOTIFY_CTA_LABEL} from '~/lib/ctaLabel';
 import {capture} from '~/lib/posthog';
 import appLogo from '~/assets/app-logo-noel.webp';
@@ -14,12 +14,6 @@ const SITE_MENU_ITEMS = [
   {title: 'Nos abonnements', to: '/abonnements', end: false},
   {title: 'Qui sommes-nous', to: '/qui-sommes-nous', end: false},
 ] as const;
-
-const FORMULES_MENU_ITEM = {
-  title: FORMULES_CTA_LABEL,
-  to: '/formules',
-  end: false,
-} as const;
 
 export function Header() {
   return (
@@ -52,9 +46,7 @@ export function HeaderMenu({viewport}: {viewport: Viewport}) {
   const className = `header-menu header-menu-${viewport}`;
   const {close} = useAside();
   const checkoutEnabled = useCheckoutEnabled();
-  const menuItems = checkoutEnabled
-    ? [FORMULES_MENU_ITEM, ...SITE_MENU_ITEMS]
-    : SITE_MENU_ITEMS;
+  const cartCount = useCartCount();
 
   const itemClassName = ({
     isActive,
@@ -73,7 +65,7 @@ export function HeaderMenu({viewport}: {viewport: Viewport}) {
 
   return (
     <nav className={className} aria-label="Navigation principale">
-      {menuItems.map((item) => (
+      {SITE_MENU_ITEMS.map((item) => (
         <NavLink
           className={itemClassName}
           end={item.end}
@@ -85,6 +77,11 @@ export function HeaderMenu({viewport}: {viewport: Viewport}) {
           {item.title}
         </NavLink>
       ))}
+      {checkoutEnabled && viewport === 'mobile' ? (
+        <NavLink className={itemClassName} onClick={close} to="/panier">
+          {cartCount > 0 ? `Panier (${cartCount})` : 'Panier'}
+        </NavLink>
+      ) : null}
     </nav>
   );
 }
@@ -92,6 +89,7 @@ export function HeaderMenu({viewport}: {viewport: Viewport}) {
 function HeaderCtas() {
   return (
     <nav className="header-ctas" aria-label="Actions rapides">
+      <HeaderCartLink />
       <span className="header-cta-desktop">
         <HeaderCtaLink placement="header" />
       </span>
@@ -106,10 +104,30 @@ export function HeaderCtaLink({placement}: {placement: string}) {
     <Link
       className="header-action button button-primary"
       prefetch="intent"
-      to={checkoutEnabled ? '/formules' : '/me-prevenir'}
+      to={checkoutEnabled ? '/collections/all' : '/me-prevenir'}
       onClick={() => capture('cta_click', {placement})}
     >
-      {checkoutEnabled ? FORMULES_CTA_LABEL : NOTIFY_CTA_LABEL}
+      {checkoutEnabled ? BOXES_CTA_LABEL : NOTIFY_CTA_LABEL}
+    </Link>
+  );
+}
+
+function HeaderCartLink() {
+  const checkoutEnabled = useCheckoutEnabled();
+  const cartCount = useCartCount();
+  if (!checkoutEnabled) return null;
+  return (
+    <Link
+      aria-label={
+        cartCount > 0 ? `Panier, ${cartCount} article(s)` : 'Panier'
+      }
+      className="header-action header-cart"
+      to="/panier"
+    >
+      <ShoppingCart aria-hidden="true" />
+      {cartCount > 0 ? (
+        <span className="header-cart-count">{cartCount}</span>
+      ) : null}
     </Link>
   );
 }

@@ -2,8 +2,7 @@ import {Link} from 'react-router';
 import {CircleCheck, Check, Info, RefreshCw, Package} from 'lucide-react';
 import type {LucideIcon} from 'lucide-react';
 import appLogo from '~/assets/app-logo.webp';
-import {CheckoutButton} from '~/components/CheckoutButton';
-import {FORMULES_CTA_LABEL, useCheckoutEnabled} from '~/lib/checkout';
+import {AddSubscriptionButton} from '~/components/AddSubscriptionButton';
 import {BoxIllustration} from '~/components/BoxIllustration';
 import {FaqSection} from '~/components/FaqSection';
 import {GeneratedImageNote} from '~/components/GeneratedImageNote';
@@ -11,10 +10,10 @@ import {HowItWorks} from '~/components/HowItWorks';
 import {BOX_LIST} from '~/lib/boxes';
 import {FREE_SIGNUP_NOTE, NOTIFY_CTA_LABEL} from '~/lib/ctaLabel';
 import {capture} from '~/lib/posthog';
-import {formatPrice} from '~/lib/plans';
+import {formatPrice, type OfferPurchase} from '~/lib/plans';
 import type {SubscriptionOffer} from '~/lib/subscriptionOffers';
 
-const SUBSCRIBE_CTA_LABEL = 'Choisir cette formule';
+const SUBSCRIBE_CTA_LABEL = 'Ajouter au panier';
 
 const PROMISES: readonly {
   description: string;
@@ -38,22 +37,18 @@ const PROMISES: readonly {
   },
 ];
 
-export interface SubscriptionOfferPurchase {
-  priceCents: number;
-}
-
 /**
  * Shared presentation for a subscription formula. Each offer route renders it
  * with its own `SubscriptionOffer` data (see app/lib/subscriptionOffers.ts).
  * When the route finds a purchasable plan it passes `purchase`, and the price
- * and CTAs switch from the "notify me" links to Stripe Checkout.
+ * and CTAs switch from the "notify me" links to the cart.
  */
 export function SubscriptionOfferPage({
   offer,
   purchase = null,
 }: {
   offer: SubscriptionOffer;
-  purchase?: SubscriptionOfferPurchase | null;
+  purchase?: OfferPurchase | null;
 }) {
   return (
     <article
@@ -134,9 +129,7 @@ export function SubscriptionOfferPage({
           <div className="offer-hero-actions">
             <OfferCta offer={offer} purchase={purchase} />
             <p className="offer-note">
-              {purchase
-                ? 'Paiement sécurisé par Stripe. Une box créative livrée chaque mois.'
-                : FREE_SIGNUP_NOTE}
+              {purchase ? offer.purchaseNote : FREE_SIGNUP_NOTE}
             </p>
           </div>
         </div>
@@ -279,7 +272,7 @@ export function SubscriptionOfferPage({
           <h2 id="offer-final-cta-title">Prochaine étape</h2>
           <p>
             {purchase
-              ? 'Choisis ta formule et reçois ta première box créative surprise chez toi.'
+              ? offer.purchaseNext
               : 'Sois informé·e dès l’ouverture de cette formule.'}
           </p>
           <div className="offer-next-actions">
@@ -302,14 +295,13 @@ function OfferCta({
   purchase,
 }: {
   offer: SubscriptionOffer;
-  purchase: SubscriptionOfferPurchase | null;
+  purchase: OfferPurchase | null;
 }) {
-  const checkoutEnabled = useCheckoutEnabled();
   if (!purchase) {
     return (
       <Link
         className="button button-primary offer-cta"
-        to={checkoutEnabled ? '/formules' : `/me-prevenir?offer=${offer.slug}`}
+        to={`/me-prevenir?offer=${offer.slug}`}
         onClick={() =>
           capture('offer_click', {
             offer: offer.slug,
@@ -317,18 +309,18 @@ function OfferCta({
           })
         }
       >
-        {checkoutEnabled ? FORMULES_CTA_LABEL : NOTIFY_CTA_LABEL}
+        {NOTIFY_CTA_LABEL}
       </Link>
     );
   }
 
   return (
-    <CheckoutButton
-      checkout={{type: 'subscription', theme: null}}
+    <AddSubscriptionButton
       className="button button-primary offer-cta"
       onClick={() => capture('offer_click', {offer: offer.slug, checkout: true})}
+      subscriptionPlanId={purchase.planId}
     >
       {SUBSCRIBE_CTA_LABEL}
-    </CheckoutButton>
+    </AddSubscriptionButton>
   );
 }

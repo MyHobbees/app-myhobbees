@@ -18,22 +18,24 @@ flowchart LR
     end
     subgraph Shop[www-shop]
         Home --> Collections["collections/all, Nos boxs — local data"]
-        Home --> Abonnements["abonnements (box-creative, box-app)"]
+        Home --> Abonnements["abonnements (box-creative, box-app, app-only)"]
         Home --> MePrevenir["me-prevenir, fake-door lead capture"]
-        Home --> Formules["formules, plan selection (noindex and unlinked while checkout is OFF)"]
-        Formules --> MePrevenir
+        Collections --> Panier["panier, cart (checkout ON only)"]
+        Panier --> StripeCheckout
+        Abonnements --> StripeCheckout
         Home --> Policies["policies, local legal pages"]
-        Formules --> StripeCheckout["checkout, Stripe Checkout (checkout_enabled switch)"]
+        StripeCheckout["Stripe Checkout (checkout_enabled switch)"]
         StripeCheckout --> Succes[commande-succes]
         StripeCheckout --> Annulee[commande-annulee]
     end
 ```
 
-## Plan selection page (`/formules`)
+## Cart and offers (`/panier`, `/abonnements/*`)
 
-- `www-shop` `app/routes/formules.tsx`: loader calls the public plan endpoints (`app/lib/plans.ts`, server-side, `API_BASE_URL`, 5 s timeout); box plans à l'unité plus one subscription card with "Découverte" (default) or "Choisir un thème" (crochet/tricot/broderie/macramé)
-- States: API error or unreachable => per-section "pas disponible" message; no active plan => per-section "bientôt disponible"; the two sections fail independently
-- The shop-wide switch is the `checkout_enabled` DB setting (#108), edited from the back-office "Paiement" page (super-admin, `/checkout-switch`; confirmation dialog when enabling on prd). `www-shop` reads `GET /v1/settings/public` server-side on each request (`fetchCheckoutEnabled` in `app/lib/checkout.ts`, 2.5 s timeout, root loader exposes it via `useCheckoutEnabled()`), fail-closed: any error, timeout or missing `API_BASE_URL` means OFF
-- OFF (default, fake-door): CTAs elsewhere read "Me prévenir" and go to `/me-prevenir`; `/formules` shows the "pas disponible" messages (no plan fetch, no buy buttons). The page is `noindex` and absent from the header, sitemap and footer
-- ON: home hero, section and activity/offer CTAs and the header CTA lead to `/formules` ("Nos formules"), `/formules` is linked in header, mobile menu and footer, indexable (no `noindex`) and in the sitemap; collection and offer pages without a purchasable plan also fall back to `/formules`; public plan fetches only run when ON (each loader reads the flag once). The root loader is not revalidated on client navigations, so a flip reaches an open tab only after a reload (checkout POSTs always recheck the flag); the sitemap is cached for a day
-- Checkout: when ON, the CTAs post to `/checkout` (`app/routes/checkout.tsx`, `app/lib/checkout.ts`), which calls `POST /v1/checkout/session` with the plan `id` (and chosen `theme`, or none for Découverte) and redirects to Stripe Checkout; success and cancel land on `/commande-succes` and `/commande-annulee`
+- `/formules` is gone (404, no link, not in the sitemap); the all-offers page was replaced by the box listing (`/collections/all`, "Nos box") and the three offer pages
+- The shop-wide switch is the `checkout_enabled` DB setting (#108), edited from the back-office "Paiement" page (super-admin, `/checkout-switch`; confirmation dialog when enabling on prd). `www-shop` reads `GET /v1/settings/public` server-side on each request (`fetchCheckoutEnabled` in `app/lib/checkout.ts`, 2.5 s timeout, root loader exposes it via `useCheckoutEnabled()`), fail-closed: any error, timeout or missing `API_BASE_URL` means OFF. The root loader is not revalidated on client navigations, so a flip reaches an open tab only after a reload (checkout and cart POSTs always recheck the flag)
+- OFF (default, fake-door): CTAs read "Me prévenir" and go to `/me-prevenir`; no cart button, no buy button, `/panier` answers 404; public plan fetches do not run
+- ON: header CTA, home hero and section CTAs read "Nos box" and go to `/collections/all`; home activity cards go to the box listing and offer links to their own `/abonnements/<slug>` page; header (and mobile menu) show a cart link with the item count
+- Cart (#115, #120): signed HttpOnly cookie `mh_cart` (`app/lib/cart.server.ts`, secret `CART_COOKIE_SECRET`) holding `{lines:[{box_plan_id, quantity}], subscription_plan_id}` (legacy array cookies still parse), max 10 lines, quantity 1 to 10, at most one subscription, pure helpers in `app/lib/cart.ts`. Box cards Crochet/Couture/Peinture on `/collections/all` map to API themes `crochet`/`couture`/`peinture` (`boxPlansForTheme`) and show a level selector (`BoxLevelPurchase`: one radio per active level with its price, only levels returned by `GET /v1/box-plans/public`) plus "Ajouter au panier" (`AddToCartButton`, fetcher posting `intent=add` and the chosen `box_plan_id` to `/panier`); a theme without an active plan keeps "Préviens-moi". The "Toutes les box disponibles" grid is gone. `/panier` (`app/routes/panier.tsx`, noindex) has a pink header band with wavy edge and a Panier / Paiement / Confirmation step indicator, one card per line (icon tile, badge "THEME · NIVEAU N", quantity stepper, line total, delete), reassurance chips, and a "Récapitulatif" card (sous-total, livraison calculée au paiement, total, "Payer X €", "Paiement sécurisé par Stripe", "Continuer mes achats"). Live prices come from the public plan endpoints; unknown plans are dropped from the cookie. "Payer" (`intent=pay`) posts `{type:"cart", items, subscription_plan_id?}` to `POST /v1/checkout/session` (`items` may be empty only with a subscription) and redirects to Stripe. `/commande-succes` clears the cookie
+- Subscription offers: `box-creative` = kind `box`, `box-app` = kind `box_app`, `app-only` = kind `app_only`, price and availability from `GET /v1/subscription-plans/public` (`app/lib/offerPurchase.server.ts`). In ON mode with an active plan the CTA is "Ajouter au panier" (`AddSubscriptionButton`, fetcher posting `intent=add_subscription` and `subscription_plan_id` to `/panier`); the cart holds at most one subscription, a second one replaces it and the button shows a notice; the cart page shows it as a line (kind label, price per month, no stepper, removable via `intent=remove_subscription`) and the summary adds "Puis X € par mois". Without an active plan (or API down) the page behaves as OFF. No theme or box choice on offer pages
+- Checkout: `app/routes/checkout.tsx` is a legacy direct-subscription endpoint (`{type:"subscription", subscription_plan_id}`), no longer linked from the offer pages; success and cancel land on `/commande-succes` and `/commande-annulee`

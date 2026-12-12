@@ -14,6 +14,8 @@ import {
 import type {Route} from './+types/root';
 import favicon from '~/assets/app-logo-noel.webp';
 import {attributionCookie, captureAttribution, readAttribution} from '~/lib/attribution';
+import {cartCount} from '~/lib/cart';
+import {readCart} from '~/lib/cart.server';
 import {fetchCheckoutEnabled} from '~/lib/checkout';
 import {apiBaseUrl, posthogConfig} from '~/lib/env';
 import {useNonce} from '~/lib/nonce';
@@ -99,11 +101,17 @@ export async function loader({request}: Route.LoaderArgs) {
     url: canonicalUrl(request, '/'),
   });
 
+  const checkoutEnabled = await fetchCheckoutEnabled(apiBaseUrl());
+  const clearsCart = new URL(request.url).pathname === '/commande-succes';
+
   const payload = {
     organizationSchema,
     siteOrigin: new URL(canonicalUrl(request, '/')).origin,
     posthog: posthogConfig(),
-    checkoutEnabled: await fetchCheckoutEnabled(apiBaseUrl()),
+    checkoutEnabled,
+    ...(checkoutEnabled
+      ? {cartCount: clearsCart ? 0 : cartCount(await readCart(request))}
+      : {}),
   };
 
   if (!captured) return payload;

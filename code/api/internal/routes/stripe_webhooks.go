@@ -86,7 +86,7 @@ func StripeWebhook(w http.ResponseWriter, req *http.Request) {
 
 	var handlerErr error
 	switch envelope.Type {
-	case "checkout.session.completed":
+	case "checkout.session.completed", "checkout.session.async_payment_succeeded":
 		handlerErr = handleCheckoutSessionCompleted(ctx, tx, envelope.Data.Object)
 	case "invoice.paid":
 		handlerErr = handleInvoicePaid(ctx, tx, envelope.Data.Object)
@@ -271,6 +271,7 @@ func handleCheckoutSessionCompleted(ctx context.Context, tx pgx.Tx, raw json.Raw
 		err = tx.QueryRow(ctx, `
 			INSERT INTO subscriptions (customer_id, subscription_plan_id, stripe_subscription_id, status, theme, current_level, current_period_end)
 			VALUES ($1, $2, $3, $4, NULL, 1, to_timestamp($5))
+			ON CONFLICT (stripe_subscription_id) DO UPDATE SET updated_at = now()
 			RETURNING id
 		`, customerID, subscriptionPlanID, sub.ID, sub.Status, sub.Items.Data[0].CurrentPeriodEnd).Scan(&localSubscriptionID)
 		if err != nil {
@@ -283,9 +284,66 @@ func handleCheckoutSessionCompleted(ctx context.Context, tx pgx.Tx, raw json.Raw
 		if session.Invoice == "" {
 			return errors.New("checkout.session.completed: paid subscription session has no invoice")
 		}
-		return createSubscriptionOrder(ctx, tx, localSubscriptionID, customerID, kind, nil, 1, session.Invoice, session.AmountTotal, session.Currency)
+
+		var boxes []cartItem
+		if session.Metadata["cart"] != "" {
+			boxes, err = parseCartMetadata(ctx, tx, session.Metadata)
+			if err != nil {
+				return err
+			}
+		}
+
+		subscriptionAmount := session.AmountTotal
+		var boxesTotal int64
+		for _, item := range boxes {
+			boxesTotal += int64(item.Quantity) * int64(item.UnitCents)
+		}
+		if boxesTotal > 0 && subscriptionAmount != nil {
+			remainder := *subscriptionAmount - boxesTotal
+			if remainder < 0 {
+				remainder = 0
+			}
+			subscriptionAmount = &remainder
+		}
+
+		if err := createSubscriptionOrder(ctx, tx, localSubscriptionID, customerID, kind, nil, 1, session.Invoice, subscriptionAmount, session.Currency); err != nil {
+			return err
+		}
+		if len(boxes) == 0 {
+			return nil
+		}
+		return createCartBoxOrder(ctx, tx, customerID, session.ID, boxes, boxesTotal, session.Currency, ship)
 	}
 
+	return nil
+}
+
+func createCartBoxOrder(ctx context.Context, tx pgx.Tx, customerID int64, checkoutSessionID string, items []cartItem, totalCents int64, currency string, ship shippingAddress) error {
+	var orderID int64
+	err := tx.QueryRow(ctx, `
+		INSERT INTO orders (box_plan_id, customer_id, order_type, stripe_checkout_session_id, amount_cents, currency,
+			shipping_name, shipping_line1, shipping_line2, shipping_postal_code, shipping_city, shipping_state, shipping_country)
+		VALUES ($1, $2, 'one_off', $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+		ON CONFLICT (stripe_checkout_session_id) DO NOTHING
+		RETURNING id
+	`, items[0].BoxPlanID, customerID, checkoutSessionID, totalCents, nullIfEmpty(currency),
+		nullIfEmpty(ship.Name), nullIfEmpty(ship.Line1), nullIfEmpty(ship.Line2), nullIfEmpty(ship.PostalCode),
+		nullIfEmpty(ship.City), nullIfEmpty(ship.State), nullIfEmpty(ship.Country)).Scan(&orderID)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+
+	for _, item := range items {
+		if _, err := tx.Exec(ctx, `
+			INSERT INTO order_items (order_id, box_plan_id, quantity, unit_price_cents)
+			VALUES ($1, $2, $3, $4)
+		`, orderID, item.BoxPlanID, item.Quantity, item.UnitCents); err != nil {
+			return err
+		}
+	}
 	return nil
 }
 
