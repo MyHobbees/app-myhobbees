@@ -17,11 +17,11 @@ import (
 )
 
 const (
-	seedTutorialSlugPrefix = "seed-"
+	seedTutorialSlugPrefix = "seed-demo--"
 	seedVideoKeyPrefix     = "seed/"
 	seedStaffEmail         = "seed-staff@example.test"
 	seedMemberEmail        = "seed-membre@example.test"
-	seedNotificationGroup  = "seed:demo"
+	seedNotificationGroup  = "seed:demo|"
 	seedRatingPrefix       = "[seed] "
 )
 
@@ -61,7 +61,7 @@ func SeedAppContent(w http.ResponseWriter, req *http.Request) {
 		return
 	}
 
-	videoKey := seedDefaultVideoKey
+	videoKey := ""
 	if raw := req.URL.Query().Get("videoKey"); raw != "" {
 		if !seedVideoKeyPattern.MatchString(raw) || strings.Contains(raw, "..") {
 			httpjson.Error(w, http.StatusBadRequest, "videoKey invalide")
@@ -101,7 +101,7 @@ func SeedAppContent(w http.ResponseWriter, req *http.Request) {
 	}
 	defer tx.Rollback(ctx)
 
-	result := seedContentResult{VideoKey: videoKey}
+	result := seedContentResult{}
 	if err := seedTutorialsContent(ctx, tx, videoKey, &result); err != nil {
 		log.Printf("app content seed: tutorials: %v", err)
 		httpjson.Error(w, http.StatusBadGateway, "Could not seed app content")
@@ -144,17 +144,20 @@ func seedTutorialsContent(ctx context.Context, tx pgx.Tx, videoKey string, resul
 	case errors.Is(err, pgx.ErrNoRows):
 		err = tx.QueryRow(ctx, `
 			INSERT INTO video_assets (s3_key_source, s3_key_mp4, size_bytes, duration_sec, status)
-			VALUES ($1, $2, 1048576, 90, 'ready') RETURNING id`,
-			seedVideoKeyPrefix+"demo-source.mp4", videoKey).Scan(&assetID)
+			VALUES ($1, COALESCE(NULLIF($2, ''), $3), 1048576, 90, 'ready') RETURNING id`,
+			seedVideoKeyPrefix+"demo-source.mp4", videoKey, seedDefaultVideoKey).Scan(&assetID)
 		if err != nil {
 			return err
 		}
 	case err != nil:
 		return err
 	default:
-		if _, err := tx.Exec(ctx, `UPDATE video_assets SET s3_key_mp4 = $2, status = 'ready' WHERE id = $1`, assetID, videoKey); err != nil {
+		if _, err := tx.Exec(ctx, `UPDATE video_assets SET s3_key_mp4 = COALESCE(NULLIF($2, ''), s3_key_mp4), status = 'ready' WHERE id = $1`, assetID, videoKey); err != nil {
 			return err
 		}
+	}
+	if err := tx.QueryRow(ctx, `SELECT s3_key_mp4 FROM video_assets WHERE id = $1`, assetID).Scan(&result.VideoKey); err != nil {
+		return err
 	}
 	result.VideoAssets = 1
 
@@ -177,7 +180,7 @@ func seedTutorialsContent(ctx context.Context, tx pgx.Tx, videoKey string, resul
 }
 
 func loadSeedBoxes(ctx context.Context, q pgx.Tx) ([]seedBox, error) {
-	rows, err := q.Query(ctx, `SELECT id, theme, level, name, slug FROM box_plans ORDER BY theme, level`)
+	rows, err := q.Query(ctx, `SELECT id, theme, level, name, slug FROM box_plans WHERE active ORDER BY theme, level`)
 	if err != nil {
 		return nil, err
 	}
@@ -325,7 +328,7 @@ func seedCommunityContent(ctx context.Context, tx pgx.Tx, result *seedContentRes
 	return nil
 }
 
-func resolveSeedUserBox(ctx context.Context, tx pgx.Tx, userID int) (seedBox, error) {
+func resolveSeedUserBox(ctx context.Context, tx pgx.Tx, userID int) (seedBox, bool, error) {
 	var b seedBox
 	const cols = `bp.id, bp.theme, bp.level, bp.name, bp.slug`
 	buyer := `
@@ -338,7 +341,7 @@ func resolveSeedUserBox(ctx context.Context, tx pgx.Tx, userID int) (seedBox, er
 		WHERE o.customer_id IN (`+buyer+`)
 		ORDER BY o.created_at, o.id LIMIT 1`, userID).Scan(&b.id, &b.theme, &b.level, &b.name, &b.slug)
 	if err == nil || !errors.Is(err, pgx.ErrNoRows) {
-		return b, err
+		return b, err == nil, err
 	}
 
 	err = tx.QueryRow(ctx, `
@@ -347,16 +350,17 @@ func resolveSeedUserBox(ctx context.Context, tx pgx.Tx, userID int) (seedBox, er
 		WHERE s.customer_id IN (`+buyer+`) AND s.theme IS NOT NULL
 		ORDER BY s.created_at, s.id LIMIT 1`, userID).Scan(&b.id, &b.theme, &b.level, &b.name, &b.slug)
 	if err == nil || !errors.Is(err, pgx.ErrNoRows) {
-		return b, err
+		return b, err == nil, err
 	}
 
-	return b, tx.QueryRow(ctx, `
-		SELECT `+cols+` FROM box_plans bp
+	err = tx.QueryRow(ctx, `
+		SELECT `+cols+` FROM box_plans bp WHERE bp.active
 		ORDER BY (bp.theme = 'couture' AND bp.level = 1) DESC, bp.id LIMIT 1`).Scan(&b.id, &b.theme, &b.level, &b.name, &b.slug)
+	return b, false, err
 }
 
 func seedUserContent(ctx context.Context, tx pgx.Tx, userID int, email string, result *seedContentResult) error {
-	box, err := resolveSeedUserBox(ctx, tx, userID)
+	box, purchased, err := resolveSeedUserBox(ctx, tx, userID)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return errors.New("no box plan available to seed progress")
 	}
@@ -436,10 +440,25 @@ func seedUserContent(ctx context.Context, tx pgx.Tx, userID int, email string, r
 		result.Progress++
 	}
 
-	if _, err := tx.Exec(ctx, `
+	dayRows, err := tx.Query(ctx, `
 		INSERT INTO activity_days (app_user_id, day)
 		SELECT $1, ((NOW() AT TIME ZONE 'Europe/Paris')::date - g) FROM generate_series(0, 4) g
-		ON CONFLICT DO NOTHING`, userID); err != nil {
+		ON CONFLICT DO NOTHING
+		RETURNING day::text`, userID)
+	if err != nil {
+		return err
+	}
+	var newDays []string
+	for dayRows.Next() {
+		var d string
+		if err := dayRows.Scan(&d); err != nil {
+			dayRows.Close()
+			return err
+		}
+		newDays = append(newDays, d)
+	}
+	dayRows.Close()
+	if err := dayRows.Err(); err != nil {
 		return err
 	}
 
@@ -452,17 +471,33 @@ func seedUserContent(ctx context.Context, tx pgx.Tx, userID int, email string, r
 	} else if !errors.Is(err, pgx.ErrNoRows) {
 		return err
 	}
-	tag, err := tx.Exec(ctx, `
-		INSERT INTO notifications (app_user_id, type, title, body, link, group_key)
-		SELECT $1, 'reminder', $2, $3, $4, $5
-		WHERE NOT EXISTS (SELECT 1 FROM notifications WHERE app_user_id = $1 AND group_key = $5)`,
-		userID, "Bienvenue dans la ruche !", fmt.Sprintf("Ta box %s t'attend : lance ton premier tutoriel.", box.name), link, seedNotificationGroup)
-	if err != nil {
+	var notifID int
+	var groupKey string
+	err = tx.QueryRow(ctx, `SELECT id, group_key FROM notifications WHERE app_user_id = $1 AND group_key LIKE $2 LIMIT 1`,
+		userID, seedNotificationGroup+"%").Scan(&notifID, &groupKey)
+	switch {
+	case errors.Is(err, pgx.ErrNoRows):
+		if _, err := tx.Exec(ctx, `
+			INSERT INTO notifications (app_user_id, type, title, body, link, group_key)
+			VALUES ($1, 'reminder', $2, $3, $4, $5)`,
+			userID, "Bienvenue dans la ruche !", fmt.Sprintf("Ta box %s t'attend : lance ton premier tutoriel.", box.name), link,
+			seedNotificationGroup+strings.Join(newDays, ",")); err != nil {
+			return err
+		}
+		result.Notification = 1
+	case err != nil:
 		return err
+	case len(newDays) > 0:
+		if _, err := tx.Exec(ctx, `UPDATE notifications SET group_key = $2 WHERE id = $1`,
+			notifID, strings.TrimRight(groupKey, ",")+","+strings.Join(newDays, ",")); err != nil {
+			return err
+		}
 	}
-	result.Notification = int(tag.RowsAffected())
 
-	tag, err = tx.Exec(ctx, `
+	if !purchased {
+		return nil
+	}
+	tag, err := tx.Exec(ctx, `
 		INSERT INTO box_ratings (app_user_id, box_plan_id, stars, comment) VALUES ($1, $2, 5, $3)
 		ON CONFLICT DO NOTHING`, userID, box.id, seedRatingPrefix+"Super box, les explications sont très claires !")
 	if err != nil {
@@ -478,6 +513,54 @@ func int64s(ids []int) []int64 {
 		out[i] = int64(v)
 	}
 	return out
+}
+
+const (
+	seedUserIDs    = `(SELECT id FROM app_users WHERE email IN ('` + seedStaffEmail + `', '` + seedMemberEmail + `'))`
+	seedTopicIDs   = `(SELECT id FROM forum_topics WHERE author_id IN ` + seedUserIDs + `)`
+	seedCommentIDs = `(SELECT id FROM forum_comments WHERE topic_id IN ` + seedTopicIDs + ` OR author_id IN ` + seedUserIDs + `)`
+)
+
+func deleteSeedActivityDays(ctx context.Context, tx pgx.Tx) (int64, error) {
+	rows, err := tx.Query(ctx, `SELECT app_user_id, group_key FROM notifications WHERE group_key LIKE $1`, seedNotificationGroup+"%")
+	if err != nil {
+		return 0, err
+	}
+	type entry struct {
+		userID int
+		days   []string
+	}
+	var entries []entry
+	for rows.Next() {
+		var e entry
+		var key string
+		if err := rows.Scan(&e.userID, &key); err != nil {
+			rows.Close()
+			return 0, err
+		}
+		for _, d := range strings.Split(strings.TrimPrefix(key, seedNotificationGroup), ",") {
+			if d != "" {
+				e.days = append(e.days, d)
+			}
+		}
+		entries = append(entries, e)
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return 0, err
+	}
+	var total int64
+	for _, e := range entries {
+		if len(e.days) == 0 {
+			continue
+		}
+		tag, err := tx.Exec(ctx, `DELETE FROM activity_days WHERE app_user_id = $1 AND day = ANY($2::date[])`, e.userID, e.days)
+		if err != nil {
+			return 0, err
+		}
+		total += tag.RowsAffected()
+	}
+	return total, nil
 }
 
 func CleanupSeedAppContent(w http.ResponseWriter, req *http.Request) {
@@ -500,29 +583,34 @@ func CleanupSeedAppContent(w http.ResponseWriter, req *http.Request) {
 	defer tx.Rollback(ctx)
 
 	deleted := map[string]int64{}
+	days, err := deleteSeedActivityDays(ctx, tx)
+	if err != nil {
+		log.Printf("app content cleanup: activity days: %v", err)
+		httpjson.Error(w, http.StatusBadGateway, "Could not cleanup seeded app content")
+		return
+	}
+	deleted["activityDays"] = days
 	steps := []struct {
 		name string
 		sql  string
 	}{
-		{"activityDays", `
-			DELETE FROM activity_days WHERE day >= (NOW() AT TIME ZONE 'Europe/Paris')::date - 4
-			AND app_user_id IN (SELECT app_user_id FROM notifications WHERE group_key = '` + seedNotificationGroup + `')`},
-		{"notifications", `DELETE FROM notifications WHERE group_key = '` + seedNotificationGroup + `'`},
+		{"notifications", `DELETE FROM notifications WHERE group_key LIKE '` + seedNotificationGroup + `%'`},
 		{"ratings", `DELETE FROM box_ratings WHERE comment LIKE '` + seedRatingPrefix + `%'`},
 		{"xpEvents", `
 			DELETE FROM xp_events WHERE source = 'tutorial_completed'
 			AND source_id IN (SELECT id::text FROM tutorials WHERE slug LIKE '` + seedTutorialSlugPrefix + `%')`},
 		{"likes", `
-			DELETE FROM forum_likes WHERE (target_type = 'topic' AND target_id IN (SELECT t.id FROM forum_topics t JOIN app_users u ON u.id = t.author_id WHERE u.email IN ('` + seedStaffEmail + `', '` + seedMemberEmail + `')))
-			OR (target_type = 'comment' AND target_id IN (SELECT c.id FROM forum_comments c JOIN app_users u ON u.id = c.author_id WHERE u.email IN ('` + seedStaffEmail + `', '` + seedMemberEmail + `')))`},
+			DELETE FROM forum_likes WHERE (target_type = 'topic' AND target_id IN ` + seedTopicIDs + `)
+			OR (target_type = 'comment' AND target_id IN ` + seedCommentIDs + `)`},
 		{"reports", `
-			DELETE FROM forum_reports WHERE target_type = 'topic'
-			AND target_id IN (SELECT t.id FROM forum_topics t JOIN app_users u ON u.id = t.author_id WHERE u.email IN ('` + seedStaffEmail + `', '` + seedMemberEmail + `'))`},
+			DELETE FROM forum_reports WHERE (target_type = 'topic' AND target_id IN ` + seedTopicIDs + `)
+			OR (target_type = 'comment' AND target_id IN ` + seedCommentIDs + `)`},
 		{"topics", `
 			DELETE FROM forum_topics WHERE author_id IN (SELECT id FROM app_users WHERE email IN ('` + seedStaffEmail + `', '` + seedMemberEmail + `'))`},
 		{"comments", `
 			DELETE FROM forum_comments WHERE author_id IN (SELECT id FROM app_users WHERE email IN ('` + seedStaffEmail + `', '` + seedMemberEmail + `'))`},
 		{"tutorials", `DELETE FROM tutorials WHERE slug LIKE '` + seedTutorialSlugPrefix + `%'`},
+		{"videoUnlink", `UPDATE tutorials SET video_asset_id = NULL WHERE video_asset_id IN (SELECT id FROM video_assets WHERE s3_key_source LIKE '` + seedVideoKeyPrefix + `%')`},
 		{"videoAssets", `DELETE FROM video_assets WHERE s3_key_source LIKE '` + seedVideoKeyPrefix + `%'`},
 		{"appUsers", `DELETE FROM app_users WHERE email IN ('` + seedStaffEmail + `', '` + seedMemberEmail + `')`},
 		{"customers", `DELETE FROM customers WHERE email IN ('` + seedStaffEmail + `', '` + seedMemberEmail + `')`},

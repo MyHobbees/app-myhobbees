@@ -261,7 +261,7 @@ export function DevToolsPage() {
             <p className="text-sm text-muted-foreground">
               ✓ {contentResult.tutorials} tutoriels, {contentResult.steps} étapes,{' '}
               {contentResult.topics} sujets et {contentResult.comments}{' '}
-              commentaires de test créés
+              commentaires de test semés
               {contentResult.user &&
                 ` ; progression de ${contentResult.user.email} sur « ${contentResult.user.box} » (accès au catalogue : ${contentResult.user.hasAccess ? 'oui' : 'non'})`}
             </p>
