@@ -740,6 +740,7 @@ func runLabelPurchase(ctx context.Context, id int64) (labelResult, error) {
 			}
 			return labelResult{}, labelBlocked(http.StatusConflict, reasonBoxtalCancelled, reasonBoxtalCancelled, nil)
 		}
+		pool.Exec(ctx, `UPDATE orders SET label_error = NULL WHERE id = $1 AND label_url IS NULL`, id)
 		return labelResult{}, labelFailure(http.StatusConflict, "Étiquette en cours de génération, réessayez dans quelques instants", nil)
 	}
 	if err != nil {

@@ -63,7 +63,7 @@ describe('OrderDetailPage label panel', () => {
     renderPage()
     expect(await screen.findByText('Étiquette non créée')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: "Créer l'étiquette" })).toBeInTheDocument()
-    expect(screen.queryByText('Achat automatique impossible')).not.toBeInTheDocument()
+    expect(screen.queryByText('Dernier échec')).not.toBeInTheDocument()
   })
 
   it('shows the reason and retries through the label route', async () => {

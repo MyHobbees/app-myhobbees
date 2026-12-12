@@ -44,7 +44,7 @@ export function LabelPanel({
       <CardContent className="flex flex-col gap-3 text-sm">
         {status !== 'created' && order.labelError && (
           <Alert variant="destructive">
-            <AlertTitle>Étiquette non créée</AlertTitle>
+            <AlertTitle>Dernier échec</AlertTitle>
             <AlertDescription>{order.labelError}</AlertDescription>
           </Alert>
         )}
