@@ -77,6 +77,9 @@ func TestClient_CreateShippingOrder(t *testing.T) {
 	if shipment["externalId"] != "order-7" || len(pkgs) != 1 || pkgs[0].(map[string]any)["weight"] != 0.9 {
 		t.Fatalf("unexpected shipment: %+v", shipment)
 	}
+	if id := pkgs[0].(map[string]any)["content"].(map[string]any)["id"]; id != "content:v1:30100" {
+		t.Fatalf("content id %v, the sandbox only accepts DOCUMENT, MERCHANDISE or content:v1:<n>", id)
+	}
 }
 
 func TestClient_CreateShippingOrder_Errors(t *testing.T) {

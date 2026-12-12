@@ -208,7 +208,7 @@ func (c *Client) CreateShippingOrder(ctx context.Context, r OrderRequest) (*Ship
 				"height": r.Parcel.Height,
 				"value":  map[string]any{"value": r.DeclaredValue, "currency": currency},
 				"content": map[string]any{
-					"id":          "40",
+					"id":          "content:v1:30100",
 					"description": r.Description,
 				},
 			}},
