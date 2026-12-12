@@ -50,6 +50,9 @@ func TestCreateCheckoutSession_CartWithSubscriptionUsesSubscriptionMode(t *testi
 	if form.Get("metadata[subscription_plan_id]") != fmt.Sprint(planID) {
 		t.Fatalf("missing plan metadata: %v", form)
 	}
+	if form.Get("allow_promotion_codes") != "true" {
+		t.Fatalf("allow_promotion_codes must be enabled: %v", form)
+	}
 	if form.Has("customer_creation") {
 		t.Fatalf("customer_creation is not allowed in subscription mode")
 	}

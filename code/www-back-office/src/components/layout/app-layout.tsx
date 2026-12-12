@@ -12,6 +12,7 @@ import {
   Repeat,
   ShieldCheck,
   Sun,
+  Ticket,
   TrendingUp,
   Users,
   Wrench,
@@ -63,6 +64,7 @@ const navGroups: { label: string; items: NavItem[] }[] = [
       { title: 'Box', url: '/box-plans', icon: Boxes },
       { title: 'Abonnement', url: '/subscription-plans', icon: Repeat },
       { title: 'Clients', url: '/customers', icon: Users },
+      { title: 'Codes promo', url: '/promo-codes', icon: Ticket },
     ],
   },
   {

@@ -406,3 +406,40 @@ export function startStaging() {
 export function migrateStaging() {
   return apiFetch<{ status: string }>('/v1/infra/staging/migrate', { method: 'POST' })
 }
+
+export type PromoCode = {
+  id: string
+  code: string
+  active: boolean
+  percent_off: number | null
+  amount_off_cents: number | null
+  max_redemptions: number | null
+  times_redeemed: number
+  expires_at: string | null
+  created_at: string
+}
+
+export type PromoCodeInput = {
+  code: string
+  percent_off?: number
+  amount_off_cents?: number
+  max_redemptions?: number
+  expires_at?: string
+}
+
+export function getPromoCodes() {
+  return apiFetch<PromoCode[]>('/v1/promo-codes')
+}
+
+export function createPromoCode(input: PromoCodeInput) {
+  return apiFetch<PromoCode>('/v1/promo-codes', {
+    method: 'POST',
+    body: JSON.stringify(input),
+  })
+}
+
+export function disablePromoCode(id: string) {
+  return apiFetch<PromoCode>(`/v1/promo-codes/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+  })
+}

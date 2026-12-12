@@ -139,6 +139,7 @@ func CreateCheckoutSession(w http.ResponseWriter, req *http.Request) {
 	form.Set("success_url", baseURL+"/commande-succes?session_id={CHECKOUT_SESSION_ID}")
 	form.Set("cancel_url", baseURL+"/commande-annulee")
 	form.Set("automatic_tax[enabled]", "true")
+	form.Set("allow_promotion_codes", "true")
 
 	lines := make([]cartLine, 0, len(body.cartItems()))
 	for _, item := range body.cartItems() {

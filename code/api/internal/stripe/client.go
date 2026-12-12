@@ -40,6 +40,10 @@ func FromEnv() (*Client, error) {
 }
 
 func (c *Client) do(ctx context.Context, method, path string, form url.Values, out any) error {
+	return c.doVersioned(ctx, method, path, "", form, out)
+}
+
+func (c *Client) doVersioned(ctx context.Context, method, path, version string, form url.Values, out any) error {
 	var body io.Reader = http.NoBody
 	endpoint := c.baseURL + "/v1" + path
 	if method == http.MethodPost {
@@ -53,6 +57,9 @@ func (c *Client) do(ctx context.Context, method, path string, form url.Values, o
 		return err
 	}
 	req.Header.Set("Authorization", "Bearer "+c.secretKey)
+	if version != "" {
+		req.Header.Set("Stripe-Version", version)
+	}
 	if method == http.MethodPost {
 		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	}
