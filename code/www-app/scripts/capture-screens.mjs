@@ -89,7 +89,10 @@ const screens = [
 ];
 
 const only = new Set(process.argv.slice(2));
-const browser = await chromium.launch();
+// The API only answers CORS preflights itself; on stg/prd API Gateway adds the CORS headers.
+// Locally nothing does, so a local capture turns the browser's same-origin check off.
+const local = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(API_URL);
+const browser = await chromium.launch({ args: local ? ['--disable-web-security'] : [] });
 const results = [];
 try {
   for (const [name, route, viewport] of screens) {
@@ -107,6 +110,8 @@ try {
     const errors = [];
     page.on('pageerror', (e) => errors.push(e.message));
     await page.goto(`${APP_URL}${route}`, { waitUntil: 'networkidle' }).catch(() => {});
+    // the first request of a dev server can still be bundling: wait for text before the shot
+    await page.waitForFunction(() => document.body.innerText.trim().length > 0, null, { timeout: 30000 }).catch(() => {});
     await page.waitForTimeout(1500);
     const folder = path.join(OUT_DIR, viewport === DESKTOP ? 'desktop' : 'mobile');
     await mkdir(folder, { recursive: true });
